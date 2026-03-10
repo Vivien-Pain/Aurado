@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye } from 'lucide-react';
 
 export default function LoginPage() {
     const navigate = useNavigate();
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -16,42 +17,27 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-
             const response = await fetch('http://localhost:8080/api/login_check', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-
                 body: JSON.stringify({
                     username: formData.email,
                     password: formData.password
                 })
             });
 
-
-            const rawText = await response.text();
-
-            let data;
-            try {
-                data = JSON.parse(rawText);
-            } catch (parseError) {
-                console.error("Erreur de parsing JSON. Le serveur a probablement renvoyé du HTML.");
-                throw new Error("Le serveur a renvoyé une réponse invalide (non-JSON).");
-            }
-
+            // US 1.2: Message d'erreur clair et précis
             if (!response.ok) {
-                throw new Error(data.message || "Email ou mot de passe incorrect.");
+                throw new Error("Email ou mot de passe incorrect.");
             }
+
+            const data = await response.json();
 
             if (data.token) {
                 localStorage.setItem('token', data.token);
                 navigate('/');
-            } else {
-                console.warn("La réponse est OK mais ne contient pas de token.");
-                throw new Error("Erreur protocole : pas de token reçu.");
             }
-
         } catch (err: any) {
-            console.error("Erreur capturée:", err.message);
             setError(err.message);
         } finally {
             setLoading(false);
@@ -59,54 +45,75 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="flex items-center justify-center min-h-full p-4">
-            <Card className="w-full max-w-md border-none shadow-none">
-                <CardHeader className="text-center">
-                    <CardTitle className="text-2xl font-bold">Connexion</CardTitle>
-                    <CardDescription>Entrez vos identifiants pour continuer</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        {error && <div className="text-red-500 text-sm font-medium text-center">{error}</div>}
+        <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
+            <h1 className="text-5xl tracking-[0.2em] font-serif mb-20 mt-10 text-gray-800 uppercase">
+                Aurado
+            </h1>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium">Email</label>
+            <div className="w-full max-w-[350px] space-y-8">
+                <h2 className="text-2xl font-semibold text-gray-800 mb-6">Connexion</h2>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* Affichage explicite de l'erreur */}
+                    {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
+
+                    <div className="relative group">
+                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
+                            Email
+                        </label>
+                        <div className="relative flex items-center">
+                            <Mail className="absolute left-4 w-4 h-4 text-gray-400" />
                             <Input
                                 required
                                 type="email"
-                                placeholder="exemple@mail.com"
+                                placeholder="youremail@mail.com"
+                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.email}
-                                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                             />
                         </div>
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <label className="text-sm font-medium">Mot de passe</label>
-                                {/* Correction : Retrait de la prop 'name' qui n'existe pas sur Link */}
-                                <Link to="/forgot-password" title="Réinitialiser le mot de passe" className="text-xs text-primary hover:underline">
-                                    Mot de passe oublié ?
-                                </Link>
-                            </div>
+                    </div>
+
+                    <div className="relative group">
+                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
+                            Mot de passe
+                        </label>
+                        <div className="relative flex items-center">
+                            <Lock className="absolute left-4 w-4 h-4 text-gray-400" />
                             <Input
                                 required
-                                type="password"
+                                type={showPassword ? "text" : "password"}
                                 placeholder="••••••••"
+                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.password}
-                                onChange={(e) => setFormData({...formData, password: e.target.value})}
+                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-4 text-gray-400 hover:text-gray-600"
+                            >
+                                <Eye className="w-4 h-4" />
+                            </button>
                         </div>
+                    </div>
 
-                        <Button disabled={loading} type="submit" className="w-full mt-4">
-                            {loading ? "Connexion..." : "Se connecter"}
-                        </Button>
+                    <Button
+                        disabled={loading}
+                        type="submit"
+                        className="w-full h-14 rounded-full bg-[#82a098] hover:bg-[#6f8b83] text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
+                    >
+                        {loading ? "Connexion..." : "Connexion"}
+                    </Button>
 
-                        <div className="text-center mt-4 text-sm text-muted-foreground">
-                            Pas encore de compte ?{' '}
-                            <Link to="/register" className="text-primary hover:underline">S'inscrire</Link>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
+                    <div className="text-center text-sm text-gray-500">
+                        Tu n’a pas de compte ?{' '}
+                        <Link to="/register" className="text-[#82a098] font-medium hover:underline">
+                            S'inscrire
+                        </Link>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 }

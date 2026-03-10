@@ -76,6 +76,10 @@
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/validator" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfonycasts/verify-email-bundle" />
       <excludeFolder url="file://$MODULE_DIR$/backend/vendor/nelmio/cors-bundle" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/twig-bridge" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/twig-bundle" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/symfony/web-profiler-bundle" />
+      <excludeFolder url="file://$MODULE_DIR$/backend/vendor/twig/twig" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

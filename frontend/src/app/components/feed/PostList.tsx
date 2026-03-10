@@ -1,92 +1,125 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { Card, CardContent, CardHeader } from '../ui/card';
-import { Avatar, AvatarFallback } from '../ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Loader2 } from 'lucide-react';
 
 interface Post {
     id: number;
     content: string;
     createdAt: string;
-    author: { username: string };
+    author: { username: string; avatar?: string };
 }
 
 export default function PostList({ refreshKey }: { refreshKey: number }) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
-    const [offset, setOffset] = useState(0);
+    const [hasMore, setHasMore] = useState(true);
+    const offsetRef = useRef(0);
     const LIMIT = 10;
 
-    const fetchPosts = async (isNew = false) => {
+    // US 4.1 : Charger les posts (utilisé pour le premier chargement et l'infinite scroll)
+    const loadPosts = async (reset = false) => {
+        if (loading) return;
         const token = localStorage.getItem('token');
-        if (token) {
-            const payload = JSON.parse(atob(token.split('.')[1]));
-            console.log("🔍 CONTENU DU TOKEN :", payload);
-        }
-        console.log("--- TENTATIVE DE RÉCUPÉRATION DES POSTS ---");
-        console.log("Token envoyé :", token ? token.substring(0, 15) + "..." : "AUCUN TOKEN");
-
         if (!token) return;
 
         setLoading(true);
         try {
-            const currentOffset = isNew ? 0 : offset;
-            const response = await fetch(`http://localhost:8080/api/posts?limit=${LIMIT}&offset=${currentOffset}`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Accept': 'application/json'
-                }
+            if (reset) {
+                offsetRef.current = 0;
+            }
+
+            const response = await fetch(`http://localhost:8080/api/posts?limit=${LIMIT}&offset=${offsetRef.current}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
             });
 
-            console.log("Statut HTTP (GET Posts) :", response.status);
+            if (response.ok) {
+                const data = await response.json();
+                if (reset) {
+                    setPosts(data);
+                } else {
+                    setPosts(prev => [...prev, ...data]);
+                }
 
-            const rawText = await response.text();
-            console.log("Réponse brute (GET Posts) :", rawText);
-
-            if (!response.ok) throw new Error(`Erreur serveur: ${response.status}`);
-
-            const data = JSON.parse(rawText);
-
-            if (isNew) {
-                setPosts(data);
-                setOffset(LIMIT);
-            } else {
-                setPosts([...posts, ...data]);
-                setOffset(currentOffset + LIMIT);
+                offsetRef.current += LIMIT;
+                // S'il y a moins de résultats que la limite, on a atteint la fin
+                setHasMore(data.length === LIMIT);
             }
         } catch (error) {
-            console.error("❌ Erreur chargement posts :", error);
+            console.error("Erreur lors de la récupération des posts:", error);
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => { fetchPosts(true); }, [refreshKey]);
+    // Recharger la liste depuis 0 si refreshKey change (ex: quand on publie un nouveau post)
+    useEffect(() => {
+        setHasMore(true);
+        loadPosts(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refreshKey]);
+
+    // US 4.1 : Infinite Scroll via IntersectionObserver
+    const observer = useRef<IntersectionObserver | null>(null);
+    const lastPostElementRef = useCallback((node: HTMLDivElement) => {
+        if (loading) return;
+        if (observer.current) observer.current.disconnect();
+
+        observer.current = new IntersectionObserver(entries => {
+            if (entries[0].isIntersecting && hasMore) {
+                loadPosts(false); // Charge la suite
+            }
+        });
+
+        if (node) observer.current.observe(node);
+    }, [loading, hasMore]);
 
     return (
-        <div className="space-y-4">
-            {posts.length === 0 && !loading && <p className="text-center text-gray-500">Aucun tweet à afficher (Base de données vide ?).</p>}
-            {posts.map((post) => (
-                <Card key={post.id} className="w-full">
-                    <CardHeader className="flex flex-row items-center gap-4 pb-2">
-                        <Avatar>
-                            <AvatarFallback>{post.author.username[0].toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <span className="font-bold">@{post.author.username}</span>
-                            <span className="text-gray-500 text-sm ml-2">
-                                {new Date(post.createdAt).toLocaleDateString()}
-                            </span>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="whitespace-pre-wrap">{post.content}</p>
-                    </CardContent>
-                </Card>
-            ))}
-            {!loading && posts.length >= LIMIT && (
-                <button onClick={() => fetchPosts()} className="w-full py-2 text-primary hover:underline text-sm">
-                    Charger plus
-                </button>
+        <div className="space-y-8">
+            {posts.map((post, index) => {
+                // On attache la référence (ref) uniquement au dernier élément de la liste
+                const isLastElement = posts.length === index + 1;
+
+                return (
+                    <div ref={isLastElement ? lastPostElementRef : null} key={`${post.id}-${index}`}>
+                        <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden">
+                            <CardHeader className="flex flex-row items-center gap-4 pt-6 px-6 pb-2">
+                                <Avatar className="h-12 w-12 border border-gray-50">
+                                    <AvatarImage src={post.author.avatar} />
+                                    <AvatarFallback className="bg-[#f0f4f3] text-[#82a098] font-bold">
+                                        {post.author.username[0].toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <div className="flex flex-col">
+                                    <span className="font-bold text-gray-700 text-base">
+                                        {post.author.username}
+                                    </span>
+                                    <span className="text-gray-400 text-xs">
+                                        {new Date(post.createdAt).toLocaleString('fr-FR')}
+                                    </span>
+                                </div>
+                            </CardHeader>
+
+                            <div className="mx-6 border-b border-[#82a098]/10 mt-2 mb-4"></div>
+
+                            <CardContent className="px-6 pb-8">
+                                <p className="text-gray-600 leading-relaxed text-[15px] whitespace-pre-wrap">
+                                    {post.content}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    </div>
+                );
+            })}
+
+            {loading && (
+                <div className="flex justify-center items-center py-4">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#82a098]" />
+                </div>
+            )}
+
+            {!hasMore && posts.length > 0 && (
+                <p className="text-center text-gray-400 text-sm pb-4">Vous avez vu toutes les publications.</p>
             )}
         </div>
     );

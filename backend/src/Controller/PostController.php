@@ -20,12 +20,19 @@ class PostController extends AbstractController
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
 
-        $posts = $em->getRepository(Post::class)->findBy(
-            [],
-            ['createdAt' => 'DESC'],
-            $limit,
-            $offset
-        );
+        $currentUser = $this->getUser();
+
+        $qb = $em->getRepository(Post::class)->createQueryBuilder('p')
+            ->orderBy('p.createdAt', 'DESC')
+            ->setMaxResults($limit)
+            ->setFirstResult($offset);
+
+        if ($currentUser) {
+            $qb->andWhere('p.author != :user')
+                ->setParameter('user', $currentUser);
+        }
+
+        $posts = $qb->getQuery()->getResult();
 
         $response = [];
         foreach ($posts as $post) {

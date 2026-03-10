@@ -28,7 +28,6 @@ class RegistrationController extends AbstractController
         $user->setEmail($data['email'] ?? '');
         $user->setDisplayName($data['username'] ?? '');
 
-        // 1. Validation de l'entité (Email unique, format email, username unique)
         $errors = $validator->validate($user);
         if (count($errors) > 0) {
             $errorMessages = [];
@@ -38,7 +37,6 @@ class RegistrationController extends AbstractController
             return $this->json(['errors' => $errorMessages], Response::HTTP_BAD_REQUEST);
         }
 
-        // 2. Vérification détaillée de la sécurité du mot de passe
         $password = $data['password'] ?? '';
         $username = $data['username'] ?? '';
         $passwordErrors = [];
@@ -55,11 +53,9 @@ class RegistrationController extends AbstractController
         if (!preg_match('/[0-9]/', $password)) {
             $passwordErrors[] = "Le mot de passe doit contenir au moins un chiffre.";
         }
-        // Liste de caractères spéciaux autorisés incluant ceux testés précédemment
         if (!preg_match('/[@$!%*?&_#-]/', $password)) {
             $passwordErrors[] = "Le mot de passe doit contenir au moins un caractère spécial (@$!%*?&_#-).";
         }
-        // Sécurité supplémentaire : le mot de passe ne doit pas contenir le nom d'utilisateur
         if (!empty($username) && stripos($password, $username) !== false) {
             $passwordErrors[] = "Le mot de passe ne doit pas contenir votre nom d'utilisateur.";
         }
@@ -68,10 +64,8 @@ class RegistrationController extends AbstractController
             return $this->json(['errors' => $passwordErrors], Response::HTTP_BAD_REQUEST);
         }
 
-        // 3. Hachage du mot de passe et enregistrement
         $user->setPassword($userPasswordHasher->hashPassword($user, $password));
 
-        // Par défaut, l'utilisateur est marqué comme vérifié car l'envoi de mail est désactivé
         if (method_exists($user, 'setIsVerified')) {
             $user->setIsVerified(true);
         }
