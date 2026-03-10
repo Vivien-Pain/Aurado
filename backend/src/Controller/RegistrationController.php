@@ -26,7 +26,7 @@ class RegistrationController extends AbstractController
 
         $user = new User();
         $user->setEmail($data['email'] ?? '');
-        $user->setUsername($data['username'] ?? '');
+        $user->setDisplayName($data['username'] ?? '');
 
         // 1. Validation de l'entité (Email unique, format email, username unique)
         $errors = $validator->validate($user);

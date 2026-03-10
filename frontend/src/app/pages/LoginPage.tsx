@@ -20,7 +20,7 @@ export default function LoginPage() {
             const response = await fetch('http://localhost:8080/api/login_check', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                // On change 'email' en 'username' pour correspondre aux attentes du backend
+
                 body: JSON.stringify({
                     username: formData.email,
                     password: formData.password
