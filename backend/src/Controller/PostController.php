@@ -41,6 +41,7 @@ class PostController extends AbstractController
                 'content' => $post->getContent(),
                 'createdAt' => $post->getCreatedAt()->format('c'),
                 'author' => [
+                    // On utilise getDisplayName() au lieu de getUsername()
                     'username' => $post->getAuthor() ? $post->getAuthor()->getDisplayName() : 'Anonyme',
                 ]
             ];
@@ -81,6 +82,7 @@ class PostController extends AbstractController
             'id' => $post->getId(),
             'content' => $post->getContent(),
             'createdAt' => $post->getCreatedAt()->format('c'),
+            // On utilise getDisplayName() ici aussi
             'author' => $user->getDisplayName()
         ], Response::HTTP_CREATED);
     }
