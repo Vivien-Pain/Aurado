@@ -26,7 +26,6 @@ class RegistrationController extends AbstractController
 
         $user = new User();
         $user->setEmail($data['email'] ?? '');
-        // On récupère bien 'username' envoyé par React
         $user->setDisplayName($data['username'] ?? '');
 
         $errors = $validator->validate($user);
@@ -39,11 +38,8 @@ class RegistrationController extends AbstractController
         }
 
         $password = $data['password'] ?? '';
-        // On récupère bien 'username' envoyé par React ici aussi
         $username = $data['username'] ?? '';
         $passwordErrors = [];
-
-        // J'ai enlevé les accents pour éviter le crash JSON UTF-8
         if (strlen($password) < 8) {
             $passwordErrors[] = "Le mot de passe doit faire au moins 8 caracteres.";
         }
@@ -77,7 +73,6 @@ class RegistrationController extends AbstractController
         $entityManager->flush();
 
         return $this->json([
-            // Pas d'accent ici non plus
             'message' => 'Inscription reussie.'
         ], Response::HTTP_CREATED);
     }

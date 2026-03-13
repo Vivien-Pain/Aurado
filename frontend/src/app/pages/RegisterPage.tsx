@@ -42,7 +42,7 @@ export default function RegisterPage() {
 
         setLoading(true);
         try {
-            const response = await fetch('https://mmi.unilim.fr/~pain11/SAE401/SAE401_CycleA/backend/public/index.php/api/register', {
+            const response = await fetch('http://localhost:8080/api/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

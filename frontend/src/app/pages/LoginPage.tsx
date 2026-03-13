@@ -17,7 +17,7 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            const response = await fetch('https://mmi.unilim.fr/~pain11/SAE401/SAE401_CycleA/backend/public/index.php/api/login_check', {
+            const response = await fetch('http://localhost:8080/api/login_check', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

@@ -30,8 +30,6 @@ class UserCrudController extends AbstractCrudController
         return [
             IdField::new('id', 'ID')->hideOnForm(),
             EmailField::new('email', 'Adresse Email'),
-
-            // On remplace 'username' par 'displayName'
             TextField::new('displayName', 'Pseudo'),
 
             ArrayField::new('roles', 'Rôles')

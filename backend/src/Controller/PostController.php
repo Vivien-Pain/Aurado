@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Post;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,17 +21,11 @@ class PostController extends AbstractController
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
 
-        $currentUser = $this->getUser();
-
         $qb = $em->getRepository(Post::class)->createQueryBuilder('p')
             ->orderBy('p.createdAt', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
-        if ($currentUser) {
-            $qb->andWhere('p.author != :user')
-                ->setParameter('user', $currentUser);
-        }
 
         $posts = $qb->getQuery()->getResult();
 
@@ -41,7 +36,6 @@ class PostController extends AbstractController
                 'content' => $post->getContent(),
                 'createdAt' => $post->getCreatedAt()->format('c'),
                 'author' => [
-                    // On utilise getDisplayName() au lieu de getUsername()
                     'username' => $post->getAuthor() ? $post->getAuthor()->getDisplayName() : 'Anonyme',
                 ]
             ];
@@ -57,7 +51,7 @@ class PostController extends AbstractController
         ValidatorInterface $validator
     ): JsonResponse {
         $user = $this->getUser();
-        if (!$user) {
+        if (!$user instanceof User) {
             return $this->json(['message' => 'Non autorisé - Token invalide'], Response::HTTP_UNAUTHORIZED);
         }
 
@@ -82,7 +76,6 @@ class PostController extends AbstractController
             'id' => $post->getId(),
             'content' => $post->getContent(),
             'createdAt' => $post->getCreatedAt()->format('c'),
-            // On utilise getDisplayName() ici aussi
             'author' => $user->getDisplayName()
         ], Response::HTTP_CREATED);
     }

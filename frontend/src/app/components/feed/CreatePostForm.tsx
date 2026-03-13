@@ -22,7 +22,7 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
 
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch('https://mmi.unilim.fr/~pain11/SAE401/SAE401_CycleA/backend/public/index.php/api/posts', {
+            const response = await fetch('http://localhost:8080/api/posts', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

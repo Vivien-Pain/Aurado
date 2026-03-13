@@ -9,9 +9,9 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Security\Http\Attribute\IsGranted; // <-- L'IMPORT IMPORTANT
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted('ROLE_ADMIN')] // <-- ON RE-VERROUILLE ICI
+#[IsGranted('ROLE_ADMIN')]
 #[AdminDashboard(routePath: '/admin', routeName: 'admin')]
 class DashboardController extends AbstractDashboardController
 {
@@ -19,7 +19,6 @@ class DashboardController extends AbstractDashboardController
     {
         $adminUrlGenerator = $this->container->get(AdminUrlGenerator::class);
 
-        // FIX DU 504
         if ($this->container->get('request_stack')->getCurrentRequest()->query->get('crudAction')) {
             return parent::index();
         }
@@ -40,7 +39,6 @@ class DashboardController extends AbstractDashboardController
             'crudControllerFqcn' => UserCrudController::class,
         ]);
 
-        // BONUS : On ajoute un bouton pour se déconnecter de l'admin !
         yield MenuItem::section('Action');
         yield MenuItem::linkToRoute('Déconnexion', 'fas fa-sign-out-alt', 'admin_logout');
     }
