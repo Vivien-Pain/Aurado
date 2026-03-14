@@ -1,7 +1,7 @@
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './app/pages/LoginPage';
 import RegisterPage from './app/pages/RegisterPage';
-import HomePage from './app/pages/HomePage';
+import {HomePage} from './app/pages/HomePage';
 import type {JSX} from "react";
 
 const PrivateRoute = ({ children }: { children: JSX.Element }) => {
