@@ -29,7 +29,7 @@ export default function PostList({ refreshKey }: { refreshKey: number }) {
                 offsetRef.current = 0;
             }
 
-            const response = await fetch(`https://mmi.unilim.fr/~pain11/SAE401/SAE401_CycleA/backend/public/index.php/api/posts?limit=${LIMIT}&offset=${offsetRef.current}`, {
+            const response = await fetch(`http://localhost:8080/api/posts?limit=${LIMIT}&offset=${offsetRef.current}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
