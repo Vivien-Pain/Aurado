@@ -3,6 +3,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye } from 'lucide-react';
+import * as React from "react";
 
 export default function LoginPage() {
     const navigate = useNavigate();
