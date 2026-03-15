@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Loader2 } from 'lucide-react';
@@ -7,17 +8,25 @@ interface Post {
     id: number;
     content: string;
     createdAt: string;
-    author: { username: string; avatar?: string };
+    author: {
+        id: number;
+        displayName?: string;
+        display_name?: string;
+        username?: string;
+        email?: string;
+        avatar?: string;
+    };
 }
 
-export default function PostList({ refreshKey }: { refreshKey: number }) {
+export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, userId?: string }) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const offsetRef = useRef(0);
     const LIMIT = 10;
 
-    // US 4.1 : Charger les posts (utilisé pour le premier chargement et l'infinite scroll)
+    const navigate = useNavigate();
+
     const loadPosts = async (reset = false) => {
         if (loading) return;
         const token = localStorage.getItem('token');
@@ -29,7 +38,12 @@ export default function PostList({ refreshKey }: { refreshKey: number }) {
                 offsetRef.current = 0;
             }
 
-            const response = await fetch(`http://localhost:8080/api/posts?limit=${LIMIT}&offset=${offsetRef.current}`, {
+            let url = `http://localhost:8080/api/posts?limit=${LIMIT}&offset=${offsetRef.current}`;
+            if (userId) {
+                url += `&user=${userId}`;
+            }
+
+            const response = await fetch(url, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
@@ -42,7 +56,6 @@ export default function PostList({ refreshKey }: { refreshKey: number }) {
                 }
 
                 offsetRef.current += LIMIT;
-                // S'il y a moins de résultats que la limite, on a atteint la fin
                 setHasMore(data.length === LIMIT);
             }
         } catch (error) {
@@ -52,14 +65,11 @@ export default function PostList({ refreshKey }: { refreshKey: number }) {
         }
     };
 
-    // Recharger la liste depuis 0 si refreshKey change (ex: quand on publie un nouveau post)
     useEffect(() => {
         setHasMore(true);
         loadPosts(true);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refreshKey]);
+    }, [refreshKey, userId]);
 
-    // US 4.1 : Infinite Scroll via IntersectionObserver
     const observer = useRef<IntersectionObserver | null>(null);
     const lastPostElementRef = useCallback((node: HTMLDivElement) => {
         if (loading) return;
@@ -67,32 +77,47 @@ export default function PostList({ refreshKey }: { refreshKey: number }) {
 
         observer.current = new IntersectionObserver(entries => {
             if (entries[0].isIntersecting && hasMore) {
-                loadPosts(false); // Charge la suite
+                loadPosts(false);
             }
         });
 
         if (node) observer.current.observe(node);
     }, [loading, hasMore]);
 
+    const goToProfile = (authorId: number | undefined, e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (authorId) {
+            navigate(`/profil/${authorId}`);
+        }
+    };
+
     return (
         <div className="space-y-8">
             {posts.map((post, index) => {
-                // On attache la référence (ref) uniquement au dernier élément de la liste
                 const isLastElement = posts.length === index + 1;
+
+                // ICI ON FORCE LA PRIORITÉ SUR LE DISPLAY NAME
+                const authorName = post.author.displayName || post.author.display_name || post.author.username || (post.author.email ? post.author.email.split('@')[0] : 'Utilisateur');
 
                 return (
                     <div ref={isLastElement ? lastPostElementRef : null} key={`${post.id}-${index}`}>
-                        <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden">
+                        <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
                             <CardHeader className="flex flex-row items-center gap-4 pt-6 px-6 pb-2">
-                                <Avatar className="h-12 w-12 border border-gray-50">
+                                <Avatar
+                                    className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
+                                    onClick={(e) => goToProfile(post.author.id, e)}
+                                >
                                     <AvatarImage src={post.author.avatar} />
                                     <AvatarFallback className="bg-[#f0f4f3] text-[#82a098] font-bold">
-                                        {post.author.username[0].toUpperCase()}
+                                        {authorName.charAt(0).toUpperCase()}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex flex-col">
-                                    <span className="font-bold text-gray-700 text-base">
-                                        {post.author.username}
+                                    <span
+                                        className="font-bold text-gray-700 text-base cursor-pointer hover:underline z-10 w-fit"
+                                        onClick={(e) => goToProfile(post.author.id, e)}
+                                    >
+                                        {authorName}
                                     </span>
                                     <span className="text-gray-400 text-xs">
                                         {new Date(post.createdAt).toLocaleString('fr-FR')}

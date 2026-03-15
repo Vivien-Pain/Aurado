@@ -35,7 +35,7 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
 
             setContent('');
             onPostCreated();
-            onClose(); // Ferme le formulaire après succès
+            onClose();
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -45,7 +45,6 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
 
     return (
         <div className="fixed inset-0 z-50 bg-white flex flex-col p-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-            {/* Header du formulaire */}
             <div className="flex justify-between items-center mb-10">
                 <h2 className="text-3xl font-serif font-bold text-gray-800">Nouveau post</h2>
                 <button onClick={onClose} className="text-gray-400 hover:text-gray-600 font-medium">
@@ -55,8 +54,6 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
 
             <form onSubmit={handleSubmit} className="flex flex-col flex-grow">
                 {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
-
-                {/* Zone de saisie stylisée */}
                 <div className="relative bg-white border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.04)] rounded-[40px] p-6 mb-4 min-h-[200px] flex gap-4">
                     <Avatar className="h-10 w-10 shrink-0">
                         <AvatarImage src="https://via.placeholder.com/40" />

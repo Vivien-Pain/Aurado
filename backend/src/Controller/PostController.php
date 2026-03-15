@@ -20,23 +20,35 @@ class PostController extends AbstractController
     {
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
+        // 1. On récupère le paramètre "user" dans l'URL envoyé par le frontend
+        $userId = $request->query->get('user');
 
         $qb = $em->getRepository(Post::class)->createQueryBuilder('p')
             ->orderBy('p.createdAt', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
+        // 2. Si un userId est fourni, on filtre les posts pour ne garder que les siens
+        if ($userId) {
+            $qb->andWhere('p.author = :userId')
+                ->setParameter('userId', $userId);
+        }
 
         $posts = $qb->getQuery()->getResult();
 
         $response = [];
         foreach ($posts as $post) {
+            $author = $post->getAuthor();
             $response[] = [
                 'id' => $post->getId(),
                 'content' => $post->getContent(),
                 'createdAt' => $post->getCreatedAt()->format('c'),
                 'author' => [
-                    'username' => $post->getAuthor() ? $post->getAuthor()->getDisplayName() : 'Anonyme',
+                    // 3. On DOIT renvoyer l'ID de l'auteur pour que le clic sur le post fonctionne en front !
+                    'id' => $author ? $author->getId() : null,
+                    'username' => $author ? $author->getDisplayName() : 'Anonyme',
+                    'email' => $author ? $author->getEmail() : null,
+                    'avatar' => $author ? $author->getAvatar() : null,
                 ]
             ];
         }
@@ -76,7 +88,12 @@ class PostController extends AbstractController
             'id' => $post->getId(),
             'content' => $post->getContent(),
             'createdAt' => $post->getCreatedAt()->format('c'),
-            'author' => $user->getDisplayName()
+            'author' => [
+                'id' => $user->getId(),
+                'username' => $user->getDisplayName(),
+                'email' => $user->getEmail(),
+                'avatar' => $user->getAvatar()
+            ]
         ], Response::HTTP_CREATED);
     }
 }

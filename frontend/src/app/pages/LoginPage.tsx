@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye } from 'lucide-react';
+import { Mail, Lock, Eye, Loader2 } from 'lucide-react';
 import * as React from "react";
 
 export default function LoginPage() {
@@ -27,7 +27,6 @@ export default function LoginPage() {
                 })
             });
 
-            // US 1.2: Message d'erreur clair et précis
             if (!response.ok) {
                 throw new Error("Email ou mot de passe incorrect.");
             }
@@ -36,6 +35,24 @@ export default function LoginPage() {
 
             if (data.token) {
                 localStorage.setItem('token', data.token);
+
+                try {
+                    const meResponse = await fetch('http://localhost:8080/api/me', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${data.token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (meResponse.ok) {
+                        const userData = await meResponse.json();
+                        localStorage.setItem('userId', userData.id);
+                    }
+                } catch (meError) {
+                    console.error("Erreur lors de la récupération de l'ID via /api/me", meError);
+                }
+
                 navigate('/');
             }
         } catch (err: any) {
@@ -55,7 +72,6 @@ export default function LoginPage() {
                 <h2 className="text-2xl font-semibold text-gray-800 mb-6">Connexion</h2>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Affichage explicite de l'erreur */}
                     {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
 
                     <div className="relative group">
@@ -102,9 +118,9 @@ export default function LoginPage() {
                     <Button
                         disabled={loading}
                         type="submit"
-                        className="w-full h-14 rounded-full bg-[#82a098] hover:bg-[#6f8b83] text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
+                        className="w-full h-14 rounded-full bg-[#82a098] hover:bg-[#6f8b83] text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all flex items-center justify-center gap-2"
                     >
-                        {loading ? "Connexion..." : "Connexion"}
+                        {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> Connexion...</> : "Connexion"}
                     </Button>
 
                     <div className="text-center text-sm text-gray-500">

@@ -13,6 +13,7 @@ security:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
 
+        # On met le login API en premier !
         login:
             pattern: ^/api/login
             stateless: true
@@ -22,13 +23,14 @@ security:
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
 
+        # Ensuite le reste de l'API
         api:
             pattern:   ^/api
             stateless: true
             provider: app_user_provider
             jwt: ~
 
-        # LE FIREWALL POUR EASYADMIN (Qui manquait)
+        # Et enfin le panel d'admin
         main:
             lazy: true
             provider: app_user_provider
@@ -42,9 +44,10 @@ security:
                 target: admin_login
 
     access_control:
+        # Ordre très important ici aussi
         - { path: ^/api/login, roles: PUBLIC_ACCESS }
         - { path: ^/api/register, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/login, roles: PUBLIC_ACCESS }
         - { path: ^/api, roles: PUBLIC_ACCESS, methods: [OPTIONS] }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
-        - { path: ^/admin/login, roles: PUBLIC_ACCESS }
-        - { path: ^/admin   , roles: ROLE_ADMIN }
+        - { path: ^/admin, roles: ROLE_ADMIN }

@@ -12,7 +12,6 @@ export default function RegisterPage() {
     const [showPass, setShowPass] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
 
-    // US 1.1 : Vérification de la force du mot de passe en temps réel
     const passwordRules = [
         { regex: /.{8,}/, text: "Au moins 8 caractères" },
         { regex: /[A-Z]/, text: "Une majuscule" },
@@ -72,7 +71,6 @@ export default function RegisterPage() {
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
 
-                    {/* Nom Prénom */}
                     <div className="relative">
                         <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
                             Nom d'utilisateur
@@ -90,7 +88,6 @@ export default function RegisterPage() {
                         </div>
                     </div>
 
-                    {/* Email */}
                     <div className="relative">
                         <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
                             Email
@@ -108,7 +105,6 @@ export default function RegisterPage() {
                         </div>
                     </div>
 
-                    {/* Mot de passe */}
                     <div className="relative">
                         <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
                             Mot de passe
@@ -128,7 +124,6 @@ export default function RegisterPage() {
                             </button>
                         </div>
 
-                        {/* Indicateur de force du mot de passe en temps réel */}
                         {formData.password && (
                             <div className="mt-3 px-2">
                                 <div className="flex gap-1 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
@@ -147,7 +142,6 @@ export default function RegisterPage() {
                         )}
                     </div>
 
-                    {/* Confirmer le mot de passe */}
                     <div className="relative">
                         <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
                             Confirmer Mot de passe
@@ -168,7 +162,6 @@ export default function RegisterPage() {
                         </div>
                     </div>
 
-                    {/* Bouton Principal */}
                     <Button
                         disabled={loading || !isPasswordValid}
                         type="submit"

@@ -1,17 +1,18 @@
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HomePage } from './app/pages/HomePage';
 import LoginPage from './app/pages/LoginPage';
 import RegisterPage from './app/pages/RegisterPage';
-import {HomePage} from './app/pages/HomePage';
-import type {JSX} from "react";
+import { ProfilePage } from './app/pages/ProfilePage';
+import type { JSX } from "react";
 
-const PrivateRoute = ({ children }: { children: JSX.Element }) => {
+function PrivateRoute({ children }: { children: JSX.Element }) {
     const isAuthenticated = !!localStorage.getItem('token');
-    return isAuthenticated ? children : <Navigate to="/login" replace />;
-};
+    return isAuthenticated ? children : <Navigate to="/login" />;
+}
 
-function App() {
+export default function App() {
     return (
-        <HashRouter>
+        <Router>
             <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
@@ -24,10 +25,18 @@ function App() {
                         </PrivateRoute>
                     }
                 />
-                <Route path="*" element={<Navigate to="/" replace />} />
+
+                <Route
+                    path="/profil/:id"
+                    element={
+                        <PrivateRoute>
+                            <ProfilePage />
+                        </PrivateRoute>
+                    }
+                />
+
+                <Route path="*" element={<Navigate to="/" />} />
             </Routes>
-        </HashRouter>
+        </Router>
     );
 }
-
-export default App;
