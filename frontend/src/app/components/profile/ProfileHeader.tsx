@@ -29,7 +29,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
         : null;
 
     const displayName = profile.displayName || profile.email?.split('@')[0] || 'Utilisateur';
-    const avatarSrc = profile.avatar || '/image/DefaultProfil.jpg';
+    const avatarSrc = profile.avatar || '/image/DefaultProfil.png';
     const firstLetter = displayName.charAt(0).toUpperCase();
 
     const websiteUrl = profile.website

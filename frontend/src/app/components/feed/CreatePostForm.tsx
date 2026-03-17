@@ -63,7 +63,7 @@ export default function CreatePostForm({onPostCreated, onClose}: Props) {
                 <div
                     className="relative bg-white border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.04)] rounded-[40px] p-6 mb-4 min-h-[200px] flex gap-4">
                     <Avatar className="h-10 w-10 shrink-0">
-                        <AvatarImage src="/image/DefaultProfil.jpg"/>
+                        <AvatarImage src="/image/DefaultProfil.png"/>
                         <AvatarFallback>U</AvatarFallback>
                     </Avatar>
 

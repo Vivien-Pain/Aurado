@@ -20,15 +20,16 @@ class PostController extends AbstractController
     {
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
-        // 1. On récupère le paramètre "user" dans l'URL envoyé par le frontend
         $userId = $request->query->get('user');
+
+        // Récupérer l'utilisateur courant pour savoir s'il a liké tel ou tel post
+        $currentUser = $this->getUser();
 
         $qb = $em->getRepository(Post::class)->createQueryBuilder('p')
             ->orderBy('p.createdAt', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
-        // 2. Si un userId est fourni, on filtre les posts pour ne garder que les siens
         if ($userId) {
             $qb->andWhere('p.author = :userId')
                 ->setParameter('userId', $userId);
@@ -43,8 +44,10 @@ class PostController extends AbstractController
                 'id' => $post->getId(),
                 'content' => $post->getContent(),
                 'createdAt' => $post->getCreatedAt()->format('c'),
+                // Nouvelles données pour les likes
+                'likeCount' => $post->getLikedBy()->count(),
+                'isLiked' => $currentUser ? $post->getLikedBy()->contains($currentUser) : false,
                 'author' => [
-                    // 3. On DOIT renvoyer l'ID de l'auteur pour que le clic sur le post fonctionne en front !
                     'id' => $author ? $author->getId() : null,
                     'username' => $author ? $author->getDisplayName() : 'Anonyme',
                     'email' => $author ? $author->getEmail() : null,
@@ -88,6 +91,8 @@ class PostController extends AbstractController
             'id' => $post->getId(),
             'content' => $post->getContent(),
             'createdAt' => $post->getCreatedAt()->format('c'),
+            'likeCount' => 0,
+            'isLiked' => false,
             'author' => [
                 'id' => $user->getId(),
                 'username' => $user->getDisplayName(),
@@ -95,5 +100,50 @@ class PostController extends AbstractController
                 'avatar' => $user->getAvatar()
             ]
         ], Response::HTTP_CREATED);
+    }
+
+    #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
+    public function delete(Post $post, EntityManagerInterface $em): JsonResponse
+    {
+        $user = $this->getUser();
+
+        if (!$user instanceof User) {
+            return $this->json(['message' => 'Non autorisé - Token invalide'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if ($post->getAuthor() !== $user) {
+            return $this->json([
+                'message' => 'Action refusée : vous ne pouvez supprimer que vos propres publications.'
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        $em->remove($post);
+        $em->flush();
+
+        return $this->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/{id}/like', name: 'like_toggle', methods: ['POST'])]
+    public function toggleLike(Post $post, EntityManagerInterface $em): JsonResponse
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if ($post->getLikedBy()->contains($user)) {
+            $post->removeLikedBy($user);
+            $isLiked = false;
+        } else {
+            $post->addLikedBy($user);
+            $isLiked = true;
+        }
+
+        $em->flush();
+
+        return $this->json([
+            'isLiked' => $isLiked,
+            'likeCount' => $post->getLikedBy()->count()
+        ]);
     }
 }

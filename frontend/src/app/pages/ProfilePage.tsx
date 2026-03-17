@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ProfileHeader } from "../components/profile/ProfileHeader";
-import { ArrowLeft, Loader2, LogOut, Settings, Edit2 } from "lucide-react";
+import { ArrowLeft, Loader2, LogOut, Settings, Edit2, Clock } from "lucide-react";
 import { PostList } from "../components/feed/PostList";
 import { API_URL, getAuthHeaders } from "../../lib/api";
 import { motion, AnimatePresence } from 'motion/react';
@@ -14,12 +14,13 @@ export function ProfilePage() {
     const [error, setError] = useState<string | null>(null);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
 
+    const [autoRefresh, setAutoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
+
     const menuRef = useRef<HTMLDivElement>(null);
 
     const currentUserId = localStorage.getItem('userId');
     const isOwnProfile = currentUserId === id;
 
-    // Fermer le menu si on clique en dehors
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -77,11 +78,15 @@ export function ProfilePage() {
         }
     };
 
+    const toggleAutoRefresh = () => {
+        const newValue = !autoRefresh;
+        setAutoRefresh(newValue);
+        localStorage.setItem('autoRefresh', String(newValue));
+    };
+
     const handleLogout = () => {
-        // Invalidation de la session front-end
         localStorage.removeItem('token');
         localStorage.removeItem('userId');
-        // Redirection vers la page de connexion
         navigate('/login');
     };
 
@@ -116,7 +121,6 @@ export function ProfilePage() {
                     </div>
                 </div>
 
-                {/* Bouton Paramètres (uniquement sur son propre profil) */}
                 {isOwnProfile && (
                     <div className="relative" ref={menuRef}>
                         <button
@@ -127,7 +131,6 @@ export function ProfilePage() {
                             <Settings size={22} />
                         </button>
 
-                        {/* Menu déroulant */}
                         <AnimatePresence>
                             {isSettingsMenuOpen && (
                                 <motion.div
@@ -135,12 +138,26 @@ export function ProfilePage() {
                                     animate={{ opacity: 1, scale: 1, y: 0 }}
                                     exit={{ opacity: 0, scale: 0.95, y: -10 }}
                                     transition={{ duration: 0.15 }}
-                                    className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden"
+                                    className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden"
                                 >
+                                    <button
+                                        onClick={toggleAutoRefresh}
+                                        className="w-full flex items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <Clock size={18} className={autoRefresh ? "text-brand" : "text-gray-500"} />
+                                            <span className="font-medium">Auto-refresh (30s)</span>
+                                        </div>
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors ${autoRefresh ? 'bg-brand-light text-brand' : 'bg-gray-100 text-gray-500'}`}>
+                                            {autoRefresh ? 'ON' : 'OFF'}
+                                        </span>
+                                    </button>
+
+                                    <div className="h-px bg-gray-100 my-1 mx-2"></div>
+
                                     <button
                                         onClick={() => {
                                             setIsSettingsMenuOpen(false);
-                                            // TODO: Implémenter la navigation vers l'édition du profil
                                             console.log("Aller vers la modification du profil");
                                         }}
                                         className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
