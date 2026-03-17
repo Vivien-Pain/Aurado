@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Loader2 } from 'lucide-react';
+import { API_URL, getAuthHeaders } from '../../../lib/api';
 
 interface Post {
     id: number;
@@ -29,8 +30,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
     const loadPosts = async (reset = false) => {
         if (loading) return;
-        const token = localStorage.getItem('token');
-        if (!token) return;
 
         setLoading(true);
         try {
@@ -38,13 +37,13 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 offsetRef.current = 0;
             }
 
-            let url = `http://localhost:8080/api/posts?limit=${LIMIT}&offset=${offsetRef.current}`;
+            let url = `${API_URL}/posts?limit=${LIMIT}&offset=${offsetRef.current}`;
             if (userId) {
                 url += `&user=${userId}`;
             }
 
             const response = await fetch(url, {
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: getAuthHeaders()
             });
 
             if (response.ok) {
@@ -59,7 +58,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 setHasMore(data.length === LIMIT);
             }
         } catch (error) {
-            console.error("Erreur lors de la récupération des posts:", error);
+            console.error("Erreur", error);
         } finally {
             setLoading(false);
         }
@@ -96,7 +95,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
             {posts.map((post, index) => {
                 const isLastElement = posts.length === index + 1;
 
-                // ICI ON FORCE LA PRIORITÉ SUR LE DISPLAY NAME
                 const authorName = post.author.displayName || post.author.display_name || post.author.username || (post.author.email ? post.author.email.split('@')[0] : 'Utilisateur');
 
                 return (
@@ -107,8 +105,8 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
                                     onClick={(e) => goToProfile(post.author.id, e)}
                                 >
-                                    <AvatarImage src={post.author.avatar} />
-                                    <AvatarFallback className="bg-[#f0f4f3] text-[#82a098] font-bold">
+                                    <AvatarImage src={post.author.avatar || "/DefaultProfil.jpg"} />
+                                    <AvatarFallback className="bg-brand-light text-brand font-bold">
                                         {authorName.charAt(0).toUpperCase()}
                                     </AvatarFallback>
                                 </Avatar>
@@ -125,7 +123,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                 </div>
                             </CardHeader>
 
-                            <div className="mx-6 border-b border-[#82a098]/10 mt-2 mb-4"></div>
+                            <div className="mx-6 border-b border-brand/10 mt-2 mb-4"></div>
 
                             <CardContent className="px-6 pb-8">
                                 <p className="text-gray-600 leading-relaxed text-[15px] whitespace-pre-wrap">
@@ -139,7 +137,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
             {loading && (
                 <div className="flex justify-center items-center py-4">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#82a098]" />
+                    <Loader2 className="w-6 h-6 animate-spin text-brand" />
                 </div>
             )}
 

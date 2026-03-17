@@ -3,6 +3,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye } from 'lucide-react';
+import { API_URL } from '../../lib/api';
 
 export default function RegisterPage() {
     const navigate = useNavigate();
@@ -36,12 +37,12 @@ export default function RegisterPage() {
         }
 
         if (!isPasswordValid) {
-            return setError("Le mot de passe est trop faible. Veuillez respecter tous les critères.");
+            return setError("Le mot de passe est trop faible.");
         }
 
         setLoading(true);
         try {
-            const response = await fetch('http://localhost:8080/api/register', {
+            const response = await fetch(`${API_URL}/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -81,7 +82,7 @@ export default function RegisterPage() {
                                 required
                                 type="text"
                                 placeholder="@johndoe"
-                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
+                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.username}
                                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                             />
@@ -98,7 +99,7 @@ export default function RegisterPage() {
                                 required
                                 type="email"
                                 placeholder="exemple@mail.com"
-                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
+                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                             />
@@ -115,7 +116,7 @@ export default function RegisterPage() {
                                 required
                                 type={showPass ? "text" : "password"}
                                 placeholder="••••••••"
-                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
+                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.password}
                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                             />
@@ -131,13 +132,6 @@ export default function RegisterPage() {
                                         <div key={level} className={`h-full flex-1 transition-all duration-300 ${strengthScore >= level ? (strengthScore === 5 ? 'bg-emerald-500' : strengthScore >= 3 ? 'bg-yellow-400' : 'bg-red-400') : 'bg-transparent'}`} />
                                     ))}
                                 </div>
-                                <ul className="mt-2 space-y-1">
-                                    {passwordRules.map((rule, index) => (
-                                        <li key={index} className={`text-[10px] flex items-center gap-1 ${rule.regex.test(formData.password) ? 'text-emerald-600' : 'text-gray-400'}`}>
-                                            <span className="text-xs">{rule.regex.test(formData.password) ? '✓' : '•'}</span> {rule.text}
-                                        </li>
-                                    ))}
-                                </ul>
                             </div>
                         )}
                     </div>
@@ -152,7 +146,7 @@ export default function RegisterPage() {
                                 required
                                 type={showConfirm ? "text" : "password"}
                                 placeholder="••••••••"
-                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
+                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.confirmPassword}
                                 onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                             />
@@ -165,7 +159,7 @@ export default function RegisterPage() {
                     <Button
                         disabled={loading || !isPasswordValid}
                         type="submit"
-                        className="w-full h-14 rounded-full bg-[#82a098] hover:bg-[#6f8b83] disabled:bg-gray-300 disabled:opacity-50 text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
+                        className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:opacity-50 text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
                     >
                         {loading ? "Création..." : "Créer un compte"}
                     </Button>

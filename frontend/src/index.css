@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+@theme {
+    --color-brand: #82a098;
+    --color-brand-hover: #6f8b83;
+    --color-brand-light: #f0f4f3;
+    --color-brand-peach: #d4a391;
+    --color-brand-sand: #c4a080;
+    --color-brand-sand-hover: #b89070;
+    --color-banner-from: #e8d7cc;
+    --color-banner-to: #d4c4b8;
+}

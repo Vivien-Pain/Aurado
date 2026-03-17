@@ -15,7 +15,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
 
     return (
         <div className="bg-white">
-            <div className="h-40 w-full bg-gradient-to-b from-[#e8d7cc] to-[#d4c4b8] relative">
+            <div className="h-40 w-full bg-gradient-to-b from-banner-from to-banner-to relative">
                 {profile.banner && (
                     <img src={profile.banner} alt="Bannière" className="w-full h-full object-cover" />
                 )}
@@ -23,10 +23,12 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
 
             <div className="flex flex-col items-center px-4 sm:px-6 py-6">
                 <Avatar className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] border-4 border-white rounded-full -mt-[50px] sm:-mt-[60px] bg-white shadow-lg">
-                    {profile.avatar && (
-                        <AvatarImage src={profile.avatar} alt={profile.displayName} className="object-cover" />
-                    )}
-                    <AvatarFallback className="text-4xl sm:text-5xl bg-[#d4c4b8] text-white font-bold">
+                    <AvatarImage
+                        src={profile.avatar || "/DefaultProfil.jpg"}
+                        alt={profile.displayName || "Profil"}
+                        className="object-cover"
+                    />
+                    <AvatarFallback className="text-4xl sm:text-5xl bg-banner-to text-white font-bold">
                         {profile.displayName?.charAt(0)?.toUpperCase() || profile.email?.charAt(0)?.toUpperCase() || 'U'}
                     </AvatarFallback>
                 </Avatar>
@@ -45,16 +47,12 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
 
                 <div className="mt-4">
                     {isOwnProfile ? (
-                        <Button className="rounded-full font-semibold bg-[#c4a080] hover:bg-[#b89070] text-white px-8 py-2">
+                        <Button className="rounded-full font-semibold bg-brand-sand hover:bg-brand-sand-hover text-white px-8 py-2">
                             Modifier le profil
                         </Button>
                     ) : (
                         <Button
-                            className={`rounded-full font-semibold px-8 py-2 ${
-                                profile.isFollowing
-                                    ? 'bg-[#82a098] hover:bg-[#6b8a82] text-white'
-                                    : 'bg-[#82a098] hover:bg-[#6b8a82] text-white'
-                            }`}
+                            className={`rounded-full font-semibold px-8 py-2 bg-brand hover:bg-brand-hover text-white`}
                             onClick={onToggleFollow}
                         >
                             {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
@@ -82,7 +80,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
                                     href={profile.website.startsWith('http') ? profile.website : `https://${profile.website}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="text-[#82a098] hover:underline"
+                                    className="text-brand hover:underline"
                                 >
                                     {profile.website.replace(/^https?:\/\//, '')}
                                 </a>

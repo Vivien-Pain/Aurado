@@ -4,6 +4,7 @@ import { Input } from '../components/ui/input';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, Loader2 } from 'lucide-react';
 import * as React from "react";
+import { API_URL } from '../../lib/api';
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -18,7 +19,7 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8080/api/login_check', {
+            const response = await fetch(`${API_URL}/login_check`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -37,7 +38,7 @@ export default function LoginPage() {
                 localStorage.setItem('token', data.token);
 
                 try {
-                    const meResponse = await fetch('http://localhost:8080/api/me', {
+                    const meResponse = await fetch(`${API_URL}/me`, {
                         method: 'GET',
                         headers: {
                             'Authorization': `Bearer ${data.token}`,
@@ -50,7 +51,7 @@ export default function LoginPage() {
                         localStorage.setItem('userId', userData.id);
                     }
                 } catch (meError) {
-                    console.error("Erreur lors de la récupération de l'ID via /api/me", meError);
+                    console.error("Erreur", meError);
                 }
 
                 navigate('/');
@@ -84,7 +85,7 @@ export default function LoginPage() {
                                 required
                                 type="email"
                                 placeholder="youremail@mail.com"
-                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
+                                className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                             />
@@ -101,7 +102,7 @@ export default function LoginPage() {
                                 required
                                 type={showPassword ? "text" : "password"}
                                 placeholder="••••••••"
-                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-[#82a098] focus:ring-0 placeholder:text-gray-300 shadow-none"
+                                className="px-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
                                 value={formData.password}
                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                             />
@@ -118,14 +119,14 @@ export default function LoginPage() {
                     <Button
                         disabled={loading}
                         type="submit"
-                        className="w-full h-14 rounded-full bg-[#82a098] hover:bg-[#6f8b83] text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all flex items-center justify-center gap-2"
+                        className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all flex items-center justify-center gap-2"
                     >
                         {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> Connexion...</> : "Connexion"}
                     </Button>
 
                     <div className="text-center text-sm text-gray-500">
                         Tu n’a pas de compte ?{' '}
-                        <Link to="/register" className="text-[#82a098] font-medium hover:underline">
+                        <Link to="/register" className="text-brand font-medium hover:underline">
                             S'inscrire
                         </Link>
                     </div>

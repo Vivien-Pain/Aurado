@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { API_URL, getAuthHeaders } from '../../../lib/api';
 
 interface Props {
     onPostCreated: () => void;
@@ -21,13 +22,9 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
         setError(null);
 
         try {
-            const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:8080/api/posts', {
+            const response = await fetch(`${API_URL}/posts`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
+                headers: getAuthHeaders(),
                 body: JSON.stringify({ content })
             });
 
@@ -56,7 +53,7 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
                 {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
                 <div className="relative bg-white border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.04)] rounded-[40px] p-6 mb-4 min-h-[200px] flex gap-4">
                     <Avatar className="h-10 w-10 shrink-0">
-                        <AvatarImage src="https://via.placeholder.com/40" />
+                        <AvatarImage src="/DefaultProfil.jpg" />
                         <AvatarFallback>U</AvatarFallback>
                     </Avatar>
 
@@ -77,7 +74,7 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
                 <Button
                     disabled={loading || !content.trim() || content.length > MAX_CHARS}
                     type="submit"
-                    className="w-full h-14 rounded-full bg-[#82a098] hover:bg-[#6f8b83] text-white text-lg font-medium shadow-lg shadow-[#82a098]/20 transition-all mt-auto mb-10"
+                    className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-brand/20 transition-all mt-auto mb-10"
                 >
                     {loading ? "Envoi..." : "Publier"}
                 </Button>
