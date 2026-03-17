@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PostList } from '../components/feed/PostList';
 import CreatePostForm from '../components/feed/CreatePostForm';
-import { LayoutGrid, User as UserIcon, Plus } from 'lucide-react';
+import { LayoutGrid, User as UserIcon, Plus, LogOut } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -28,6 +28,7 @@ export function HomePage() {
                         setCurrentUserAvatar(data.avatar);
                     }
                 })
+                .catch(err => console.error("Erreur de récupération du profil:", err));
         }
     }, [currentUserId]);
 
@@ -44,6 +45,14 @@ export function HomePage() {
         }
     };
 
+    const handleLogout = () => {
+        // Invalidation de la session front-end
+        localStorage.removeItem('token');
+        localStorage.removeItem('userId');
+        // Redirection vers la page de connexion
+        navigate('/login');
+    };
+
     return (
         <div className="min-h-screen bg-white pb-24 font-sans">
             <motion.header
@@ -57,15 +66,24 @@ export function HomePage() {
                     <h1 className="text-4xl font-serif font-bold text-gray-800 tracking-tight">Aurado</h1>
                 </div>
 
-                <div
-                    onClick={goToMyProfile}
-                    className="w-10 h-10 rounded-full bg-brand-light overflow-hidden border border-gray-100 shadow-sm cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-brand font-bold"
-                >
-                    {currentUserAvatar ? (
-                        <img src={currentUserAvatar} alt="Mon Profil" className="w-full h-full object-cover"/>
-                    ) : (
-                        <img src="/image/DefaultProfil.jpg" alt="Mon Profil" className="w-full h-full object-cover"/>
-                    )}
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={handleLogout}
+                        className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+                        title="Se déconnecter"
+                    >
+                        <LogOut size={24} />
+                    </button>
+                    <div
+                        onClick={goToMyProfile}
+                        className="w-10 h-10 rounded-full bg-brand-light overflow-hidden border border-gray-100 shadow-sm cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-brand font-bold"
+                    >
+                        {currentUserAvatar ? (
+                            <img src={currentUserAvatar} alt="Mon Profil" className="w-full h-full object-cover"/>
+                        ) : (
+                            <img src="/image/DefaultProfil.jpg" alt="Mon Profil" className="w-full h-full object-cover"/>
+                        )}
+                    </div>
                 </div>
             </motion.header>
 

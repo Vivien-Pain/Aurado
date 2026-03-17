@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ProfileHeader } from "../components/profile/ProfileHeader";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, LogOut, Settings, Edit2 } from "lucide-react";
 import { PostList } from "../components/feed/PostList";
 import { API_URL, getAuthHeaders } from "../../lib/api";
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 
 export function ProfilePage() {
     const { id } = useParams<{ id: string }>();
@@ -12,9 +12,23 @@ export function ProfilePage() {
     const [profile, setProfile] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
+
+    const menuRef = useRef<HTMLDivElement>(null);
 
     const currentUserId = localStorage.getItem('userId');
     const isOwnProfile = currentUserId === id;
+
+    // Fermer le menu si on clique en dehors
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setIsSettingsMenuOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -63,6 +77,14 @@ export function ProfilePage() {
         }
     };
 
+    const handleLogout = () => {
+        // Invalidation de la session front-end
+        localStorage.removeItem('token');
+        localStorage.removeItem('userId');
+        // Redirection vers la page de connexion
+        navigate('/login');
+    };
+
     if (loading) return (
         <div className="flex justify-center items-center min-h-screen">
             <Loader2 className="w-8 h-8 animate-spin text-brand" />
@@ -78,19 +100,69 @@ export function ProfilePage() {
             transition={{ type: "spring", stiffness: 200, damping: 20 }}
             className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white"
         >
-            <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md px-4 py-2 flex items-center gap-6 border-b border-gray-100">
-                <button
-                    onClick={() => navigate(-1)}
-                    className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-                >
-                    <ArrowLeft size={20} className="text-gray-900" />
-                </button>
-                <div className="flex flex-col">
-                    <h2 className="text-xl font-bold text-gray-900 leading-tight">
-                        {profile.displayName || profile.email?.split('@')[0]}
-                    </h2>
-                    <p className="text-[13px] text-gray-500">posts</p>
+            <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md px-4 py-2 flex items-center justify-between border-b border-gray-100">
+                <div className="flex items-center gap-6">
+                    <button
+                        onClick={() => navigate(-1)}
+                        className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                    >
+                        <ArrowLeft size={20} className="text-gray-900" />
+                    </button>
+                    <div className="flex flex-col">
+                        <h2 className="text-xl font-bold text-gray-900 leading-tight">
+                            {profile.displayName || profile.email?.split('@')[0]}
+                        </h2>
+                        <p className="text-[13px] text-gray-500">posts</p>
+                    </div>
                 </div>
+
+                {/* Bouton Paramètres (uniquement sur son propre profil) */}
+                {isOwnProfile && (
+                    <div className="relative" ref={menuRef}>
+                        <button
+                            onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)}
+                            className="p-2 text-gray-500 hover:text-brand hover:bg-gray-50 rounded-full transition-all"
+                            title="Paramètres"
+                        >
+                            <Settings size={22} />
+                        </button>
+
+                        {/* Menu déroulant */}
+                        <AnimatePresence>
+                            {isSettingsMenuOpen && (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                    transition={{ duration: 0.15 }}
+                                    className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden"
+                                >
+                                    <button
+                                        onClick={() => {
+                                            setIsSettingsMenuOpen(false);
+                                            // TODO: Implémenter la navigation vers l'édition du profil
+                                            console.log("Aller vers la modification du profil");
+                                        }}
+                                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
+                                    >
+                                        <Edit2 size={18} className="text-gray-500" />
+                                        <span className="font-medium">Modifier profil</span>
+                                    </button>
+
+                                    <div className="h-px bg-gray-100 my-1 mx-2"></div>
+
+                                    <button
+                                        onClick={handleLogout}
+                                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors text-left"
+                                    >
+                                        <LogOut size={18} />
+                                        <span className="font-medium">Déconnexion</span>
+                                    </button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                )}
             </header>
 
             <ProfileHeader
