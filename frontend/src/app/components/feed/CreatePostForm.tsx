@@ -53,7 +53,7 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
                 {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
                 <div className="relative bg-white border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.04)] rounded-[40px] p-6 mb-4 min-h-[200px] flex gap-4">
                     <Avatar className="h-10 w-10 shrink-0">
-                        <AvatarImage src="/DefaultProfil.jpg" />
+                        <AvatarImage src="/image/DefaultProfil.png" />
                         <AvatarFallback>U</AvatarFallback>
                     </Avatar>
 

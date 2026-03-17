@@ -105,7 +105,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
                                     onClick={(e) => goToProfile(post.author.id, e)}
                                 >
-                                    <AvatarImage src={post.author.avatar || "/DefaultProfil.jpg"} />
+                                    <AvatarImage src={post.author.avatar || "/image/DefaultProfil.png"} />
                                     <AvatarFallback className="bg-brand-light text-brand font-bold">
                                         {authorName.charAt(0).toUpperCase()}
                                     </AvatarFallback>

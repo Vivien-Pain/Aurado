@@ -60,7 +60,7 @@ export function HomePage() {
                     {currentUserAvatar ? (
                         <img src={currentUserAvatar} alt="Mon Profil" className="w-full h-full object-cover"/>
                     ) : (
-                        <span>M</span>
+                        <img src="/image/DefaultProfil.png" alt="Mon Profil" className="w-full h-full object-cover"/>
                     )}
                 </div>
             </header>

@@ -24,7 +24,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
             <div className="flex flex-col items-center px-4 sm:px-6 py-6">
                 <Avatar className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] border-4 border-white rounded-full -mt-[50px] sm:-mt-[60px] bg-white shadow-lg">
                     <AvatarImage
-                        src={profile.avatar || "/DefaultProfil.jpg"}
+                        src="/image/DefaultProfil.png"
                         alt={profile.displayName || "Profil"}
                         className="object-cover"
                     />
