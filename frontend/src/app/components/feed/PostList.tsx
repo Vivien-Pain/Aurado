@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Loader2 } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { motion } from 'motion/react';
 
 interface Post {
     id: number;
@@ -94,18 +95,24 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         <div className="space-y-8">
             {posts.map((post, index) => {
                 const isLastElement = posts.length === index + 1;
-
                 const authorName = post.author.displayName || post.author.display_name || post.author.username || (post.author.email ? post.author.email.split('@')[0] : 'Utilisateur');
 
                 return (
-                    <div ref={isLastElement ? lastPostElementRef : null} key={`${post.id}-${index}`}>
+                    <motion.div
+                        ref={isLastElement ? lastPostElementRef : null}
+                        key={`${post.id}-${index}`}
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: "-50px" }}
+                        transition={{ duration: 0.4, delay: index < 10 ? index * 0.1 : 0 }}
+                    >
                         <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
                             <CardHeader className="flex flex-row items-center gap-4 pt-6 px-6 pb-2">
                                 <Avatar
                                     className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
                                     onClick={(e) => goToProfile(post.author.id, e)}
                                 >
-                                    <AvatarImage src={post.author.avatar || "/image/DefaultProfil.png"} />
+                                    <AvatarImage src={post.author.avatar || "/image/DefaultProfil.jpg"} />
                                     <AvatarFallback className="bg-brand-light text-brand font-bold">
                                         {authorName.charAt(0).toUpperCase()}
                                     </AvatarFallback>
@@ -131,7 +138,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                 </p>
                             </CardContent>
                         </Card>
-                    </div>
+                    </motion.div>
                 );
             })}
 

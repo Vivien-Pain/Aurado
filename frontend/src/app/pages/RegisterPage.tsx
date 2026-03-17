@@ -4,6 +4,7 @@ import { Input } from '../components/ui/input';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye } from 'lucide-react';
 import { API_URL } from '../../lib/api';
+import { motion } from 'motion/react';
 
 export default function RegisterPage() {
     const navigate = useNavigate();
@@ -65,11 +66,20 @@ export default function RegisterPage() {
 
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
-            <div className="w-full max-w-[350px] space-y-10">
-
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="w-full max-w-[350px] space-y-10"
+            >
                 <h1 className="text-3xl font-bold text-gray-800 text-left">Créer un compte</h1>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <motion.form
+                    onSubmit={handleSubmit}
+                    className="space-y-6"
+                    animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}
+                    transition={{ duration: 0.4 }}
+                >
                     {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
 
                     <div className="relative">
@@ -156,29 +166,25 @@ export default function RegisterPage() {
                         </div>
                     </div>
 
-                    <Button
-                        disabled={loading || !isPasswordValid}
-                        type="submit"
-                        className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:opacity-50 text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
-                    >
-                        {loading ? "Création..." : "Créer un compte"}
+                    <Button asChild disabled={loading || !isPasswordValid} type="submit" className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:opacity-50 text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all">
+                        <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }}>
+                            {loading ? "Création..." : "Créer un compte"}
+                        </motion.button>
                     </Button>
 
                     <div className="flex flex-col items-center space-y-4 pt-4">
                         <span className="text-sm text-gray-400">Déjà membre ?</span>
 
                         <Link to="/login" className="w-full">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="w-full h-14 rounded-full border-gray-300 text-gray-500 hover:bg-gray-50 bg-white"
-                            >
-                                Se Connecter
+                            <Button asChild type="button" variant="outline" className="w-full h-14 rounded-full border-gray-300 text-gray-500 hover:bg-gray-50 bg-white">
+                                <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }}>
+                                    Se Connecter
+                                </motion.button>
                             </Button>
                         </Link>
                     </div>
-                </form>
-            </div>
+                </motion.form>
+            </motion.div>
         </div>
     );
 }

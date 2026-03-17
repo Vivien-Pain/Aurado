@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, Loader2 } from 'lucide-react';
 import * as React from "react";
 import { API_URL } from '../../lib/api';
+import { motion } from 'motion/react';
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -65,14 +66,29 @@ export default function LoginPage() {
 
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
-            <h1 className="text-5xl tracking-[0.2em] font-serif mb-20 mt-10 text-gray-800 uppercase">
+            <motion.h1
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="text-5xl tracking-[0.2em] font-serif mb-20 mt-10 text-gray-800 uppercase"
+            >
                 Aurado
-            </h1>
+            </motion.h1>
 
-            <div className="w-full max-w-[350px] space-y-8">
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="w-full max-w-[350px] space-y-8"
+            >
                 <h2 className="text-2xl font-semibold text-gray-800 mb-6">Connexion</h2>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <motion.form
+                    onSubmit={handleSubmit}
+                    className="space-y-6"
+                    animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}
+                    transition={{ duration: 0.4 }}
+                >
                     {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
 
                     <div className="relative group">
@@ -116,12 +132,10 @@ export default function LoginPage() {
                         </div>
                     </div>
 
-                    <Button
-                        disabled={loading}
-                        type="submit"
-                        className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all flex items-center justify-center gap-2"
-                    >
-                        {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> Connexion...</> : "Connexion"}
+                    <Button asChild disabled={loading} type="submit" className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all flex items-center justify-center gap-2">
+                        <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }}>
+                            {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> Connexion...</> : "Connexion"}
+                        </motion.button>
                     </Button>
 
                     <div className="text-center text-sm text-gray-500">
@@ -130,8 +144,8 @@ export default function LoginPage() {
                             S'inscrire
                         </Link>
                     </div>
-                </form>
-            </div>
+                </motion.form>
+            </motion.div>
         </div>
     );
 }

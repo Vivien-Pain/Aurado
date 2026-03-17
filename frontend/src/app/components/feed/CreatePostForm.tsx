@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { motion } from 'motion/react';
 
 interface Props {
     onPostCreated: () => void;
@@ -41,7 +42,13 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
     };
 
     return (
-        <div className="fixed inset-0 z-50 bg-white flex flex-col p-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <motion.div
+            initial={{ opacity: 0, y: "100%" }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: "100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            className="fixed inset-0 z-50 bg-white flex flex-col p-6"
+        >
             <div className="flex justify-between items-center mb-10">
                 <h2 className="text-3xl font-serif font-bold text-gray-800">Nouveau post</h2>
                 <button onClick={onClose} className="text-gray-400 hover:text-gray-600 font-medium">
@@ -53,7 +60,7 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
                 {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
                 <div className="relative bg-white border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.04)] rounded-[40px] p-6 mb-4 min-h-[200px] flex gap-4">
                     <Avatar className="h-10 w-10 shrink-0">
-                        <AvatarImage src="/image/DefaultProfil.png" />
+                        <AvatarImage src="/image/DefaultProfil.jpg" />
                         <AvatarFallback>U</AvatarFallback>
                     </Avatar>
 
@@ -71,14 +78,12 @@ export default function CreatePostForm({ onPostCreated, onClose }: Props) {
                         {content.length} / {MAX_CHARS} caractères
                     </span>
                 </div>
-                <Button
-                    disabled={loading || !content.trim() || content.length > MAX_CHARS}
-                    type="submit"
-                    className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-brand/20 transition-all mt-auto mb-10"
-                >
-                    {loading ? "Envoi..." : "Publier"}
+                <Button asChild disabled={loading || !content.trim() || content.length > MAX_CHARS} type="submit" className="w-full h-14 rounded-full bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-brand/20 transition-all mt-auto mb-10">
+                    <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }}>
+                        {loading ? "Envoi..." : "Publier"}
+                    </motion.button>
                 </Button>
             </form>
-        </div>
+        </motion.div>
     );
 }

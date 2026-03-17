@@ -1,6 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
 import { CalendarDays, MapPin, Link as LinkIcon } from "lucide-react";
+import { motion } from 'motion/react';
 
 interface ProfileHeaderProps {
     profile: any;
@@ -15,23 +16,39 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
 
     return (
         <div className="bg-white">
-            <div className="h-40 w-full bg-gradient-to-b from-banner-from to-banner-to relative">
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+                className="h-40 w-full bg-gradient-to-b from-banner-from to-banner-to relative"
+            >
                 {profile.banner && (
                     <img src={profile.banner} alt="Bannière" className="w-full h-full object-cover" />
                 )}
-            </div>
+            </motion.div>
 
-            <div className="flex flex-col items-center px-4 sm:px-6 py-6">
-                <Avatar className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] border-4 border-white rounded-full -mt-[50px] sm:-mt-[60px] bg-white shadow-lg">
-                    <AvatarImage
-                        src="/image/DefaultProfil.png"
-                        alt={profile.displayName || "Profil"}
-                        className="object-cover"
-                    />
-                    <AvatarFallback className="text-4xl sm:text-5xl bg-banner-to text-white font-bold">
-                        {profile.displayName?.charAt(0)?.toUpperCase() || profile.email?.charAt(0)?.toUpperCase() || 'U'}
-                    </AvatarFallback>
-                </Avatar>
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="flex flex-col items-center px-4 sm:px-6 py-6"
+            >
+                <motion.div
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
+                >
+                    <Avatar className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] border-4 border-white rounded-full -mt-[50px] sm:-mt-[60px] bg-white shadow-lg">
+                        <AvatarImage
+                            src={profile.avatar || "/image/DefaultProfil.jpg"}
+                            alt={profile.displayName || "Profil"}
+                            className="object-cover"
+                        />
+                        <AvatarFallback className="text-4xl sm:text-5xl bg-banner-to text-white font-bold">
+                            {profile.displayName?.charAt(0)?.toUpperCase() || profile.email?.charAt(0)?.toUpperCase() || 'U'}
+                        </AvatarFallback>
+                    </Avatar>
+                </motion.div>
 
                 <div className="mt-4 text-center">
                     <h1 className="text-2xl font-bold text-gray-900">
@@ -47,15 +64,16 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
 
                 <div className="mt-4">
                     {isOwnProfile ? (
-                        <Button className="rounded-full font-semibold bg-brand-sand hover:bg-brand-sand-hover text-white px-8 py-2">
-                            Modifier le profil
+                        <Button asChild className="rounded-full font-semibold bg-brand-sand hover:bg-brand-sand-hover text-white px-8 py-2">
+                            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                                Modifier le profil
+                            </motion.button>
                         </Button>
                     ) : (
-                        <Button
-                            className={`rounded-full font-semibold px-8 py-2 bg-brand hover:bg-brand-hover text-white`}
-                            onClick={onToggleFollow}
-                        >
-                            {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
+                        <Button asChild onClick={onToggleFollow} className={`rounded-full font-semibold px-8 py-2 bg-brand hover:bg-brand-hover text-white`}>
+                            <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                                {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
+                            </motion.button>
                         </Button>
                     )}
                 </div>
@@ -94,7 +112,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
                         )}
                     </div>
                 )}
-            </div>
+            </motion.div>
 
             <div className="flex justify-center gap-8 text-[14px] border-t border-gray-100 py-4">
                 <div className="text-center">
