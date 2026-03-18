@@ -6,15 +6,32 @@ import { PostList } from "../components/feed/PostList";
 import { API_URL, getAuthHeaders } from "../../lib/api";
 import { motion, AnimatePresence } from 'motion/react';
 
+// 1. TYPAGE STRICT : On définit l'interface pour éviter le "any"
+interface ProfileData {
+    id: number;
+    displayName?: string;
+    email?: string;
+    avatar?: string;
+    banner?: string;
+    bio?: string;
+    location?: string;
+    website?: string;
+    isFollowing?: boolean;
+    followersCount?: number;
+    followingCount?: number;
+}
+
 export function ProfilePage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const [profile, setProfile] = useState<any>(null);
+
+    // Remplacement de <any> par <ProfileData | null>
+    const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
 
-    const [autoRefresh, setAutoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
+    const [autoRefresh, setAutoRefresh] = useState<boolean>(() => localStorage.getItem('autoRefresh') === 'true');
 
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -33,6 +50,8 @@ export function ProfilePage() {
 
     useEffect(() => {
         const fetchProfile = async () => {
+            if (!id) return;
+
             try {
                 setLoading(true);
                 const response = await fetch(`${API_URL}/profiles/${id}`, {
@@ -44,21 +63,26 @@ export function ProfilePage() {
                     throw new Error("Profil introuvable");
                 }
 
-                const data = await response.json();
+                const data: ProfileData = await response.json();
                 setProfile(data);
-            } catch (err: any) {
-                setError(err.message);
+            } catch (err: unknown) {
+                // 2. TYPAGE STRICT DES ERREURS : on vérifie si c'est une instance de Error
+                if (err instanceof Error) {
+                    setError(err.message);
+                } else {
+                    setError("Une erreur inconnue est survenue");
+                }
             } finally {
                 setLoading(false);
             }
         };
 
-        if (id) {
-            fetchProfile();
-        }
+        fetchProfile();
     }, [id]);
 
     const handleToggleFollow = async () => {
+        if (!id) return;
+
         try {
             const response = await fetch(`${API_URL}/profiles/${id}/follow`, {
                 method: 'POST',
@@ -67,14 +91,14 @@ export function ProfilePage() {
 
             if (response.ok) {
                 const data = await response.json();
-                setProfile((prev: any) => ({
+                setProfile((prev) => prev ? {
                     ...prev,
                     isFollowing: data.isFollowing,
                     followersCount: data.followersCount
-                }));
+                } : null);
             }
-        } catch (error) {
-            console.error("Erreur", error);
+        } catch (err: unknown) {
+            console.error("Erreur lors de l'abonnement", err);
         }
     };
 

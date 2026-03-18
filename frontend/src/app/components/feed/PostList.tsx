@@ -62,17 +62,22 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
             if (response.ok) {
                 const data = await response.json();
-                if (reset) {
-                    setPosts(data);
-                } else {
-                    setPosts(prev => [...prev, ...data]);
-                }
 
-                offsetRef.current += LIMIT;
-                setHasMore(data.length === LIMIT);
+                // SECURITE ANTI-CRASH (PAGE BLANCHE) : On s'assure que data est bien une liste !
+                if (Array.isArray(data)) {
+                    if (reset) {
+                        setPosts(data);
+                    } else {
+                        setPosts(prev => [...prev, ...data]);
+                    }
+                    offsetRef.current += LIMIT;
+                    setHasMore(data.length === LIMIT);
+                } else {
+                    console.error("Format de donnée API inattendu:", data);
+                }
             }
         } catch (error) {
-            console.error("Erreur", error);
+            console.error("Erreur de chargement des posts:", error);
         } finally {
             setLoading(false);
         }
@@ -109,7 +114,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         setOpenActionMenuId(prevId => prevId === postId ? null : postId);
     };
 
-    // --- LOGIQUE DE SUPPRESSION ---
     const handleDeleteClick = (postId: number, e: React.MouseEvent) => {
         e.stopPropagation();
         setOpenActionMenuId(null);
@@ -141,11 +145,9 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         setPostToDelete(null);
     };
 
-    // --- LOGIQUE DE LIKE ---
     const handleLike = async (postId: number, e: React.MouseEvent) => {
         e.stopPropagation();
 
-        // 1. Mise à jour "Optimiste" immédiate pour que l'UI réagisse au quart de tour
         setPosts(prevPosts => prevPosts.map(post => {
             if (post.id === postId) {
                 return {
@@ -157,7 +159,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
             return post;
         }));
 
-        // 2. Envoi au serveur et synchronisation stricte
         try {
             const response = await fetch(`${API_URL}/posts/${postId}/like`, {
                 method: 'POST',
@@ -168,7 +169,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
             const data = await response.json();
 
-            // On s'assure que le state React est 100% synchronisé avec la réponse API
             setPosts(prevPosts => prevPosts.map(post => {
                 if (post.id === postId) {
                     return {
@@ -182,7 +182,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
         } catch (error) {
             console.error("Erreur lors de l'action Like", error);
-            // Rollback en cas d'erreur réseau
             setPosts(prevPosts => prevPosts.map(post => {
                 if (post.id === postId) {
                     return {
@@ -200,8 +199,10 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         <div className="space-y-8 relative">
             {posts.map((post, index) => {
                 const isLastElement = posts.length === index + 1;
-                const authorName = post.author.displayName || post.author.display_name || post.author.username || (post.author.email ? post.author.email.split('@')[0] : 'Utilisateur');
-                const isOwnPost = currentUserId === String(post.author.id);
+
+                // SECURITE ANTI-CRASH : On ajoute des `?` partout pour éviter une erreur si l'auteur est manquant
+                const authorName = post.author?.displayName || post.author?.display_name || post.author?.username || (post.author?.email ? post.author.email.split('@')[0] : 'Utilisateur');
+                const isOwnPost = currentUserId === String(post.author?.id);
 
                 return (
                     <motion.div
@@ -214,13 +215,12 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                     >
                         <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
                             <CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 px-6 pb-2">
-                                {/* GAUCHE : Avatar et Infos */}
                                 <div className="flex items-center gap-4">
                                     <Avatar
                                         className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
-                                        onClick={(e) => goToProfile(post.author.id, e)}
+                                        onClick={(e) => goToProfile(post.author?.id, e)}
                                     >
-                                        <AvatarImage src={post.author.avatar || "/image/DefaultProfil.png"} />
+                                        <AvatarImage src={post.author?.avatar || "/image/DefaultProfil.png"} />
                                         <AvatarFallback className="bg-brand-light text-brand font-bold">
                                             {authorName.charAt(0).toUpperCase()}
                                         </AvatarFallback>
@@ -228,7 +228,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     <div className="flex flex-col">
                                         <span
                                             className="font-bold text-gray-700 text-base cursor-pointer hover:underline z-10 w-fit"
-                                            onClick={(e) => goToProfile(post.author.id, e)}
+                                            onClick={(e) => goToProfile(post.author?.id, e)}
                                         >
                                             {authorName}
                                         </span>
@@ -238,9 +238,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     </div>
                                 </div>
 
-                                {/* DROITE : Actions (Like + Menu "...") */}
                                 <div className="flex items-center gap-1">
-                                    {/* Bouton Like */}
                                     <motion.button
                                         whileTap={{ scale: 0.85 }}
                                         onClick={(e) => handleLike(post.id, e)}
@@ -258,7 +256,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                         </span>
                                     </motion.button>
 
-                                    {/* Bouton "..." (Seulement pour ses propres posts) */}
                                     {isOwnPost && (
                                         <div className="relative">
                                             <button

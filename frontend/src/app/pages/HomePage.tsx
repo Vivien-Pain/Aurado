@@ -11,16 +11,12 @@ export function HomePage() {
     const [isPosting, setIsPosting] = useState(false);
     const [currentUserAvatar, setCurrentUserAvatar] = useState<string | null>(null);
 
-    // Nouveaux états pour le rafraîchissement manuel
     const [isRefreshing, setIsRefreshing] = useState(false);
-
-    // On lit simplement le paramètre depuis le localStorage (défini dans le profil)
     const [autoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
 
     const navigate = useNavigate();
     const currentUserId = localStorage.getItem('userId');
 
-    // Récupération de l'avatar au chargement
     useEffect(() => {
         if (currentUserId) {
             fetch(`${API_URL}/profiles/${currentUserId}`, {
@@ -39,29 +35,25 @@ export function HomePage() {
         }
     }, [currentUserId]);
 
-    // --- LOGIQUE DE RAFRAÎCHISSEMENT ---
     const handleRefresh = () => {
         setIsRefreshing(true);
         setRefreshKey(prev => prev + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-
-        // On arrête l'animation de rotation après 1 seconde
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0,0); }
         setTimeout(() => setIsRefreshing(false), 1000);
     };
 
-    // Rafraîchissement automatique toutes les 30 secondes si activé dans les paramètres du profil
     useEffect(() => {
         if (autoRefresh) {
             const interval = setInterval(() => {
                 setRefreshKey(prev => prev + 1);
-            }, 30000); // 30000 ms = 30 secondes
+            }, 30000);
             return () => clearInterval(interval);
         }
     }, [autoRefresh]);
 
     const handlePostCreated = () => {
         setRefreshKey(prev => prev + 1);
-        window.scrollTo({top: 0, behavior: 'smooth'});
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0,0); }
     };
 
     const goToMyProfile = () => {
@@ -92,8 +84,6 @@ export function HomePage() {
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-4">
-
-                    {/* Bouton Rafraîchir Manuel (On garde celui-ci pour forcer un refresh quand on veut) */}
                     <button
                         onClick={handleRefresh}
                         className="p-2 text-gray-400 hover:text-brand hover:bg-gray-50 rounded-full transition-all"
@@ -130,6 +120,7 @@ export function HomePage() {
             <AnimatePresence>
                 {isPosting && (
                     <CreatePostForm
+                        currentUserAvatar={currentUserAvatar} // NOUVEAU : On passe l'avatar !
                         onPostCreated={handlePostCreated}
                         onClose={() => setIsPosting(false)}
                     />
@@ -144,7 +135,7 @@ export function HomePage() {
             >
                 <div
                     className="flex flex-col items-center gap-1 text-brand cursor-pointer"
-                    onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
+                    onClick={() => { try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch(e) {} }}
                 >
                     <div className="bg-brand-light p-2 rounded-xl">
                         <LayoutGrid size={24}/>

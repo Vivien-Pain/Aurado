@@ -1,23 +1,22 @@
-import {useState} from 'react';
-import {Avatar, AvatarFallback, AvatarImage} from '../ui/avatar';
-import {API_URL, getAuthHeaders} from '../../../lib/api';
-import {motion} from 'motion/react';
+import { useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { motion } from 'motion/react';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
     onPostCreated: () => void;
     onClose: () => void;
+    currentUserAvatar?: string | null;
 }
 
-export default function CreatePostForm({onPostCreated, onClose}: Props) {
+export default function CreatePostForm({ onPostCreated, onClose, currentUserAvatar }: Props) {
     const [content, setContent] = useState<string>('');
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const MAX_CHARS = 280;
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        // Vérification explicite pour éviter les erreurs TypeScript
+    const handleSubmit = async () => {
         if (content.trim().length === 0 || content.length > MAX_CHARS) return;
 
         setLoading(true);
@@ -27,16 +26,22 @@ export default function CreatePostForm({onPostCreated, onClose}: Props) {
             const response = await fetch(`${API_URL}/posts`, {
                 method: 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({content})
+                body: JSON.stringify({ content })
             });
 
-            if (!response.ok) throw new Error("Erreur lors de la publication.");
+            if (!response.ok) {
+                throw new Error("Erreur lors de la publication.");
+            }
 
             setContent('');
-            onPostCreated();
-            onClose();
-        } catch (err: any) {
-            setError(err.message);
+            onClose(); // On ferme d'abord la modale
+            onPostCreated(); // On demande à la HomePage de rafraîchir
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                setError(err.message);
+            } else {
+                setError("Erreur réseau ou inconnue.");
+            }
         } finally {
             setLoading(false);
         }
@@ -44,27 +49,33 @@ export default function CreatePostForm({onPostCreated, onClose}: Props) {
 
     return (
         <motion.div
-            initial={{opacity: 0, y: "100%"}}
-            animate={{opacity: 1, y: 0}}
-            exit={{opacity: 0, y: "100%"}}
-            transition={{type: "spring", damping: 25, stiffness: 200}}
-            className="fixed inset-0 z-50 bg-white flex flex-col p-6"
+            initial={{ opacity: 0, y: "100%" }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: "100%" }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4"
+            onClick={onClose}
         >
-            <div className="flex justify-between items-center mb-10">
-                <h2 className="text-3xl font-serif font-bold text-gray-800">Nouveau post</h2>
-                <button type="button" onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 font-medium cursor-pointer">
-                    Annuler
-                </button>
-            </div>
+            {/* Remplacement du <form> par une <div> pour garantir qu'il n'y a pas de rechargement de page accidentel */}
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white w-full max-w-lg rounded-[32px] p-6 shadow-2xl flex flex-col h-[60vh] sm:h-auto min-h-[300px]"
+            >
+                <div className="flex justify-between items-center mb-6">
+                    <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700 font-medium">
+                        Annuler
+                    </button>
+                    <span className="font-bold text-lg text-gray-900 tracking-tight">Nouveau post</span>
+                    <div className="w-16"></div>
+                </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col flex-grow">
-                {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
-                <div
-                    className="relative bg-white border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.04)] rounded-[40px] p-6 mb-4 min-h-[200px] flex gap-4">
-                    <Avatar className="h-10 w-10 shrink-0">
-                        <AvatarImage src="/image/DefaultProfil.png"/>
-                        <AvatarFallback>U</AvatarFallback>
+                {error && <div className="mb-4 text-red-500 text-sm font-medium text-center bg-red-50 py-2 rounded-xl">{error}</div>}
+
+                <div className="flex gap-4 flex-1">
+                    <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
+                        {/* Utilisation de l'avatar connecté ! */}
+                        <AvatarImage src={currentUserAvatar || "/image/DefaultProfil.png"} />
+                        <AvatarFallback className="bg-brand-light text-brand font-bold">U</AvatarFallback>
                     </Avatar>
 
                     <textarea
@@ -77,18 +88,20 @@ export default function CreatePostForm({onPostCreated, onClose}: Props) {
                 </div>
 
                 <div className="px-4 mb-8">
-                    <span className="text-gray-400 text-sm">{`${content.length} / ${MAX_CHARS} caractères`}
-                     </span>
+                    <span className={`text-sm ${content.length > MAX_CHARS ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
+                        {`${content.length} / ${MAX_CHARS} caractères`}
+                    </span>
                 </div>
 
                 <button
+                    onClick={handleSubmit} // Appelé au clic
                     disabled={loading || content.trim().length === 0 || content.length > MAX_CHARS}
-                    type="submit"
-                    className="w-full h-14 rounded-full flex items-center justify-center bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-brand/20 transition-all duration-200 hover:scale-[1.02] active:scale-95 mt-auto mb-10 disabled:opacity-50 disabled:pointer-events-none disabled:transform-none cursor-pointer"
+                    type="button"
+                    className="w-full h-14 rounded-2xl flex items-center justify-center bg-brand hover:bg-brand/90 text-white text-lg font-bold shadow-lg shadow-brand/20 transition-all active:scale-95 mt-auto disabled:opacity-50 disabled:active:scale-100"
                 >
-                    {loading ? "Envoi..." : "Publier"}
+                    {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "Publier"}
                 </button>
-            </form>
+            </div>
         </motion.div>
     );
 }
