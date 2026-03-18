@@ -6,21 +6,37 @@ import { Loader2, Trash2, MoreHorizontal, Heart } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
 
+const ANIMATION_OFFSET_Y = 20;
+const SPRING_STIFFNESS = 300;
+const SPRING_DAMPING = 25;
+const FETCH_LIMIT = 10;
+
+interface Author {
+    id: number;
+    displayName?: string;
+    display_name?: string;
+    username?: string;
+    email?: string;
+    avatar?: string;
+}
+
 interface Post {
     id: number;
     content: string;
     createdAt: string;
     likeCount: number;
     isLiked: boolean;
-    author: {
-        id: number;
-        displayName?: string;
-        display_name?: string;
-        username?: string;
-        email?: string;
-        avatar?: string;
-    };
+    author: Author;
 }
+
+const getAuthorName = (author?: Author): string => {
+    if (!author) return 'Utilisateur';
+    if (author.displayName) return author.displayName;
+    if (author.display_name) return author.display_name;
+    if (author.username) return author.username;
+    if (author.email) return author.email.split('@')[0];
+    return 'Utilisateur';
+};
 
 export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, userId?: string }) {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -33,13 +49,12 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
     const currentUserId = localStorage.getItem('userId');
     const offsetRef = useRef(0);
-    const LIMIT = 10;
     const navigate = useNavigate();
 
     useEffect(() => {
         const handleClickOutside = () => setOpenActionMenuId(null);
-        document.addEventListener("click", handleClickOutside);
-        return () => document.removeEventListener("click", handleClickOutside);
+        document.addEventListener('click', handleClickOutside);
+        return () => document.removeEventListener('click', handleClickOutside);
     }, []);
 
     const loadPosts = async (reset = false) => {
@@ -51,7 +66,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 offsetRef.current = 0;
             }
 
-            let url = `${API_URL}/posts?limit=${LIMIT}&offset=${offsetRef.current}`;
+            let url = `${API_URL}/posts?limit=${FETCH_LIMIT}&offset=${offsetRef.current}`;
             if (userId) {
                 url += `&user=${userId}`;
             }
@@ -61,23 +76,20 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
             });
 
             if (response.ok) {
-                const data = await response.json();
+                const fetchedData = await response.json();
 
-                // SECURITE ANTI-CRASH (PAGE BLANCHE) : On s'assure que data est bien une liste !
-                if (Array.isArray(data)) {
+                if (Array.isArray(fetchedData)) {
                     if (reset) {
-                        setPosts(data);
+                        setPosts(fetchedData);
                     } else {
-                        setPosts(prev => [...prev, ...data]);
+                        setPosts(prev => [...prev, ...fetchedData]);
                     }
-                    offsetRef.current += LIMIT;
-                    setHasMore(data.length === LIMIT);
-                } else {
-                    console.error("Format de donnée API inattendu:", data);
+                    offsetRef.current += FETCH_LIMIT;
+                    setHasMore(fetchedData.length === FETCH_LIMIT);
                 }
             }
         } catch (error) {
-            console.error("Erreur de chargement des posts:", error);
+            console.error('Erreur de chargement des posts:', error);
         } finally {
             setLoading(false);
         }
@@ -135,14 +147,10 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 setPostToDelete(null);
             }
         } catch (error) {
-            console.error("Erreur réseau", error);
+            console.error('Erreur réseau', error);
         } finally {
             setIsDeleting(false);
         }
-    };
-
-    const cancelDelete = () => {
-        setPostToDelete(null);
     };
 
     const handleLike = async (postId: number, e: React.MouseEvent) => {
@@ -153,7 +161,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 return {
                     ...post,
                     isLiked: !post.isLiked,
-                    likeCount: post.isLiked ? Math.max(0, (post.likeCount || 0) - 1) : (post.likeCount || 0) + 1
+                    likeCount: post.isLiked ? Math.max(0, post.likeCount - 1) : post.likeCount + 1
                 };
             }
             return post;
@@ -165,29 +173,25 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 headers: getAuthHeaders()
             });
 
-            if (!response.ok) throw new Error("Erreur serveur lors du like");
+            if (!response.ok) throw new Error('Erreur serveur lors du like');
 
-            const data = await response.json();
+            const result = await response.json();
 
             setPosts(prevPosts => prevPosts.map(post => {
                 if (post.id === postId) {
-                    return {
-                        ...post,
-                        isLiked: data.isLiked,
-                        likeCount: data.likeCount
-                    };
+                    return { ...post, isLiked: result.isLiked, likeCount: result.likeCount };
                 }
                 return post;
             }));
 
         } catch (error) {
-            console.error("Erreur lors de l'action Like", error);
+            console.error('Erreur lors de l\'action Like', error);
             setPosts(prevPosts => prevPosts.map(post => {
                 if (post.id === postId) {
                     return {
                         ...post,
                         isLiked: !post.isLiked,
-                        likeCount: post.isLiked ? (post.likeCount || 0) - 1 : (post.likeCount || 0) + 1
+                        likeCount: post.isLiked ? post.likeCount - 1 : post.likeCount + 1
                     };
                 }
                 return post;
@@ -199,21 +203,24 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         <div className="space-y-8 relative">
             {posts.map((post, index) => {
                 const isLastElement = posts.length === index + 1;
-
-                // SECURITE ANTI-CRASH : On ajoute des `?` partout pour éviter une erreur si l'auteur est manquant
-                const authorName = post.author?.displayName || post.author?.display_name || post.author?.username || (post.author?.email ? post.author.email.split('@')[0] : 'Utilisateur');
+                const authorName = getAuthorName(post.author);
                 const isOwnPost = currentUserId === String(post.author?.id);
+
+                const animDelay = index < FETCH_LIMIT ? index * 0.1 : 0;
 
                 return (
                     <motion.div
                         ref={isLastElement ? lastPostElementRef : null}
-                        key={`${post.id}-${index}`}
-                        initial={{ opacity: 0, y: 20 }}
+                        key={`post-${post.id}`}
+                        initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, margin: "-50px" }}
-                        transition={{ duration: 0.4, delay: index < 10 ? index * 0.1 : 0 }}
+                        transition={{ duration: 0.4, delay: animDelay }}
                     >
-                        <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
+                        <Card className={
+                            "border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] " +
+                            "rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors"
+                        }>
                             <CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 px-6 pb-2">
                                 <div className="flex items-center gap-4">
                                     <Avatar
@@ -242,16 +249,22 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     <motion.button
                                         whileTap={{ scale: 0.85 }}
                                         onClick={(e) => handleLike(post.id, e)}
-                                        className={`flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full ${post.isLiked ? 'text-brand' : 'text-gray-400 hover:text-brand'}`}
+                                        className={`flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full ${
+                                            post.isLiked ? 'text-brand' : 'text-gray-400 hover:text-brand'
+                                        }`}
                                     >
-                                        <div className={`p-1.5 rounded-full transition-colors ${post.isLiked ? 'bg-brand-light text-brand' : 'bg-transparent group-hover:bg-brand-light group-hover:text-brand'}`}>
+                                        <div className={`p-1.5 rounded-full transition-colors ${
+                                            post.isLiked ? 'bg-brand-light text-brand' : 'bg-transparent group-hover:bg-brand-light group-hover:text-brand'
+                                        }`}>
                                             <Heart
                                                 size={20}
                                                 className="transition-all duration-300"
                                                 fill={post.isLiked ? 'currentColor' : 'transparent'}
                                             />
                                         </div>
-                                        <span className={`text-sm font-semibold pr-1 ${post.isLiked ? 'text-brand' : 'text-gray-500 group-hover:text-brand'}`}>
+                                        <span className={`text-sm font-semibold pr-1 ${
+                                            post.isLiked ? 'text-brand' : 'text-gray-500 group-hover:text-brand'
+                                        }`}>
                                             {post.likeCount > 0 ? post.likeCount : ''}
                                         </span>
                                     </motion.button>
@@ -316,11 +329,11 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 {postToDelete && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/30 backdrop-blur-sm">
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                            initial={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                            transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                            className="bg-white rounded-[32px] p-8 w-full max-w-[340px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] relative"
+                            exit={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }}
+                            transition={{ type: "spring", stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }}
+                            className="bg-white rounded-[32px] p-8 w-full max-w-[340px] shadow-2xl relative"
                         >
                             <div className="flex flex-col items-center text-center">
                                 <div className="w-16 h-16 mb-5 bg-red-50 text-red-500 rounded-full flex items-center justify-center">
@@ -338,14 +351,20 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     <button
                                         onClick={confirmDelete}
                                         disabled={isDeleting}
-                                        className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50"
+                                        className={
+                                            "w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 " +
+                                            "hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50"
+                                        }
                                     >
                                         {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Oui, supprimer"}
                                     </button>
                                     <button
-                                        onClick={cancelDelete}
+                                        onClick={() => setPostToDelete(null)}
                                         disabled={isDeleting}
-                                        className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50"
+                                        className={
+                                            "w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 " +
+                                            "hover:bg-gray-200 transition-colors disabled:opacity-50"
+                                        }
                                     >
                                         Annuler
                                     </button>

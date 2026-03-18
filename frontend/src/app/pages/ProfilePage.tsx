@@ -4,9 +4,11 @@ import { ProfileHeader } from "../components/profile/ProfileHeader";
 import { ArrowLeft, Loader2, LogOut, Settings, Edit2, Clock } from "lucide-react";
 import { PostList } from "../components/feed/PostList";
 import { API_URL, getAuthHeaders } from "../../lib/api";
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence } from "motion/react";
 
-// 1. TYPAGE STRICT : On définit l'interface pour éviter le "any"
+const ANIMATION_OFFSET_X = 50;
+const MODAL_ANIMATION_Y = -10;
+
 interface ProfileData {
     id: number;
     displayName?: string;
@@ -25,16 +27,13 @@ export function ProfilePage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
-    // Remplacement de <any> par <ProfileData | null>
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
-
     const [autoRefresh, setAutoRefresh] = useState<boolean>(() => localStorage.getItem('autoRefresh') === 'true');
 
     const menuRef = useRef<HTMLDivElement>(null);
-
     const currentUserId = localStorage.getItem('userId');
     const isOwnProfile = currentUserId === id;
 
@@ -44,8 +43,8 @@ export function ProfilePage() {
                 setIsSettingsMenuOpen(false);
             }
         }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     useEffect(() => {
@@ -60,17 +59,16 @@ export function ProfilePage() {
                 });
 
                 if (!response.ok) {
-                    throw new Error("Profil introuvable");
+                    throw new Error('Profil introuvable');
                 }
 
                 const data: ProfileData = await response.json();
                 setProfile(data);
             } catch (err: unknown) {
-                // 2. TYPAGE STRICT DES ERREURS : on vérifie si c'est une instance de Error
                 if (err instanceof Error) {
                     setError(err.message);
                 } else {
-                    setError("Une erreur inconnue est survenue");
+                    setError('Une erreur inconnue est survenue');
                 }
             } finally {
                 setLoading(false);
@@ -98,7 +96,7 @@ export function ProfilePage() {
                 } : null);
             }
         } catch (err: unknown) {
-            console.error("Erreur lors de l'abonnement", err);
+            console.error('Erreur lors de l\'abonnement', err);
         }
     };
 
@@ -114,22 +112,35 @@ export function ProfilePage() {
         navigate('/login');
     };
 
-    if (loading) return (
-        <div className="flex justify-center items-center min-h-screen">
-            <Loader2 className="w-8 h-8 animate-spin text-brand" />
-        </div>
-    );
+    if (loading) {
+        return (
+            <div className="flex justify-center items-center min-h-screen">
+                <Loader2 className="w-8 h-8 animate-spin text-brand" />
+            </div>
+        );
+    }
 
-    if (error || !profile) return <div className="text-center p-8 text-red-500 font-bold">Erreur : {error}</div>;
+    if (error || !profile) {
+        return <div className="text-center p-8 text-red-500 font-bold">Erreur : {error}</div>;
+    }
+
+    const mainContainerClass = "flex-1 w-full max-w-2xl mx-auto border-x " +
+        "border-gray-100 min-h-screen bg-white";
+    const headerClass = "sticky top-0 z-20 bg-white/90 backdrop-blur-md px-4 py-2 " +
+        "flex items-center justify-between border-b border-gray-100";
+    const dropdownMenuClass = "absolute right-0 mt-2 w-60 bg-white rounded-2xl " +
+        "shadow-xl border border-gray-100 py-2 z-50 overflow-hidden";
+    const dropdownItemClass = "w-full flex items-center gap-3 px-4 py-3 text-sm " +
+        "text-gray-700 hover:bg-gray-50 transition-colors text-left";
 
     return (
         <motion.div
-            initial={{ opacity: 0, x: 50 }}
+            initial={{ opacity: 0, x: ANIMATION_OFFSET_X }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ type: "spring", stiffness: 200, damping: 20 }}
-            className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white"
+            className={mainContainerClass}
         >
-            <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md px-4 py-2 flex items-center justify-between border-b border-gray-100">
+            <header className={headerClass}>
                 <div className="flex items-center gap-6">
                     <button
                         onClick={() => navigate(-1)}
@@ -158,18 +169,18 @@ export function ProfilePage() {
                         <AnimatePresence>
                             {isSettingsMenuOpen && (
                                 <motion.div
-                                    initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                    initial={{ opacity: 0, scale: 0.95, y: MODAL_ANIMATION_Y }}
                                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                    exit={{ opacity: 0, scale: 0.95, y: MODAL_ANIMATION_Y }}
                                     transition={{ duration: 0.15 }}
-                                    className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden"
+                                    className={dropdownMenuClass}
                                 >
                                     <button
                                         onClick={toggleAutoRefresh}
                                         className="w-full flex items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
                                     >
                                         <div className="flex items-center gap-3">
-                                            <Clock size={18} className={autoRefresh ? "text-brand" : "text-gray-500"} />
+                                            <Clock size={18} className={autoRefresh ? 'text-brand' : 'text-gray-500'} />
                                             <span className="font-medium">Auto-refresh (30s)</span>
                                         </div>
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors ${autoRefresh ? 'bg-brand-light text-brand' : 'bg-gray-100 text-gray-500'}`}>
@@ -180,11 +191,8 @@ export function ProfilePage() {
                                     <div className="h-px bg-gray-100 my-1 mx-2"></div>
 
                                     <button
-                                        onClick={() => {
-                                            setIsSettingsMenuOpen(false);
-                                            console.log("Aller vers la modification du profil");
-                                        }}
-                                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
+                                        onClick={() => setIsSettingsMenuOpen(false)}
+                                        className={dropdownItemClass}
                                     >
                                         <Edit2 size={18} className="text-gray-500" />
                                         <span className="font-medium">Modifier profil</span>
