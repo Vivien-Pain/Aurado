@@ -42,6 +42,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'boolean')]
     private bool $isVerified = false;
 
+    // --- NOUVEAU CHAMP POUR L'US 7.2 ---
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $isBanned = false;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $bio = null;
 
@@ -64,7 +68,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\JoinTable(name: 'user_follows')]
     private Collection $following;
 
-
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'following')]
     private Collection $followers;
 
@@ -75,27 +78,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->followers = new ArrayCollection();
     }
 
-    public function getId(): ?int
-    {
-        return $this->id;
-    }
+    public function getId(): ?int { return $this->id; }
 
-    public function getEmail(): ?string
-    {
-        return $this->email;
-    }
+    public function getEmail(): ?string { return $this->email; }
 
     public function setEmail(string $email): static
     {
         $this->email = $email;
-
         return $this;
     }
 
-    public function getDisplayName(): ?string
-    {
-        return $this->displayName;
-    }
+    public function getDisplayName(): ?string { return $this->displayName; }
 
     public function setDisplayName(string $displayName): static
     {
@@ -103,130 +96,97 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getUserIdentifier(): string
-    {
-        return (string) $this->email;
-    }
+    public function getUserIdentifier(): string { return (string) $this->email; }
 
     public function getRoles(): array
     {
         $roles = $this->roles;
         $roles[] = 'ROLE_USER';
-
         return array_unique($roles);
     }
 
     public function setRoles(array $roles): static
     {
         $this->roles = $roles;
-
         return $this;
     }
 
-    public function getPassword(): ?string
-    {
-        return $this->password;
-    }
+    public function getPassword(): ?string { return $this->password; }
 
     public function setPassword(string $password): static
     {
         $this->password = $password;
-
         return $this;
     }
 
-    public function eraseCredentials(): void
-    {
-    }
+    public function eraseCredentials(): void { }
 
-    public function isVerified(): bool
-    {
-        return $this->isVerified;
-    }
+    public function isVerified(): bool { return $this->isVerified; }
 
     public function setIsVerified(bool $isVerified): static
     {
         $this->isVerified = $isVerified;
-
         return $this;
     }
 
-    public function getBio(): ?string
+    // --- GETTER / SETTER BANNISSEMENT ---
+    public function isBanned(): bool { return $this->isBanned; }
+
+    public function setIsBanned(bool $isBanned): static
     {
-        return $this->bio;
+        $this->isBanned = $isBanned;
+        return $this;
     }
+
+    public function getBio(): ?string { return $this->bio; }
 
     public function setBio(?string $bio): static
     {
         $this->bio = $bio;
-
         return $this;
     }
 
-    public function getAvatar(): ?string
-    {
-        return $this->avatar;
-    }
+    public function getAvatar(): ?string { return $this->avatar; }
 
     public function setAvatar(?string $avatar): static
     {
         $this->avatar = $avatar;
-
         return $this;
     }
 
-    public function getBanner(): ?string
-    {
-        return $this->banner;
-    }
+    public function getBanner(): ?string { return $this->banner; }
 
     public function setBanner(?string $banner): static
     {
         $this->banner = $banner;
-
         return $this;
     }
 
-    public function getLocation(): ?string
-    {
-        return $this->location;
-    }
+    public function getLocation(): ?string { return $this->location; }
 
     public function setLocation(?string $location): static
     {
         $this->location = $location;
-
         return $this;
     }
 
-    public function getWebsite(): ?string
-    {
-        return $this->website;
-    }
+    public function getWebsite(): ?string { return $this->website; }
 
     public function setWebsite(?string $website): static
     {
         $this->website = $website;
-
         return $this;
     }
 
-    public function getCreatedAt(): ?\DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
+    public function getCreatedAt(): ?\DateTimeImmutable { return $this->createdAt; }
 
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
-
         return $this;
     }
 
-    public function getFollowing(): Collection
-    {
-        return $this->following;
-    }
+    public function getFollowing(): Collection { return $this->following; }
 
     public function addFollowing(self $user): static
     {
@@ -242,8 +202,5 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getFollowers(): Collection
-    {
-        return $this->followers;
-    }
+    public function getFollowers(): Collection { return $this->followers; }
 }

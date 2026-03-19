@@ -23,7 +23,6 @@ interface ProfileData {
     followingCount?: number;
 }
 
-// --- SOUS-COMPOSANT (Réduit la taille du fichier) ---
 const SettingsMenu = ({
                           autoRefresh, onToggleRefresh, onLogout, onClose
                       }: {
@@ -96,7 +95,6 @@ export function ProfilePage() {
     }, [id]);
 
     useEffect(() => {
-        // CORRECTION : Le linter exige que la promesse soit gérée
         fetchProfile().catch(err => {
             setError(err instanceof Error ? err.message : 'Erreur inconnue');
             setLoading(false);

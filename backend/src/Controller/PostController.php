@@ -24,24 +24,35 @@ class PostController extends AbstractController
         $userId = $request->query->get('user');
 
         $currentUser = $this->getUser();
-
-        // Utilisation du repository pour alléger le contrôleur et éviter le N+1
         $posts = $postRepository->getPaginatedPosts($limit, $offset, $userId);
 
         $response = [];
         foreach ($posts as $post) {
             $author = $post->getAuthor();
+            $isAuthorBanned = $author && $author->isBanned();
+
+            // Logique de masquage pour l'US 7.2
+            $content = $isAuthorBanned
+                ? "Ce compte a été bloqué pour non respect des conditions d’utilisation"
+                : $post->getContent();
+
+            $likeCount = $isAuthorBanned ? 0 : $post->getLikedBy()->count();
+            $isLiked = (!$isAuthorBanned && $currentUser instanceof User)
+                ? $post->getLikedBy()->contains($currentUser)
+                : false;
+
             $response[] = [
                 'id' => $post->getId(),
-                'content' => $post->getContent(),
+                'content' => $content,
                 'createdAt' => $post->getCreatedAt()->format('c'),
-                'likeCount' => $post->getLikedBy()->count(), // Note: Assurez-vous d'utiliser EXTRA_LAZY sur la collection dans l'entité
-                'isLiked' => $currentUser instanceof User ? $post->getLikedBy()->contains($currentUser) : false,
+                'likeCount' => $likeCount,
+                'isLiked' => $isLiked,
                 'author' => [
                     'id' => $author ? $author->getId() : null,
                     'username' => $author ? $author->getDisplayName() : 'Anonyme',
                     'email' => $author ? $author->getEmail() : null,
                     'avatar' => $author ? $author->getAvatar() : null,
+                    'isBanned' => $isAuthorBanned // Utile pour le front-end
                 ]
             ];
         }
@@ -56,8 +67,10 @@ class PostController extends AbstractController
         ValidatorInterface $validator
     ): JsonResponse {
         $user = $this->getUser();
-        if (!$user instanceof User) {
-            return $this->json(['message' => 'Non autorisé - Token invalide'], Response::HTTP_UNAUTHORIZED);
+
+        // Sécurité supplémentaire : un banni ne peut pas créer de post
+        if (!$user instanceof User || $user->isBanned()) {
+            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
         }
 
         $data = json_decode($request->getContent(), true);
@@ -95,13 +108,13 @@ class PostController extends AbstractController
     {
         $user = $this->getUser();
 
-        if (!$user instanceof User) {
-            return $this->json(['message' => 'Non autorisé - Token invalide'], Response::HTTP_UNAUTHORIZED);
+        if (!$user instanceof User || $user->isBanned()) {
+            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
         }
 
         if ($post->getAuthor() !== $user) {
             return $this->json([
-                'message' => 'Action refusée : vous ne pouvez supprimer que vos propres publications.'
+                'message' => 'Action refusée.'
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -115,8 +128,10 @@ class PostController extends AbstractController
     public function toggleLike(Post $post, EntityManagerInterface $em): JsonResponse
     {
         $user = $this->getUser();
-        if (!$user instanceof User) {
-            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+
+        // Un banni ne peut pas liker, et on ne peut pas liker le post d'un banni
+        if (!$user instanceof User || $user->isBanned() || $post->getAuthor()->isBanned()) {
+            return $this->json(['message' => 'Action impossible'], Response::HTTP_UNAUTHORIZED);
         }
 
         if ($post->getLikedBy()->contains($user)) {
