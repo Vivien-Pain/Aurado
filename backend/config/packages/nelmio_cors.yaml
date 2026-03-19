@@ -1,10 +1,14 @@
 nelmio_cors:
     defaults:
-        origin_regex: true
-        allow_origin: ['^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$']
+        origin_regex: false # On désactive les regex
+        allow_origin: ['*'] # On autorise tout temporairement pour le débug
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
-        allow_headers: ['Content-Type', 'Authorization']
+        allow_headers: ['*']
         expose_headers: ['Link']
         max_age: 3600
     paths:
-        '^/': null
+        '^/':
+            origin_regex: false
+            allow_origin: ['*']
+            allow_headers: ['*']
+            allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
