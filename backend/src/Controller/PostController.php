@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Post;
 use App\Entity\User;
+use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -16,26 +17,16 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 class PostController extends AbstractController
 {
     #[Route('', name: 'list', methods: ['GET'])]
-    public function list(EntityManagerInterface $em, Request $request): JsonResponse
+    public function list(PostRepository $postRepository, Request $request): JsonResponse
     {
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
         $userId = $request->query->get('user');
 
-        // Récupérer l'utilisateur courant pour savoir s'il a liké tel ou tel post
         $currentUser = $this->getUser();
 
-        $qb = $em->getRepository(Post::class)->createQueryBuilder('p')
-            ->orderBy('p.createdAt', 'DESC')
-            ->setMaxResults($limit)
-            ->setFirstResult($offset);
-
-        if ($userId) {
-            $qb->andWhere('p.author = :userId')
-                ->setParameter('userId', $userId);
-        }
-
-        $posts = $qb->getQuery()->getResult();
+        // Utilisation du repository pour alléger le contrôleur et éviter le N+1
+        $posts = $postRepository->getPaginatedPosts($limit, $offset, $userId);
 
         $response = [];
         foreach ($posts as $post) {
@@ -44,9 +35,8 @@ class PostController extends AbstractController
                 'id' => $post->getId(),
                 'content' => $post->getContent(),
                 'createdAt' => $post->getCreatedAt()->format('c'),
-                // Nouvelles données pour les likes
-                'likeCount' => $post->getLikedBy()->count(),
-                'isLiked' => $currentUser ? $post->getLikedBy()->contains($currentUser) : false,
+                'likeCount' => $post->getLikedBy()->count(), // Note: Assurez-vous d'utiliser EXTRA_LAZY sur la collection dans l'entité
+                'isLiked' => $currentUser instanceof User ? $post->getLikedBy()->contains($currentUser) : false,
                 'author' => [
                     'id' => $author ? $author->getId() : null,
                     'username' => $author ? $author->getDisplayName() : 'Anonyme',
@@ -71,16 +61,14 @@ class PostController extends AbstractController
         }
 
         $data = json_decode($request->getContent(), true);
+
         $post = new Post();
         $post->setContent($data['content'] ?? '');
         $post->setAuthor($user);
 
         $errors = $validator->validate($post);
         if (count($errors) > 0) {
-            $errorMessages = [];
-            foreach ($errors as $error) {
-                $errorMessages[] = $error->getMessage();
-            }
+            $errorMessages = array_map(fn($error) => $error->getMessage(), iterator_to_array($errors));
             return $this->json(['errors' => $errorMessages], Response::HTTP_BAD_REQUEST);
         }
 

@@ -1,89 +1,39 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader } from '../ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Loader2, Trash2, MoreHorizontal, Heart } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
+import PostItem, {type Post } from './PostItem';
 
 const ANIMATION_OFFSET_Y = 20;
 const SPRING_STIFFNESS = 300;
 const SPRING_DAMPING = 25;
 const FETCH_LIMIT = 10;
 
-interface Author {
-    id: number;
-    displayName?: string;
-    display_name?: string;
-    username?: string;
-    email?: string;
-    avatar?: string;
-}
-
-interface Post {
-    id: number;
-    content: string;
-    createdAt: string;
-    likeCount: number;
-    isLiked: boolean;
-    author: Author;
-}
-
-const getAuthorName = (author?: Author): string => {
-    if (!author) return 'Utilisateur';
-    if (author.displayName) return author.displayName;
-    if (author.display_name) return author.display_name;
-    if (author.username) return author.username;
-    if (author.email) return author.email.split('@')[0];
-    return 'Utilisateur';
-};
-
 export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, userId?: string }) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
-
-    const [openActionMenuId, setOpenActionMenuId] = useState<number | null>(null);
     const [postToDelete, setPostToDelete] = useState<number | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const currentUserId = localStorage.getItem('userId');
     const offsetRef = useRef(0);
-    const navigate = useNavigate();
 
-    useEffect(() => {
-        const handleClickOutside = () => setOpenActionMenuId(null);
-        document.addEventListener('click', handleClickOutside);
-        return () => document.removeEventListener('click', handleClickOutside);
-    }, []);
-
-    const loadPosts = async (reset = false) => {
+    const loadPosts = useCallback(async (reset = false) => {
         if (loading) return;
-
         setLoading(true);
         try {
-            if (reset) {
-                offsetRef.current = 0;
-            }
+            if (reset) offsetRef.current = 0;
 
             let url = `${API_URL}/posts?limit=${FETCH_LIMIT}&offset=${offsetRef.current}`;
-            if (userId) {
-                url += `&user=${userId}`;
-            }
+            if (userId) url += `&user=${userId}`;
 
-            const response = await fetch(url, {
-                headers: getAuthHeaders()
-            });
+            const response = await fetch(url, { headers: getAuthHeaders() });
 
             if (response.ok) {
                 const fetchedData = await response.json();
-
                 if (Array.isArray(fetchedData)) {
-                    if (reset) {
-                        setPosts(fetchedData);
-                    } else {
-                        setPosts(prev => [...prev, ...fetchedData]);
-                    }
+                    setPosts(prev => reset ? fetchedData : [...prev, ...fetchedData]);
                     offsetRef.current += FETCH_LIMIT;
                     setHasMore(fetchedData.length === FETCH_LIMIT);
                 }
@@ -93,46 +43,32 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         } finally {
             setLoading(false);
         }
-    };
+    }, [loading, userId]);
 
     useEffect(() => {
         setHasMore(true);
         loadPosts(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [refreshKey, userId]);
 
     const observer = useRef<IntersectionObserver | null>(null);
-    const lastPostElementRef = useCallback((node: HTMLDivElement) => {
+
+    // CORRECTION ICI : Acceptation de null pour la Callback Ref
+    const lastPostElementRef = useCallback((node: HTMLDivElement | null) => {
         if (loading) return;
         if (observer.current) observer.current.disconnect();
 
-        observer.current = new IntersectionObserver(entries => {
-            if (entries[0].isIntersecting && hasMore) {
-                loadPosts(false);
-            }
-        });
-
-        if (node) observer.current.observe(node);
-    }, [loading, hasMore]);
-
-    const goToProfile = (authorId: number | undefined, e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (authorId) {
-            navigate(`/profil/${authorId}`);
+        if (node) {
+            observer.current = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting && hasMore) {
+                    loadPosts(false);
+                }
+            });
+            observer.current.observe(node);
         }
-    };
+    }, [loading, hasMore, loadPosts]);
 
-    const toggleActionMenu = (postId: number, e: React.MouseEvent) => {
-        e.stopPropagation();
-        setOpenActionMenuId(prevId => prevId === postId ? null : postId);
-    };
-
-    const handleDeleteClick = (postId: number, e: React.MouseEvent) => {
-        e.stopPropagation();
-        setOpenActionMenuId(null);
-        setPostToDelete(postId);
-    };
-
-    const confirmDelete = async () => {
+    const confirmDelete = useCallback(async () => {
         if (!postToDelete) return;
         setIsDeleting(true);
 
@@ -143,7 +79,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
             });
 
             if (response.ok || response.status === 204) {
-                setPosts(prevPosts => prevPosts.filter(post => post.id !== postToDelete));
+                setPosts(prev => prev.filter(p => p.id !== postToDelete));
                 setPostToDelete(null);
             }
         } catch (error) {
@@ -151,21 +87,14 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         } finally {
             setIsDeleting(false);
         }
-    };
+    }, [postToDelete]);
 
-    const handleLike = async (postId: number, e: React.MouseEvent) => {
-        e.stopPropagation();
-
-        setPosts(prevPosts => prevPosts.map(post => {
-            if (post.id === postId) {
-                return {
-                    ...post,
-                    isLiked: !post.isLiked,
-                    likeCount: post.isLiked ? Math.max(0, post.likeCount - 1) : post.likeCount + 1
-                };
-            }
-            return post;
-        }));
+    const handleLike = useCallback(async (postId: number) => {
+        setPosts(prev => prev.map(p => p.id === postId ? {
+            ...p,
+            isLiked: !p.isLiked,
+            likeCount: p.isLiked ? Math.max(0, p.likeCount - 1) : p.likeCount + 1
+        } : p));
 
         try {
             const response = await fetch(`${API_URL}/posts/${postId}/like`, {
@@ -173,147 +102,37 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 headers: getAuthHeaders()
             });
 
-            if (!response.ok) throw new Error('Erreur serveur lors du like');
-
+            if (!response.ok) throw new Error('Erreur serveur');
             const result = await response.json();
 
-            setPosts(prevPosts => prevPosts.map(post => {
-                if (post.id === postId) {
-                    return { ...post, isLiked: result.isLiked, likeCount: result.likeCount };
-                }
-                return post;
-            }));
-
+            setPosts(prev => prev.map(p => p.id === postId ? {
+                ...p, isLiked: result.isLiked, likeCount: result.likeCount
+            } : p));
         } catch (error) {
-            console.error('Erreur lors de l\'action Like', error);
-            setPosts(prevPosts => prevPosts.map(post => {
-                if (post.id === postId) {
-                    return {
-                        ...post,
-                        isLiked: !post.isLiked,
-                        likeCount: post.isLiked ? post.likeCount - 1 : post.likeCount + 1
-                    };
-                }
-                return post;
-            }));
+            console.error('Erreur Like', error);
+            setPosts(prev => prev.map(p => p.id === postId ? {
+                ...p,
+                isLiked: !p.isLiked,
+                likeCount: p.isLiked ? p.likeCount - 1 : p.likeCount + 1
+            } : p));
         }
-    };
+    }, []);
 
     return (
         <div className="space-y-8 relative">
-            {posts.map((post, index) => {
-                const isLastElement = posts.length === index + 1;
-                const authorName = getAuthorName(post.author);
-                const isOwnPost = currentUserId === String(post.author?.id);
-
-                const animDelay = index < FETCH_LIMIT ? index * 0.1 : 0;
-
-                return (
-                    <motion.div
-                        ref={isLastElement ? lastPostElementRef : null}
-                        key={`post-${post.id}`}
-                        initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, margin: "-50px" }}
-                        transition={{ duration: 0.4, delay: animDelay }}
-                    >
-                        <Card className={
-                            "border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] " +
-                            "rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors"
-                        }>
-                            <CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 px-6 pb-2">
-                                <div className="flex items-center gap-4">
-                                    <Avatar
-                                        className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
-                                        onClick={(e) => goToProfile(post.author?.id, e)}
-                                    >
-                                        <AvatarImage src={post.author?.avatar || "/image/DefaultProfil.png"} />
-                                        <AvatarFallback className="bg-brand-light text-brand font-bold">
-                                            {authorName.charAt(0).toUpperCase()}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <div className="flex flex-col">
-                                        <span
-                                            className="font-bold text-gray-700 text-base cursor-pointer hover:underline z-10 w-fit"
-                                            onClick={(e) => goToProfile(post.author?.id, e)}
-                                        >
-                                            {authorName}
-                                        </span>
-                                        <span className="text-gray-400 text-xs">
-                                            {new Date(post.createdAt).toLocaleString('fr-FR')}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-1">
-                                    <motion.button
-                                        whileTap={{ scale: 0.85 }}
-                                        onClick={(e) => handleLike(post.id, e)}
-                                        className={`flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full ${
-                                            post.isLiked ? 'text-brand' : 'text-gray-400 hover:text-brand'
-                                        }`}
-                                    >
-                                        <div className={`p-1.5 rounded-full transition-colors ${
-                                            post.isLiked ? 'bg-brand-light text-brand' : 'bg-transparent group-hover:bg-brand-light group-hover:text-brand'
-                                        }`}>
-                                            <Heart
-                                                size={20}
-                                                className="transition-all duration-300"
-                                                fill={post.isLiked ? 'currentColor' : 'transparent'}
-                                            />
-                                        </div>
-                                        <span className={`text-sm font-semibold pr-1 ${
-                                            post.isLiked ? 'text-brand' : 'text-gray-500 group-hover:text-brand'
-                                        }`}>
-                                            {post.likeCount > 0 ? post.likeCount : ''}
-                                        </span>
-                                    </motion.button>
-
-                                    {isOwnPost && (
-                                        <div className="relative">
-                                            <button
-                                                onClick={(e) => toggleActionMenu(post.id, e)}
-                                                className="p-2 text-gray-400 hover:text-brand hover:bg-brand-light rounded-full transition-all"
-                                            >
-                                                <MoreHorizontal size={20} />
-                                            </button>
-
-                                            <AnimatePresence>
-                                                {openActionMenuId === post.id && (
-                                                    <motion.div
-                                                        initial={{ opacity: 0, scale: 0.95, y: -10 }}
-                                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                                        exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                                                        transition={{ duration: 0.15 }}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                        className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden"
-                                                    >
-                                                        <button
-                                                            onClick={(e) => handleDeleteClick(post.id, e)}
-                                                            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors text-left"
-                                                        >
-                                                            <Trash2 size={18} />
-                                                            <span className="font-medium">Supprimer</span>
-                                                        </button>
-                                                    </motion.div>
-                                                )}
-                                            </AnimatePresence>
-                                        </div>
-                                    )}
-                                </div>
-                            </CardHeader>
-
-                            <div className="mx-6 border-b border-brand/10 mt-1 mb-4"></div>
-
-                            <CardContent className="px-6 pb-6">
-                                <p className="text-gray-600 leading-relaxed text-[15px] whitespace-pre-wrap">
-                                    {post.content}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
-                );
-            })}
+            {posts.map((post, index) => (
+                <PostItem
+                    key={`post-${post.id}`}
+                    post={post}
+                    isLastElement={posts.length === index + 1}
+                    // CORRECTION ICI : Plus besoin de "as any", le typage est parfait !
+                    lastPostElementRef={lastPostElementRef}
+                    animDelay={index < FETCH_LIMIT ? index * 0.1 : 0}
+                    currentUserId={currentUserId}
+                    onDeleteRequest={setPostToDelete}
+                    onLike={handleLike}
+                />
+            ))}
 
             {loading && (
                 <div className="flex justify-center items-center py-4">
@@ -344,27 +163,21 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                     Supprimer la publication ?
                                 </h3>
                                 <p className="text-[15px] text-gray-500 leading-relaxed mb-8 px-2">
-                                    Cette action est définitive. Votre publication disparaîtra de votre profil et du fil d'actualité.
+                                    Cette action est définitive. Votre publication disparaîtra de votre profil.
                                 </p>
 
                                 <div className="flex flex-col gap-3 w-full">
                                     <button
                                         onClick={confirmDelete}
                                         disabled={isDeleting}
-                                        className={
-                                            "w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 " +
-                                            "hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50"
-                                        }
+                                        className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50"
                                     >
                                         {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Oui, supprimer"}
                                     </button>
                                     <button
                                         onClick={() => setPostToDelete(null)}
                                         disabled={isDeleting}
-                                        className={
-                                            "w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 " +
-                                            "hover:bg-gray-200 transition-colors disabled:opacity-50"
-                                        }
+                                        className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50"
                                     >
                                         Annuler
                                     </button>

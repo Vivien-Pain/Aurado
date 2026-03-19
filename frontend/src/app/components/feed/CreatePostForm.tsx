@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
 import { motion } from 'motion/react';
@@ -16,7 +16,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
     const [error, setError] = useState<string | null>(null);
     const MAX_CHARS = 280;
 
-    const handleSubmit = async () => {
+    const handleSubmit = useCallback(async () => {
         if (content.trim().length === 0 || content.length > MAX_CHARS) return;
 
         setLoading(true);
@@ -34,8 +34,8 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
             }
 
             setContent('');
-            onClose(); // On ferme d'abord la modale
-            onPostCreated(); // On demande à la HomePage de rafraîchir
+            onClose();
+            onPostCreated();
         } catch (err: unknown) {
             if (err instanceof Error) {
                 setError(err.message);
@@ -45,7 +45,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
         } finally {
             setLoading(false);
         }
-    };
+    }, [content, onClose, onPostCreated]);
 
     return (
         <motion.div
@@ -56,7 +56,6 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4"
             onClick={onClose}
         >
-            {/* Remplacement du <form> par une <div> pour garantir qu'il n'y a pas de rechargement de page accidentel */}
             <div
                 onClick={(e) => e.stopPropagation()}
                 className="bg-white w-full max-w-lg rounded-[32px] p-6 shadow-2xl flex flex-col h-[60vh] sm:h-auto min-h-[300px]"
@@ -73,7 +72,6 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
 
                 <div className="flex gap-4 flex-1">
                     <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
-                        {/* Utilisation de l'avatar connecté ! */}
                         <AvatarImage src={currentUserAvatar || "/image/DefaultProfil.png"} />
                         <AvatarFallback className="bg-brand-light text-brand font-bold">U</AvatarFallback>
                     </Avatar>
@@ -94,7 +92,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
                 </div>
 
                 <button
-                    onClick={handleSubmit} // Appelé au clic
+                    onClick={handleSubmit}
                     disabled={loading || content.trim().length === 0 || content.length > MAX_CHARS}
                     type="button"
                     className="w-full h-14 rounded-2xl flex items-center justify-center bg-brand hover:bg-brand/90 text-white text-lg font-bold shadow-lg shadow-brand/20 transition-all active:scale-95 mt-auto disabled:opacity-50 disabled:active:scale-100"
