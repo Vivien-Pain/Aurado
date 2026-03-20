@@ -10,8 +10,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/posts', name: 'api_posts_')]
 class PostController extends AbstractController
@@ -19,49 +19,68 @@ class PostController extends AbstractController
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PostRepository $postRepository,
-        private SerializerInterface $serializer,
         private LoggerInterface $logger
     ) {}
 
-    #[Route('', name: 'index', methods: ['GET'])]
-    public function index(Request $request): JsonResponse
+    private function formatPost(Post $post): array
     {
-        // 1. On cherche d'abord uniquement les posts parents
-        $criteria = ['parent' => null];
+        $user = $this->getUser();
+        $author = $post->getAuthor();
+        $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
 
-        // 2. Si on demande un utilisateur précis (pour le profil), on filtre
-        $userId = $request->query->get('user');
-        if ($userId) {
-            $criteria['author'] = $userId;
+        // On inclut les commentaires (replies) récursivement !
+        $formattedReplies = [];
+        foreach ($post->getReplies() as $reply) {
+            $formattedReplies[] = $this->formatPost($reply);
         }
 
-        // 3. On récupère la pagination dynamique du front
+        return [
+            'id' => $post->getId(),
+            'content' => $isBanned ? 'Ce compte a été bloqué pour non respect des conditions d\'utilisation.' : $post->getContent(),
+            'createdAt' => $post->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
+            'author' => [
+                'id' => $author->getId(),
+                'displayName' => $author->getDisplayName(),
+                'avatar' => $author->getAvatar()
+            ],
+            'likeCount' => $isBanned ? 0 : $post->getLikes()->count(),
+            'isLiked' => $isBanned ? false : ($user ? $post->getLikes()->contains($user) : false),
+            'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
+            'replies' => $formattedReplies, // <-- Ajout des commentaires
+        ];
+    }
+
+    #[Route('', name: 'index', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function index(Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+        $userId = $request->query->get('user');
+        $feedType = $request->query->get('feedType', 'global');
+
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
 
-        // 4. On trouve les posts avec les critères
-        $posts = $this->postRepository->findBy(
-            $criteria,
-            ['createdAt' => 'DESC'],
-            $limit,
-            $offset
-        );
+        $posts = $this->postRepository->getPaginatedPosts($limit, $offset, $userId, $user, $feedType);
 
-        $json = $this->serializer->serialize($posts, 'json', ['groups' => 'post:read']);
+        $formattedPosts = array_map([$this, 'formatPost'], $posts);
 
-        return new JsonResponse($json, 200, [], true);
+        return new JsonResponse($formattedPosts, 200);
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
     public function create(Request $request, ValidatorInterface $validator): JsonResponse
     {
         try {
             $user = $this->getUser();
-            if (!$user) {
-                return $this->json(['error' => 'Non autorisé'], 401);
+
+            if (method_exists($user, 'isBanned') && $user->isBanned()) {
+                return $this->json(['error' => 'Action impossible. Compte bloqué.'], 403);
             }
 
             $data = json_decode($request->getContent(), true);
+
             if (empty($data['content'])) {
                 return $this->json(['error' => 'Le contenu est requis'], 400);
             }
@@ -85,8 +104,7 @@ class PostController extends AbstractController
             $this->entityManager->persist($post);
             $this->entityManager->flush();
 
-            $json = $this->serializer->serialize($post, 'json', ['groups' => 'post:read']);
-            return new JsonResponse($json, 201, [], true);
+            return new JsonResponse($this->formatPost($post), 201);
         } catch (\Exception $e) {
             $this->logger->error('Erreur lors de la création du post : ' . $e->getMessage());
             return $this->json(['error' => 'Erreur serveur'], 500);
@@ -94,6 +112,7 @@ class PostController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
+    #[IsGranted('ROLE_USER')]
     public function delete(Post $post): JsonResponse
     {
         try {
@@ -112,12 +131,14 @@ class PostController extends AbstractController
     }
 
     #[Route('/{id}/like', name: 'like', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
     public function like(Post $post): JsonResponse
     {
         try {
             $user = $this->getUser();
-            if (!$user) {
-                return $this->json(['error' => 'Non autorisé'], 401);
+
+            if (method_exists($post->getAuthor(), 'isBanned') && $post->getAuthor()->isBanned()) {
+                return $this->json(['error' => 'Impossible de liker ce contenu.'], 403);
             }
 
             if ($post->getLikes()->contains($user)) {

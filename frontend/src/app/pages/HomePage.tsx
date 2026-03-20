@@ -5,7 +5,6 @@ import CreatePostForm from '../components/feed/CreatePostForm';
 import { LayoutGrid, User as UserIcon, Plus, LogOut, RefreshCw } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
-import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 
 const ANIM_Y_HEADER = -20;
 const ANIM_Y_NAV = 100;
@@ -13,29 +12,18 @@ const REFRESH_MS = 30000;
 const ANIM_SPRING_STIFF = 300;
 const ANIM_SPRING_DAMP = 15;
 
-const getInitials = (name: string): string => {
-    if (!name) return 'U';
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-};
-
 const HomeHeader = ({
                         onRefresh,
                         isRefreshing,
                         onLogout,
                         onGoToProfile,
-                        avatar,
-                        userName
+                        avatar
                     }: {
     onRefresh: () => void,
     isRefreshing: boolean,
     onLogout: () => void,
     onGoToProfile: () => void,
-    avatar: string | null,
-    userName: string
+    avatar: string | null
 }) => (
     <motion.header
         initial={{ opacity: 0, y: ANIM_Y_HEADER }}
@@ -62,16 +50,15 @@ const HomeHeader = ({
             >
                 <LogOut size={22} />
             </button>
-            <div onClick={onGoToProfile} className="cursor-pointer ml-1">
-                <Avatar className="w-10 h-10 border border-gray-100 shadow-sm hover:opacity-80 transition-opacity">
-                    {avatar ? (
-                        <AvatarImage src={avatar} alt="Profil" />
-                    ) : (
-                        <AvatarFallback className="bg-brand-light text-brand font-bold">
-                            {getInitials(userName)}
-                        </AvatarFallback>
-                    )}
-                </Avatar>
+            <div
+                onClick={onGoToProfile}
+                className="w-10 h-10 rounded-full bg-brand-light overflow-hidden border border-gray-100 shadow-sm cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center text-brand font-bold ml-1"
+            >
+                <img
+                    src={avatar || '/image/DefaultProfil.png'}
+                    alt="Profil de l'utilisateur"
+                    className="w-full h-full object-cover"
+                />
             </div>
         </div>
     </motion.header>
@@ -82,9 +69,7 @@ const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: { isPosting: boolea
         initial={{ opacity: 0, y: ANIM_Y_NAV }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 200, damping: 20, delay: 0.2 }}
-        className={"fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t " +
-            "border-gray-100 px-10 py-4 flex justify-between items-center rounded-t-[40px] " +
-            "shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-40"}
+        className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-gray-100 px-10 py-4 flex justify-between items-center rounded-t-[40px] shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-40"
     >
         <div
             className="flex flex-col items-center gap-1 text-brand cursor-pointer"
@@ -99,9 +84,7 @@ const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: { isPosting: boolea
             whileTap={{ scale: 0.95 }}
             transition={{ type: 'spring', stiffness: ANIM_SPRING_STIFF, damping: ANIM_SPRING_DAMP }}
             onClick={() => setIsPosting(true)}
-            className={"absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 bg-brand-peach text-white " +
-                "rounded-full flex items-center justify-center shadow-lg shadow-brand-peach/40 " +
-                "border-4 border-white active:scale-95 transition-colors"}
+            className="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 bg-brand-peach text-white rounded-full flex items-center justify-center shadow-lg shadow-brand-peach/40 border-4 border-white active:scale-95 transition-colors"
         >
             <Plus size={32} />
         </motion.button>
@@ -112,14 +95,14 @@ const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: { isPosting: boolea
     </motion.nav>
 );
 
-// --- COMPOSANT PRINCIPAL ---
-
 export function HomePage() {
     const [refreshKey, setRefreshKey] = useState(0);
     const [isPosting, setIsPosting] = useState(false);
     const [currentUserAvatar, setCurrentUserAvatar] = useState<string | null>(null);
-    const [currentUserName, setCurrentUserName] = useState<string>('');
     const [isRefreshing, setIsRefreshing] = useState(false);
+
+    // État pour les onglets
+    const [feedType, setFeedType] = useState<'global' | 'following'>('global');
 
     const [autoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
     const navigate = useNavigate();
@@ -130,10 +113,7 @@ export function HomePage() {
         const response = await fetch(`${API_URL}/profiles/${currentUserId}`, { headers: getAuthHeaders() });
         if (!response.ok) throw new Error('Erreur HTTP');
         const data = await response.json();
-
         if (data?.avatar) setCurrentUserAvatar(data.avatar);
-        if (data?.displayName) setCurrentUserName(data.displayName);
-        else if (data?.email) setCurrentUserName(data.email.split('@')[0]);
     }, [currentUserId]);
 
     useEffect(() => {
@@ -174,18 +154,38 @@ export function HomePage() {
                 onLogout={handleLogout}
                 onGoToProfile={goToMyProfile}
                 avatar={currentUserAvatar}
-                userName={currentUserName}
             />
 
             <main className="px-4 pt-6 max-w-2xl mx-auto">
-                <PostList refreshKey={refreshKey} />
+                {/* --- TOGGLE DES ONGLETS --- */}
+                <div className="flex justify-center mb-6">
+                    <div className="bg-gray-100 p-1 rounded-full inline-flex">
+                        <button
+                            onClick={() => setFeedType('global')}
+                            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all ${
+                                feedType === 'global' ? 'bg-white text-brand shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                            }`}
+                        >
+                            Pour vous
+                        </button>
+                        <button
+                            onClick={() => setFeedType('following')}
+                            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all ${
+                                feedType === 'following' ? 'bg-white text-brand shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                            }`}
+                        >
+                            Abonnements
+                        </button>
+                    </div>
+                </div>
+
+                <PostList refreshKey={refreshKey} feedType={feedType} />
             </main>
 
             <AnimatePresence>
                 {isPosting && (
                     <CreatePostForm
                         currentUserAvatar={currentUserAvatar}
-                        currentUserName={currentUserName}
                         onPostCreated={handlePostCreated}
                         onClose={() => setIsPosting(false)}
                     />

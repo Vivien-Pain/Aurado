@@ -28,11 +28,14 @@ export default function LoginPage() {
                 })
             });
 
-            if (!response.ok) {
-                throw new Error("Email ou mot de passe incorrect.");
-            }
-
+            // 1. On parse le JSON AVANT de vérifier le statut de la réponse
             const data = await response.json();
+
+            // 2. Si la réponse est une erreur, on affiche le message spécifique du backend
+            if (!response.ok) {
+                // LexikJWT renvoie le message d'erreur dans `data.message`
+                throw new Error(data.message || "Email ou mot de passe incorrect.");
+            }
 
             if (data.token) {
                 localStorage.setItem('token', data.token);
