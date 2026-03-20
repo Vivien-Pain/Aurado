@@ -40,8 +40,6 @@ class DashboardController extends AbstractDashboardController
         ]);
 
         yield MenuItem::section('Action');
-
-        // Utilisation de linkToLogout pour gérer la déconnexion via une requête POST sécurisée
         yield MenuItem::linkToLogout('Déconnexion', 'fas fa-sign-out-alt');
     }
 }

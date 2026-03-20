@@ -12,8 +12,6 @@ const REFRESH_MS = 30000;
 const ANIM_SPRING_STIFF = 300;
 const ANIM_SPRING_DAMP = 15;
 
-// --- SOUS-COMPOSANTS (Réduisent la complexité cyclomatique) ---
-
 const HomeHeader = ({
                         onRefresh,
                         isRefreshing,
@@ -59,7 +57,7 @@ const HomeHeader = ({
                     "justify-center text-brand font-bold ml-1"}
             >
                 <img
-                    src={avatar || '/image/DefaultProfil.png'}
+                    src={avatar || 'https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg'}
                     alt="Profil de l'utilisateur"
                     className="w-full h-full object-cover"
                 />

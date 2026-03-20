@@ -100,7 +100,7 @@ const PostItem = React.memo(({
                             className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10"
                             onClick={(e) => goToProfile(post.author?.id, e)}
                         >
-                            <AvatarImage src={post.author?.avatar || "/image/DefaultProfil.png"} />
+                            <AvatarImage src={post.author?.avatar || "https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg"} />
                             <AvatarFallback className="bg-brand-light text-brand font-bold">
                                 {authorName.charAt(0).toUpperCase()}
                             </AvatarFallback>

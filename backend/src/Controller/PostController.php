@@ -24,8 +24,6 @@ class PostController extends AbstractController
         $userId = $request->query->get('user');
 
         $currentUser = $this->getUser();
-
-        // Utilisation du repository pour alléger le contrôleur et éviter le N+1
         $posts = $postRepository->getPaginatedPosts($limit, $offset, $userId);
 
         $response = [];

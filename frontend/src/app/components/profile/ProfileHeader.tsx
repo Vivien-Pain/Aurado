@@ -23,6 +23,7 @@ interface ProfileHeaderProps {
     profile: UserProfile;
     isOwnProfile: boolean;
     onToggleFollow: () => void;
+    onOpenEdit?: () => void;
 }
 
 const getJoinedDate = (date?: string | Date) => {
@@ -41,10 +42,10 @@ const getDisplayName = (profile: UserProfile) => {
     return 'Utilisateur';
 };
 
-export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: ProfileHeaderProps) {
+export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onOpenEdit }: ProfileHeaderProps) {
     const joinedDate = getJoinedDate(profile.createdAt);
     const displayName = getDisplayName(profile);
-    const avatarSrc = profile.avatar || '/image/DefaultProfil.png';
+    const avatarSrc = profile.avatar || 'https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg';
     const firstLetter = displayName.charAt(0).toUpperCase();
     const websiteUrl = getWebsiteUrl(profile.website);
 
@@ -104,7 +105,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow }: Profile
                             {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
                         </button>
                     ) : (
-                        <button type="button" className={editBtnClass}>
+                        <button type="button" onClick={onOpenEdit} className={editBtnClass}>
                             Modifier le profile
                         </button>
                     )}
