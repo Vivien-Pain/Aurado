@@ -105,6 +105,7 @@
       <path value="$PROJECT_DIR$/backend/vendor/easycorp/easyadmin-bundle" />
       <path value="$PROJECT_DIR$/backend/vendor/twig/extra-bundle" />
       <path value="$PROJECT_DIR$/backend/vendor/twig/html-extra" />
+      <path value="$PROJECT_DIR$/backend/vendor/symfony/serializer" />
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.2" />

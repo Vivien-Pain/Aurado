@@ -5,6 +5,7 @@ import CreatePostForm from '../components/feed/CreatePostForm';
 import { LayoutGrid, User as UserIcon, Plus, LogOut, RefreshCw } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
+import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 
 const ANIM_Y_HEADER = -20;
 const ANIM_Y_NAV = 100;
@@ -12,18 +13,29 @@ const REFRESH_MS = 30000;
 const ANIM_SPRING_STIFF = 300;
 const ANIM_SPRING_DAMP = 15;
 
+const getInitials = (name: string): string => {
+    if (!name) return 'U';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
+
 const HomeHeader = ({
                         onRefresh,
                         isRefreshing,
                         onLogout,
                         onGoToProfile,
-                        avatar
+                        avatar,
+                        userName
                     }: {
     onRefresh: () => void,
     isRefreshing: boolean,
     onLogout: () => void,
     onGoToProfile: () => void,
-    avatar: string | null
+    avatar: string | null,
+    userName: string
 }) => (
     <motion.header
         initial={{ opacity: 0, y: ANIM_Y_HEADER }}
@@ -50,17 +62,16 @@ const HomeHeader = ({
             >
                 <LogOut size={22} />
             </button>
-            <div
-                onClick={onGoToProfile}
-                className={"w-10 h-10 rounded-full bg-brand-light overflow-hidden border border-gray-100 " +
-                    "shadow-sm cursor-pointer hover:opacity-80 transition-opacity flex items-center " +
-                    "justify-center text-brand font-bold ml-1"}
-            >
-                <img
-                    src={avatar || 'https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg'}
-                    alt="Profil de l'utilisateur"
-                    className="w-full h-full object-cover"
-                />
+            <div onClick={onGoToProfile} className="cursor-pointer ml-1">
+                <Avatar className="w-10 h-10 border border-gray-100 shadow-sm hover:opacity-80 transition-opacity">
+                    {avatar ? (
+                        <AvatarImage src={avatar} alt="Profil" />
+                    ) : (
+                        <AvatarFallback className="bg-brand-light text-brand font-bold">
+                            {getInitials(userName)}
+                        </AvatarFallback>
+                    )}
+                </Avatar>
             </div>
         </div>
     </motion.header>
@@ -107,6 +118,7 @@ export function HomePage() {
     const [refreshKey, setRefreshKey] = useState(0);
     const [isPosting, setIsPosting] = useState(false);
     const [currentUserAvatar, setCurrentUserAvatar] = useState<string | null>(null);
+    const [currentUserName, setCurrentUserName] = useState<string>('');
     const [isRefreshing, setIsRefreshing] = useState(false);
 
     const [autoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
@@ -118,11 +130,13 @@ export function HomePage() {
         const response = await fetch(`${API_URL}/profiles/${currentUserId}`, { headers: getAuthHeaders() });
         if (!response.ok) throw new Error('Erreur HTTP');
         const data = await response.json();
+
         if (data?.avatar) setCurrentUserAvatar(data.avatar);
+        if (data?.displayName) setCurrentUserName(data.displayName);
+        else if (data?.email) setCurrentUserName(data.email.split('@')[0]);
     }, [currentUserId]);
 
     useEffect(() => {
-        // CORRECTION : On gère l'erreur de la promesse pour éviter le warning
         fetchUserProfile().catch(err => console.error('Erreur profil:', err));
     }, [fetchUserProfile]);
 
@@ -160,6 +174,7 @@ export function HomePage() {
                 onLogout={handleLogout}
                 onGoToProfile={goToMyProfile}
                 avatar={currentUserAvatar}
+                userName={currentUserName}
             />
 
             <main className="px-4 pt-6 max-w-2xl mx-auto">
@@ -170,6 +185,7 @@ export function HomePage() {
                 {isPosting && (
                     <CreatePostForm
                         currentUserAvatar={currentUserAvatar}
+                        currentUserName={currentUserName}
                         onPostCreated={handlePostCreated}
                         onClose={() => setIsPosting(false)}
                     />

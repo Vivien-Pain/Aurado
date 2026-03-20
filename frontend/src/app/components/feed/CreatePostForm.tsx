@@ -8,9 +8,19 @@ interface Props {
     onPostCreated: () => void;
     onClose: () => void;
     currentUserAvatar?: string | null;
+    currentUserName?: string;
 }
 
-export default function CreatePostForm({ onPostCreated, onClose, currentUserAvatar }: Props) {
+const getInitials = (name?: string): string => {
+    if (!name) return 'U';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
+
+export default function CreatePostForm({ onPostCreated, onClose, currentUserAvatar, currentUserName }: Props) {
     const [content, setContent] = useState<string>('');
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
@@ -72,8 +82,13 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
 
                 <div className="flex gap-4 flex-1">
                     <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
-                        <AvatarImage src={currentUserAvatar || "https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg"} />
-                        <AvatarFallback className="bg-brand-light text-brand font-bold">U</AvatarFallback>
+                        {currentUserAvatar ? (
+                            <AvatarImage src={currentUserAvatar} />
+                        ) : (
+                            <AvatarFallback className="bg-brand-light text-brand font-bold">
+                                {getInitials(currentUserName)}
+                            </AvatarFallback>
+                        )}
                     </Avatar>
 
                     <textarea

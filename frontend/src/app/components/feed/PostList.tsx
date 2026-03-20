@@ -2,7 +2,8 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
-import PostItem, {type Post } from './PostItem';
+import PostItem from './PostItem';
+import type { Post } from '../../../lib/api';
 
 const ANIMATION_OFFSET_Y = 20;
 const SPRING_STIFFNESS = 300;
@@ -18,10 +19,14 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
     const currentUserId = localStorage.getItem('userId');
     const offsetRef = useRef(0);
+    const loadingRef = useRef(false);
 
     const loadPosts = useCallback(async (reset = false) => {
-        if (loading) return;
-        setLoading(true);
+        if (loadingRef.current) return;
+
+        loadingRef.current = true;
+        if (reset) setLoading(true);
+
         try {
             if (reset) offsetRef.current = 0;
 
@@ -39,23 +44,21 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 }
             }
         } catch (error) {
-            console.error('Erreur de chargement des posts:', error);
+            console.error('Erreur chargement posts:', error);
         } finally {
+            loadingRef.current = false;
             setLoading(false);
         }
-    }, [loading, userId]);
+    }, [userId]);
 
     useEffect(() => {
-        setHasMore(true);
         loadPosts(true);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refreshKey, userId]);
+    }, [refreshKey, userId, loadPosts]);
 
     const observer = useRef<IntersectionObserver | null>(null);
 
-    // CORRECTION ICI : Acceptation de null pour la Callback Ref
     const lastPostElementRef = useCallback((node: HTMLDivElement | null) => {
-        if (loading) return;
+        if (loadingRef.current) return;
         if (observer.current) observer.current.disconnect();
 
         if (node) {
@@ -66,7 +69,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
             });
             observer.current.observe(node);
         }
-    }, [loading, hasMore, loadPosts]);
+    }, [hasMore, loadPosts]);
 
     const confirmDelete = useCallback(async () => {
         if (!postToDelete) return;
@@ -83,7 +86,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 setPostToDelete(null);
             }
         } catch (error) {
-            console.error('Erreur réseau', error);
+            console.error(error);
         } finally {
             setIsDeleting(false);
         }
@@ -93,7 +96,7 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         setPosts(prev => prev.map(p => p.id === postId ? {
             ...p,
             isLiked: !p.isLiked,
-            likeCount: p.isLiked ? Math.max(0, p.likeCount - 1) : p.likeCount + 1
+            likeCount: (p.likeCount || 0) + (p.isLiked ? -1 : 1)
         } : p));
 
         try {
@@ -109,11 +112,10 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 ...p, isLiked: result.isLiked, likeCount: result.likeCount
             } : p));
         } catch (error) {
-            console.error('Erreur Like', error);
             setPosts(prev => prev.map(p => p.id === postId ? {
                 ...p,
                 isLiked: !p.isLiked,
-                likeCount: p.isLiked ? p.likeCount - 1 : p.likeCount + 1
+                likeCount: (p.likeCount || 0) + (p.isLiked ? -1 : 1)
             } : p));
         }
     }, []);
@@ -123,14 +125,14 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
             {posts.map((post, index) => (
                 <PostItem
                     key={`post-${post.id}`}
-                    post={post}
+                    post={post as any}
                     isLastElement={posts.length === index + 1}
-                    // CORRECTION ICI : Plus besoin de "as any", le typage est parfait !
                     lastPostElementRef={lastPostElementRef}
                     animDelay={index < FETCH_LIMIT ? index * 0.1 : 0}
                     currentUserId={currentUserId}
                     onDeleteRequest={setPostToDelete}
                     onLike={handleLike}
+                    onPostUpdated={() => loadPosts(true)}
                 />
             ))}
 
@@ -138,10 +140,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                 <div className="flex justify-center items-center py-4">
                     <Loader2 className="w-6 h-6 animate-spin text-brand" />
                 </div>
-            )}
-
-            {!hasMore && posts.length > 0 && (
-                <p className="text-center text-gray-400 text-sm pb-4">Vous avez vu toutes les publications.</p>
             )}
 
             <AnimatePresence>
@@ -158,27 +156,13 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                                 <div className="w-16 h-16 mb-5 bg-red-50 text-red-500 rounded-full flex items-center justify-center">
                                     <Trash2 size={28} strokeWidth={1.5} />
                                 </div>
-
-                                <h3 className="text-[22px] font-bold text-gray-900 mb-2 tracking-tight">
-                                    Supprimer la publication ?
-                                </h3>
-                                <p className="text-[15px] text-gray-500 leading-relaxed mb-8 px-2">
-                                    Cette action est définitive. Votre publication disparaîtra de votre profil.
-                                </p>
-
+                                <h3 className="text-[22px] font-bold text-gray-900 mb-2 tracking-tight">Supprimer ?</h3>
+                                <p className="text-[15px] text-gray-500 leading-relaxed mb-8 px-2">Cette action est définitive.</p>
                                 <div className="flex flex-col gap-3 w-full">
-                                    <button
-                                        onClick={confirmDelete}
-                                        disabled={isDeleting}
-                                        className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50"
-                                    >
+                                    <button onClick={confirmDelete} disabled={isDeleting} className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 flex items-center justify-center disabled:opacity-50">
                                         {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Oui, supprimer"}
                                     </button>
-                                    <button
-                                        onClick={() => setPostToDelete(null)}
-                                        disabled={isDeleting}
-                                        className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50"
-                                    >
+                                    <button onClick={() => setPostToDelete(null)} disabled={isDeleting} className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 disabled:opacity-50">
                                         Annuler
                                     </button>
                                 </div>

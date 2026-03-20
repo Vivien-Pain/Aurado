@@ -42,12 +42,22 @@ const getDisplayName = (profile: UserProfile) => {
     return 'Utilisateur';
 };
 
+const getInitials = (name: string): string => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase() || '?';
+};
+
 export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onOpenEdit }: ProfileHeaderProps) {
     const joinedDate = getJoinedDate(profile.createdAt);
     const displayName = getDisplayName(profile);
-    const avatarSrc = profile.avatar || 'https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg';
-    const firstLetter = displayName.charAt(0).toUpperCase();
+    const initials = getInitials(displayName);
     const websiteUrl = getWebsiteUrl(profile.website);
+
+    // L'image Pinterest en dur est supprimée
+    const avatarSrc = profile.avatar;
 
     const bannerClass = "h-40 w-full bg-gradient-to-b from-banner-from to-banner-to relative";
     const avatarClass = "w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] border-4 " +
@@ -82,10 +92,13 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onOpenEdi
                     transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
                 >
                     <Avatar className={avatarClass}>
-                        <AvatarImage src={avatarSrc} alt={displayName} />
-                        <AvatarFallback className="text-4xl sm:text-5xl bg-banner-to text-white font-bold">
-                            {firstLetter}
-                        </AvatarFallback>
+                        {avatarSrc ? (
+                            <AvatarImage src={avatarSrc} alt={displayName} />
+                        ) : (
+                            <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold">
+                                {initials}
+                            </AvatarFallback>
+                        )}
                     </Avatar>
                 </motion.div>
 
@@ -106,7 +119,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onOpenEdi
                         </button>
                     ) : (
                         <button type="button" onClick={onOpenEdit} className={editBtnClass}>
-                            Modifier le profile
+                            Modifier le profil
                         </button>
                     )}
                 </div>

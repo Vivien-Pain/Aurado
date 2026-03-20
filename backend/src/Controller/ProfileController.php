@@ -47,7 +47,7 @@ class ProfileController extends AbstractController
             'email' => $user->getEmail(),
             'displayName' => $user->getDisplayName() ?? explode('@', $user->getEmail())[0],
             'bio' => $user->getBio(),
-            'avatar' => $user->getAvatar() ?? 'https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg',
+            'avatar' => $user->getAvatar(),
             'banner' => $user->getBanner() ?? 'https://i.pinimg.com/736x/ec/64/34/ec6434e09188ea6fc27afe214c2b3377.jpg',
             'location' => $user->getLocation(),
             'website' => $user->getWebsite(),

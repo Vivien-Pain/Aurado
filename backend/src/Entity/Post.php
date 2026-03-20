@@ -7,81 +7,167 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Post
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['post:read'])]
     private ?int $id = null;
 
     #[ORM\Column(type: Types::TEXT)]
-    #[Assert\NotBlank(message: "Le contenu du tweet ne peut pas être vide.")]
-    #[Assert\Length(
-        max: 280,
-        maxMessage: "Le tweet ne peut pas dépasser {{ limit }} caractères."
-    )]
+    #[Groups(['post:read'])]
     private ?string $content = null;
-
-    #[ORM\Column]
-    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['post:read'])]
     private ?User $author = null;
+
+    #[ORM\Column]
+    #[Groups(['post:read'])]
+    private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\ManyToMany(targetEntity: User::class)]
     #[ORM\JoinTable(name: 'post_likes')]
-    private Collection $likedBy;
+    private Collection $likes;
+
+    #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'replies')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?self $parent = null;
+
+    #[ORM\OneToMany(mappedBy: 'parent', targetEntity: self::class, cascade: ['remove'])]
+    #[Groups(['post:read'])]
+    private Collection $replies;
 
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
-        $this->likedBy = new ArrayCollection();
+        $this->likes = new ArrayCollection();
+        $this->replies = new ArrayCollection();
     }
 
-    public function getId(): ?int { return $this->id; }
+    #[ORM\PrePersist]
+    public function setCreatedAtValue(): void
+    {
+        if ($this->createdAt === null) {
+            $this->createdAt = new \DateTimeImmutable();
+        }
+    }
 
-    public function getContent(): ?string { return $this->content; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getContent(): ?string
+    {
+        return $this->content;
+    }
 
     public function setContent(string $content): static
     {
         $this->content = $content;
+
         return $this;
     }
 
-    public function getCreatedAt(): ?\DateTimeImmutable { return $this->createdAt; }
-
-    public function getAuthor(): ?User { return $this->author; }
+    public function getAuthor(): ?User
+    {
+        return $this->author;
+    }
 
     public function setAuthor(?User $author): static
     {
         $this->author = $author;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): ?\DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function setCreatedAt(\DateTimeImmutable $createdAt): static
+    {
+        $this->createdAt = $createdAt;
+
         return $this;
     }
 
     /**
      * @return Collection<int, User>
      */
-    public function getLikedBy(): Collection
+    public function getLikes(): Collection
     {
-        return $this->likedBy;
+        return $this->likes;
     }
 
-    public function addLikedBy(User $user): static
+    public function addLike(User $user): static
     {
-        if (!$this->likedBy->contains($user)) {
-            $this->likedBy->add($user);
+        if (!$this->likes->contains($user)) {
+            $this->likes->add($user);
         }
 
         return $this;
     }
 
-    public function removeLikedBy(User $user): static
+    public function removeLike(User $user): static
     {
-        $this->likedBy->removeElement($user);
+        $this->likes->removeElement($user);
+
+        return $this;
+    }
+
+    #[Groups(['post:read'])]
+    public function getLikeCount(): int
+    {
+        return $this->likes->count();
+    }
+
+    public function getParent(): ?self
+    {
+        return $this->parent;
+    }
+
+    public function setParent(?self $parent): static
+    {
+        $this->parent = $parent;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, self>
+     */
+    public function getReplies(): Collection
+    {
+        return $this->replies;
+    }
+
+    public function addReply(self $reply): static
+    {
+        if (!$this->replies->contains($reply)) {
+            $this->replies->add($reply);
+            $reply->setParent($this);
+        }
+
+        return $this;
+    }
+
+    public function removeReply(self $reply): static
+    {
+        if ($this->replies->removeElement($reply)) {
+            // set the owning side to null (unless already changed)
+            if ($reply->getParent() === $this) {
+                $reply->setParent(null);
+            }
+        }
 
         return $this;
     }

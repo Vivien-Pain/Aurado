@@ -3,133 +3,140 @@
 namespace App\Controller;
 
 use App\Entity\Post;
-use App\Entity\User;
 use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/api/posts', name: 'api_posts_')]
 class PostController extends AbstractController
 {
-    #[Route('', name: 'list', methods: ['GET'])]
-    public function list(PostRepository $postRepository, Request $request): JsonResponse
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private PostRepository $postRepository,
+        private SerializerInterface $serializer,
+        private LoggerInterface $logger
+    ) {}
+
+    #[Route('', name: 'index', methods: ['GET'])]
+    public function index(Request $request): JsonResponse
     {
-        $limit = $request->query->getInt('limit', 10);
-        $offset = $request->query->getInt('offset', 0);
+        // 1. On cherche d'abord uniquement les posts parents
+        $criteria = ['parent' => null];
+
+        // 2. Si on demande un utilisateur précis (pour le profil), on filtre
         $userId = $request->query->get('user');
-
-        $currentUser = $this->getUser();
-        $posts = $postRepository->getPaginatedPosts($limit, $offset, $userId);
-
-        $response = [];
-        foreach ($posts as $post) {
-            $author = $post->getAuthor();
-            $response[] = [
-                'id' => $post->getId(),
-                'content' => $post->getContent(),
-                'createdAt' => $post->getCreatedAt()->format('c'),
-                'likeCount' => $post->getLikedBy()->count(), // Note: Assurez-vous d'utiliser EXTRA_LAZY sur la collection dans l'entité
-                'isLiked' => $currentUser instanceof User ? $post->getLikedBy()->contains($currentUser) : false,
-                'author' => [
-                    'id' => $author ? $author->getId() : null,
-                    'username' => $author ? $author->getDisplayName() : 'Anonyme',
-                    'email' => $author ? $author->getEmail() : null,
-                    'avatar' => $author ? $author->getAvatar() : null,
-                ]
-            ];
+        if ($userId) {
+            $criteria['author'] = $userId;
         }
 
-        return $this->json($response);
+        // 3. On récupère la pagination dynamique du front
+        $limit = $request->query->getInt('limit', 10);
+        $offset = $request->query->getInt('offset', 0);
+
+        // 4. On trouve les posts avec les critères
+        $posts = $this->postRepository->findBy(
+            $criteria,
+            ['createdAt' => 'DESC'],
+            $limit,
+            $offset
+        );
+
+        $json = $this->serializer->serialize($posts, 'json', ['groups' => 'post:read']);
+
+        return new JsonResponse($json, 200, [], true);
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
-    public function create(
-        Request $request,
-        EntityManagerInterface $em,
-        ValidatorInterface $validator
-    ): JsonResponse {
-        $user = $this->getUser();
-        if (!$user instanceof User) {
-            return $this->json(['message' => 'Non autorisé - Token invalide'], Response::HTTP_UNAUTHORIZED);
+    public function create(Request $request, ValidatorInterface $validator): JsonResponse
+    {
+        try {
+            $user = $this->getUser();
+            if (!$user) {
+                return $this->json(['error' => 'Non autorisé'], 401);
+            }
+
+            $data = json_decode($request->getContent(), true);
+            if (empty($data['content'])) {
+                return $this->json(['error' => 'Le contenu est requis'], 400);
+            }
+
+            $post = new Post();
+            $post->setContent($data['content']);
+            $post->setAuthor($user);
+
+            if (!empty($data['parentId'])) {
+                $parent = $this->postRepository->find($data['parentId']);
+                if ($parent) {
+                    $post->setParent($parent);
+                }
+            }
+
+            $errors = $validator->validate($post);
+            if (count($errors) > 0) {
+                return $this->json(['error' => (string) $errors], 400);
+            }
+
+            $this->entityManager->persist($post);
+            $this->entityManager->flush();
+
+            $json = $this->serializer->serialize($post, 'json', ['groups' => 'post:read']);
+            return new JsonResponse($json, 201, [], true);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la création du post : ' . $e->getMessage());
+            return $this->json(['error' => 'Erreur serveur'], 500);
         }
-
-        $data = json_decode($request->getContent(), true);
-
-        $post = new Post();
-        $post->setContent($data['content'] ?? '');
-        $post->setAuthor($user);
-
-        $errors = $validator->validate($post);
-        if (count($errors) > 0) {
-            $errorMessages = array_map(fn($error) => $error->getMessage(), iterator_to_array($errors));
-            return $this->json(['errors' => $errorMessages], Response::HTTP_BAD_REQUEST);
-        }
-
-        $em->persist($post);
-        $em->flush();
-
-        return $this->json([
-            'id' => $post->getId(),
-            'content' => $post->getContent(),
-            'createdAt' => $post->getCreatedAt()->format('c'),
-            'likeCount' => 0,
-            'isLiked' => false,
-            'author' => [
-                'id' => $user->getId(),
-                'username' => $user->getDisplayName(),
-                'email' => $user->getEmail(),
-                'avatar' => $user->getAvatar()
-            ]
-        ], Response::HTTP_CREATED);
     }
 
     #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
-    public function delete(Post $post, EntityManagerInterface $em): JsonResponse
+    public function delete(Post $post): JsonResponse
     {
-        $user = $this->getUser();
+        try {
+            if ($post->getAuthor() !== $this->getUser() && !$this->isGranted('ROLE_ADMIN')) {
+                return $this->json(['error' => 'Non autorisé'], 403);
+            }
 
-        if (!$user instanceof User) {
-            return $this->json(['message' => 'Non autorisé - Token invalide'], Response::HTTP_UNAUTHORIZED);
+            $this->entityManager->remove($post);
+            $this->entityManager->flush();
+
+            return $this->json(null, 204);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la suppression du post : ' . $e->getMessage());
+            return $this->json(['error' => 'Erreur serveur'], 500);
         }
-
-        if ($post->getAuthor() !== $user) {
-            return $this->json([
-                'message' => 'Action refusée : vous ne pouvez supprimer que vos propres publications.'
-            ], Response::HTTP_FORBIDDEN);
-        }
-
-        $em->remove($post);
-        $em->flush();
-
-        return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/{id}/like', name: 'like_toggle', methods: ['POST'])]
-    public function toggleLike(Post $post, EntityManagerInterface $em): JsonResponse
+    #[Route('/{id}/like', name: 'like', methods: ['POST'])]
+    public function like(Post $post): JsonResponse
     {
-        $user = $this->getUser();
-        if (!$user instanceof User) {
-            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        try {
+            $user = $this->getUser();
+            if (!$user) {
+                return $this->json(['error' => 'Non autorisé'], 401);
+            }
+
+            if ($post->getLikes()->contains($user)) {
+                $post->removeLike($user);
+                $isLiked = false;
+            } else {
+                $post->addLike($user);
+                $isLiked = true;
+            }
+
+            $this->entityManager->flush();
+
+            return $this->json([
+                'isLiked' => $isLiked,
+                'likeCount' => $post->getLikes()->count()
+            ], 200);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors du like : ' . $e->getMessage());
+            return $this->json(['error' => 'Erreur serveur'], 500);
         }
-
-        if ($post->getLikedBy()->contains($user)) {
-            $post->removeLikedBy($user);
-            $isLiked = false;
-        } else {
-            $post->addLikedBy($user);
-            $isLiked = true;
-        }
-
-        $em->flush();
-
-        return $this->json([
-            'isLiked' => $isLiked,
-            'likeCount' => $post->getLikedBy()->count()
-        ]);
     }
 }
