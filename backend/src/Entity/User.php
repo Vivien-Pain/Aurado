@@ -42,7 +42,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'boolean')]
     private bool $isVerified = false;
 
-    // --- NOUVEAU CHAMP POUR L'US 7.2 ---
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $isBanned = false;
 

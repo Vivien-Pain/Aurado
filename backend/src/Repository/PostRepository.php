@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Post;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -17,27 +18,21 @@ class PostRepository extends ServiceEntityRepository
     }
 
     /**
-     * Récupère les posts avec leur auteur pré-chargé pour éviter le problème N+1.
-     *
-     * @param int $limit
-     * @param int $offset
-     * @param string|null $userId
+     * Récupère les posts des utilisateurs suivis par l'utilisateur courant
+     * @param User $user
      * @return Post[]
      */
-    public function getPaginatedPosts(int $limit, int $offset, ?string $userId): array
+    public function findFeedForUser(User $user): array
     {
-        $qb = $this->createQueryBuilder('p')
-            ->select('p', 'a') // Pré-charge l'auteur (évite N+1)
-            ->leftJoin('p.author', 'a')
+        return $this->createQueryBuilder('p')
+            ->innerJoin('p.author', 'u')
+            ->innerJoin('u.followers', 'f')
+            ->where('f.id = :userId')
+            ->setParameter('userId', $user->getId())
             ->orderBy('p.createdAt', 'DESC')
-            ->setMaxResults($limit)
-            ->setFirstResult($offset);
-
-        if ($userId) {
-            $qb->andWhere('p.author = :userId')
-                ->setParameter('userId', $userId);
-        }
-
-        return $qb->getQuery()->getResult();
+            ->getQuery()
+            ->getResult();
     }
+
+
 }

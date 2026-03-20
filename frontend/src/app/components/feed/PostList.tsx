@@ -9,7 +9,7 @@ const SPRING_STIFFNESS = 300;
 const SPRING_DAMPING = 25;
 const FETCH_LIMIT = 10;
 
-export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, userId?: string }) {
+export function PostList({ refreshKey = 0, userId, feedType = 'global' }: { refreshKey?: number, userId?: string, feedType?: 'global' | 'following' }) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
@@ -25,7 +25,8 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         try {
             if (reset) offsetRef.current = 0;
 
-            let url = `${API_URL}/posts?limit=${FETCH_LIMIT}&offset=${offsetRef.current}`;
+            // Intégration du feedType et de la pagination pour l'API
+            let url = `${API_URL}/posts?limit=${FETCH_LIMIT}&offset=${offsetRef.current}&feedType=${feedType}`;
             if (userId) url += `&user=${userId}`;
 
             const response = await fetch(url, { headers: getAuthHeaders() });
@@ -43,17 +44,17 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
         } finally {
             setLoading(false);
         }
-    }, [loading, userId]);
+    }, [loading, userId, feedType]);
 
+    // Relance le chargement si on change de type de fil ou si on force un refresh
     useEffect(() => {
         setHasMore(true);
         loadPosts(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refreshKey, userId]);
+    }, [refreshKey, userId, feedType]);
 
     const observer = useRef<IntersectionObserver | null>(null);
 
-    // CORRECTION ICI : Acceptation de null pour la Callback Ref
     const lastPostElementRef = useCallback((node: HTMLDivElement | null) => {
         if (loading) return;
         if (observer.current) observer.current.disconnect();
@@ -125,7 +126,6 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
                     key={`post-${post.id}`}
                     post={post}
                     isLastElement={posts.length === index + 1}
-                    // CORRECTION ICI : Plus besoin de "as any", le typage est parfait !
                     lastPostElementRef={lastPostElementRef}
                     animDelay={index < FETCH_LIMIT ? index * 0.1 : 0}
                     currentUserId={currentUserId}
@@ -142,6 +142,10 @@ export function PostList({ refreshKey = 0, userId }: { refreshKey?: number, user
 
             {!hasMore && posts.length > 0 && (
                 <p className="text-center text-gray-400 text-sm pb-4">Vous avez vu toutes les publications.</p>
+            )}
+
+            {!loading && posts.length === 0 && (
+                <p className="text-center text-gray-400 text-sm py-10">Aucune publication à afficher pour le moment.</p>
             )}
 
             <AnimatePresence>

@@ -72,7 +72,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
 
                 <div className="flex gap-4 flex-1">
                     <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
-                        <AvatarImage src={currentUserAvatar || "/image/DefaultProfil.png"} />
+                        <AvatarImage src={currentUserAvatar || "https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg"} />
                         <AvatarFallback className="bg-brand-light text-brand font-bold">U</AvatarFallback>
                     </Avatar>
 

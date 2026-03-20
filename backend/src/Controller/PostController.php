@@ -3,150 +3,178 @@
 namespace App\Controller;
 
 use App\Entity\Post;
-use App\Entity\User;
 use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/posts', name: 'api_posts_')]
 class PostController extends AbstractController
 {
-    #[Route('', name: 'list', methods: ['GET'])]
-    public function list(PostRepository $postRepository, Request $request): JsonResponse
+    // RETRAIT DE SerializerInterface DU CONSTRUCTEUR
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private PostRepository $postRepository,
+        private LoggerInterface $logger
+    ) {}
+
+    /**
+     * Formate un Post pour le frontend en respectant la modération (Bannissement)
+     */
+    private function formatPost(Post $post): array
     {
+        $user = $this->getUser();
+        $author = $post->getAuthor();
+        $isBanned = $author->isBanned();
+
+        return [
+            'id' => $post->getId(),
+            // Censure du contenu si l'utilisateur est banni
+            'content' => $isBanned ? 'Ce compte a été bloqué pour non respect des conditions d\'utilisation.' : $post->getContent(),
+            'createdAt' => $post->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
+            'author' => [
+                'id' => $author->getId(),
+                'displayName' => $author->getDisplayName(),
+                'avatar' => $author->getAvatar()
+            ],
+            // Masquage des likes si banni
+            'likeCount' => $isBanned ? 0 : $post->getLikedBy()->count(),
+            'isLiked' => $isBanned ? false : (clone $user ? $post->getLikedBy()->contains($user) : false),
+        ];
+    }
+
+    #[Route('', name: 'index', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function index(Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+        $userId = $request->query->get('user');
+        $feedType = $request->query->get('feedType', 'global');
+
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
-        $userId = $request->query->get('user');
 
-        $currentUser = $this->getUser();
-        $posts = $postRepository->getPaginatedPosts($limit, $offset, $userId);
+        if ($userId) {
+            $posts = $this->postRepository->findBy(
+                ['author' => $userId],
+                ['createdAt' => 'DESC'],
+                $limit,
+                $offset
+            );
+        } elseif ($feedType === 'following') {
+            $qb = $this->postRepository->createQueryBuilder('p')
+                ->innerJoin('p.author', 'u')
+                ->innerJoin('u.followers', 'f')
+                ->where('f.id = :userId')
+                ->setParameter('userId', $user->getId())
+                ->orderBy('p.createdAt', 'DESC')
+                ->setMaxResults($limit)
+                ->setFirstResult($offset);
 
-        $response = [];
-        foreach ($posts as $post) {
-            $author = $post->getAuthor();
-            $isAuthorBanned = $author && $author->isBanned();
-
-            // Logique de masquage pour l'US 7.2
-            $content = $isAuthorBanned
-                ? "Ce compte a été bloqué pour non respect des conditions d’utilisation"
-                : $post->getContent();
-
-            $likeCount = $isAuthorBanned ? 0 : $post->getLikedBy()->count();
-            $isLiked = (!$isAuthorBanned && $currentUser instanceof User)
-                ? $post->getLikedBy()->contains($currentUser)
-                : false;
-
-            $response[] = [
-                'id' => $post->getId(),
-                'content' => $content,
-                'createdAt' => $post->getCreatedAt()->format('c'),
-                'likeCount' => $likeCount,
-                'isLiked' => $isLiked,
-                'author' => [
-                    'id' => $author ? $author->getId() : null,
-                    'username' => $author ? $author->getDisplayName() : 'Anonyme',
-                    'email' => $author ? $author->getEmail() : null,
-                    'avatar' => $author ? $author->getAvatar() : null,
-                    'isBanned' => $isAuthorBanned // Utile pour le front-end
-                ]
-            ];
+            $posts = $qb->getQuery()->getResult();
+        } else {
+            $posts = $this->postRepository->findBy(
+                [],
+                ['createdAt' => 'DESC'],
+                $limit,
+                $offset
+            );
         }
 
-        return $this->json($response);
+        $formattedPosts = array_map([$this, 'formatPost'], $posts);
+
+        return new JsonResponse($formattedPosts, 200);
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
-    public function create(
-        Request $request,
-        EntityManagerInterface $em,
-        ValidatorInterface $validator
-    ): JsonResponse {
-        $user = $this->getUser();
+    #[IsGranted('ROLE_USER')]
+    public function create(Request $request, ValidatorInterface $validator): JsonResponse
+    {
+        try {
+            $user = $this->getUser();
 
-        // Sécurité supplémentaire : un banni ne peut pas créer de post
-        if (!$user instanceof User || $user->isBanned()) {
-            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+            // Empêche un utilisateur banni de publier (même avec un vieux token)
+            if (method_exists($user, 'isBanned') && $user->isBanned()) {
+                return $this->json(['error' => 'Action impossible. Compte bloqué.'], 403);
+            }
+
+            $data = json_decode($request->getContent(), true);
+
+            if (empty($data['content'])) {
+                return $this->json(['error' => 'Le contenu est requis'], 400);
+            }
+
+            $post = new Post();
+            $post->setContent($data['content']);
+            $post->setAuthor($user);
+
+            $errors = $validator->validate($post);
+            if (count($errors) > 0) {
+                return $this->json(['error' => (string) $errors], 400);
+            }
+
+            $this->entityManager->persist($post);
+            $this->entityManager->flush();
+
+            return new JsonResponse($this->formatPost($post), 201);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la création du post : ' . $e->getMessage());
+            return $this->json(['error' => 'Erreur serveur'], 500);
         }
-
-        $data = json_decode($request->getContent(), true);
-
-        $post = new Post();
-        $post->setContent($data['content'] ?? '');
-        $post->setAuthor($user);
-
-        $errors = $validator->validate($post);
-        if (count($errors) > 0) {
-            $errorMessages = array_map(fn($error) => $error->getMessage(), iterator_to_array($errors));
-            return $this->json(['errors' => $errorMessages], Response::HTTP_BAD_REQUEST);
-        }
-
-        $em->persist($post);
-        $em->flush();
-
-        return $this->json([
-            'id' => $post->getId(),
-            'content' => $post->getContent(),
-            'createdAt' => $post->getCreatedAt()->format('c'),
-            'likeCount' => 0,
-            'isLiked' => false,
-            'author' => [
-                'id' => $user->getId(),
-                'username' => $user->getDisplayName(),
-                'email' => $user->getEmail(),
-                'avatar' => $user->getAvatar()
-            ]
-        ], Response::HTTP_CREATED);
     }
 
     #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
-    public function delete(Post $post, EntityManagerInterface $em): JsonResponse
+    #[IsGranted('ROLE_USER')]
+    public function delete(Post $post): JsonResponse
     {
-        $user = $this->getUser();
+        try {
+            if ($post->getAuthor() !== $this->getUser() && !$this->isGranted('ROLE_ADMIN')) {
+                return $this->json(['error' => 'Non autorisé'], 403);
+            }
 
-        if (!$user instanceof User || $user->isBanned()) {
-            return $this->json(['message' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+            $this->entityManager->remove($post);
+            $this->entityManager->flush();
+
+            return $this->json(null, 204);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la suppression du post : ' . $e->getMessage());
+            return $this->json(['error' => 'Erreur serveur'], 500);
         }
-
-        if ($post->getAuthor() !== $user) {
-            return $this->json([
-                'message' => 'Action refusée.'
-            ], Response::HTTP_FORBIDDEN);
-        }
-
-        $em->remove($post);
-        $em->flush();
-
-        return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/{id}/like', name: 'like_toggle', methods: ['POST'])]
-    public function toggleLike(Post $post, EntityManagerInterface $em): JsonResponse
+    #[Route('/{id}/like', name: 'like', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function like(Post $post): JsonResponse
     {
-        $user = $this->getUser();
+        try {
+            $user = $this->getUser();
 
-        // Un banni ne peut pas liker, et on ne peut pas liker le post d'un banni
-        if (!$user instanceof User || $user->isBanned() || $post->getAuthor()->isBanned()) {
-            return $this->json(['message' => 'Action impossible'], Response::HTTP_UNAUTHORIZED);
+            if ($post->getAuthor()->isBanned()) {
+                return $this->json(['error' => 'Impossible de liker ce contenu.'], 403);
+            }
+
+            if ($post->getLikedBy()->contains($user)) {
+                $post->removeLikedBy($user);
+                $isLiked = false;
+            } else {
+                $post->addLikedBy($user);
+                $isLiked = true;
+            }
+
+            $this->entityManager->flush();
+
+            return $this->json([
+                'isLiked' => $isLiked,
+                'likeCount' => $post->getLikedBy()->count()
+            ], 200);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors du like : ' . $e->getMessage());
+            return $this->json(['error' => 'Erreur serveur'], 500);
         }
-
-        if ($post->getLikedBy()->contains($user)) {
-            $post->removeLikedBy($user);
-            $isLiked = false;
-        } else {
-            $post->addLikedBy($user);
-            $isLiked = true;
-        }
-
-        $em->flush();
-
-        return $this->json([
-            'isLiked' => $isLiked,
-            'likeCount' => $post->getLikedBy()->count()
-        ]);
     }
 }

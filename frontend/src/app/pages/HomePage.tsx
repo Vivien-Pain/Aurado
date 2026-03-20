@@ -12,8 +12,6 @@ const REFRESH_MS = 30000;
 const ANIM_SPRING_STIFF = 300;
 const ANIM_SPRING_DAMP = 15;
 
-// --- SOUS-COMPOSANTS (Réduisent la complexité cyclomatique) ---
-
 const HomeHeader = ({
                         onRefresh,
                         isRefreshing,
@@ -59,7 +57,7 @@ const HomeHeader = ({
                     "justify-center text-brand font-bold ml-1"}
             >
                 <img
-                    src={avatar || '/image/DefaultProfil.png'}
+                    src={avatar || 'https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg'}
                     alt="Profil de l'utilisateur"
                     className="w-full h-full object-cover"
                 />
@@ -103,13 +101,14 @@ const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: { isPosting: boolea
     </motion.nav>
 );
 
-// --- COMPOSANT PRINCIPAL ---
-
 export function HomePage() {
     const [refreshKey, setRefreshKey] = useState(0);
     const [isPosting, setIsPosting] = useState(false);
     const [currentUserAvatar, setCurrentUserAvatar] = useState<string | null>(null);
     const [isRefreshing, setIsRefreshing] = useState(false);
+
+    // NOUVEAU STATUT : global ou following
+    const [feedType, setFeedType] = useState<'global' | 'following'>('global');
 
     const [autoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
     const navigate = useNavigate();
@@ -124,7 +123,6 @@ export function HomePage() {
     }, [currentUserId]);
 
     useEffect(() => {
-        // CORRECTION : On gère l'erreur de la promesse pour éviter le warning
         fetchUserProfile().catch(err => console.error('Erreur profil:', err));
     }, [fetchUserProfile]);
 
@@ -165,7 +163,33 @@ export function HomePage() {
             />
 
             <main className="px-4 pt-6 max-w-2xl mx-auto">
-                <PostList refreshKey={refreshKey} />
+                {/* --- TOGGLE FEED TYPE --- */}
+                <div className="flex justify-center mb-6">
+                    <div className="bg-gray-100 p-1 rounded-full inline-flex">
+                        <button
+                            onClick={() => setFeedType('global')}
+                            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all ${
+                                feedType === 'global'
+                                    ? 'bg-white text-brand shadow-sm'
+                                    : 'text-gray-500 hover:text-gray-700'
+                            }`}
+                        >
+                            Pour vous
+                        </button>
+                        <button
+                            onClick={() => setFeedType('following')}
+                            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all ${
+                                feedType === 'following'
+                                    ? 'bg-white text-brand shadow-sm'
+                                    : 'text-gray-500 hover:text-gray-700'
+                            }`}
+                        >
+                            Abonnements
+                        </button>
+                    </div>
+                </div>
+
+                <PostList refreshKey={refreshKey} feedType={feedType} />
             </main>
 
             <AnimatePresence>
