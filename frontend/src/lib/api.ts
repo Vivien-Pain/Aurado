@@ -2,12 +2,8 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/ap
 
 export const getAuthHeaders = (): HeadersInit => {
     const token = localStorage.getItem('token');
-    const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-    };
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
+    const headers: HeadersInit = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
     return headers;
 };
 
@@ -31,13 +27,8 @@ export interface Post {
 }
 
 export const fetchPosts = async (): Promise<Post[]> => {
-    const response = await fetch(`${API_URL}/posts`, {
-        method: 'GET',
-        headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
-        throw new Error('Erreur lors de la récupération des posts');
-    }
+    const response = await fetch(`${API_URL}/posts`, { method: 'GET', headers: getAuthHeaders() });
+    if (!response.ok) throw new Error('Erreur de récupération des posts');
     return response.json();
 };
 
@@ -48,40 +39,23 @@ export const createPost = async (content: string, parentId?: number): Promise<Po
         headers: getAuthHeaders(),
         body: JSON.stringify(payload),
     });
-    if (!response.ok) {
-        throw new Error('Erreur lors de la création du post');
-    }
+    if (!response.ok) throw new Error('Erreur de création');
     return response.json();
 };
 
 export const deletePost = async (id: number): Promise<void> => {
-    const response = await fetch(`${API_URL}/posts/${id}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
-        throw new Error('Erreur lors de la suppression du post');
-    }
+    const response = await fetch(`${API_URL}/posts/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+    if (!response.ok) throw new Error('Erreur de suppression');
 };
 
 export const getCurrentUser = async (): Promise<User> => {
-    const response = await fetch(`${API_URL}/profile`, {
-        method: 'GET',
-        headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
-        throw new Error('Erreur lors de la récupération du profil');
-    }
+    const response = await fetch(`${API_URL}/profile`, { method: 'GET', headers: getAuthHeaders() });
+    if (!response.ok) throw new Error('Erreur de récupération du profil');
     return response.json();
 };
 
 export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, likeCount: number}> => {
-    const response = await fetch(`${API_URL}/posts/${id}/like`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-    });
-    if (!response.ok) {
-        throw new Error('Erreur lors de l\'action like');
-    }
+    const response = await fetch(`${API_URL}/posts/${id}/like`, { method: 'POST', headers: getAuthHeaders() });
+    if (!response.ok) throw new Error('Erreur action like');
     return response.json();
 };

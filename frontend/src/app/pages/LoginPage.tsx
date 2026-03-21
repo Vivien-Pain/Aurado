@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Input } from '../components/ui/input';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, Loader2 } from 'lucide-react';
-import * as React from "react";
 import { API_URL } from '../../lib/api';
 import { motion } from 'motion/react';
 
@@ -13,7 +12,7 @@ export default function LoginPage() {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setError(null);
         setLoading(true);
@@ -22,43 +21,30 @@ export default function LoginPage() {
             const response = await fetch(`${API_URL}/login_check`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    username: formData.email,
-                    password: formData.password
-                })
+                body: JSON.stringify({ username: formData.email, password: formData.password })
             });
 
-            // 1. On parse le JSON AVANT de vérifier le statut de la réponse
             const data = await response.json();
 
-            // 2. Si la réponse est une erreur, on affiche le message spécifique du backend
             if (!response.ok) {
-                // LexikJWT renvoie le message d'erreur dans `data.message`
                 throw new Error(data.message || "Email ou mot de passe incorrect.");
             }
 
             if (data.token) {
                 localStorage.setItem('token', data.token);
-                try {
-                    const meResponse = await fetch(`${API_URL}/me`, {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': `Bearer ${data.token}`,
-                            'Content-Type': 'application/json'
-                        }
-                    });
+                const meResponse = await fetch(`${API_URL}/me`, {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${data.token}`, 'Content-Type': 'application/json' }
+                });
 
-                    if (meResponse.ok) {
-                        const userData = await meResponse.json();
-                        localStorage.setItem('userId', userData.id);
-                    }
-                } catch (meError) {
-                    console.error("Erreur", meError);
+                if (meResponse.ok) {
+                    const userData = await meResponse.json();
+                    localStorage.setItem('userId', userData.id);
                 }
                 navigate('/');
             }
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Erreur de connexion");
         } finally {
             setLoading(false);
         }
@@ -86,18 +72,11 @@ export default function LoginPage() {
                             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 text-gray-400 hover:text-gray-600"><Eye className="w-4 h-4" /></button>
                         </div>
                     </div>
-                    <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.95 }}
-                        disabled={loading}
-                        type="submit"
-                        className="w-full h-14 rounded-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
-                    >
+                    <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }} disabled={loading} type="submit" className="w-full h-14 rounded-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all">
                         {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> Connexion...</> : "Connexion"}
                     </motion.button>
                     <div className="text-center text-sm text-gray-500">
-                        Tu n’as pas de compte ?{' '}
-                        <Link to="/register" className="text-brand font-medium hover:underline">S'inscrire</Link>
+                        Tu n’as pas de compte ? <Link to="/register" className="text-brand font-medium hover:underline">S'inscrire</Link>
                     </div>
                 </motion.form>
             </motion.div>

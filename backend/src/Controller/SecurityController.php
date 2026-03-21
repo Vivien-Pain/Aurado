@@ -7,6 +7,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use LogicException;
 
 class SecurityController extends AbstractController
 {
@@ -16,12 +17,10 @@ class SecurityController extends AbstractController
         if ($this->getUser()) {
             return $this->redirectToRoute('admin');
         }
-        $error = $authenticationUtils->getLastAuthenticationError();
-        $lastUsername = $authenticationUtils->getLastUsername();
 
         return $this->render('@EasyAdmin/page/login.html.twig', [
-            'error' => $error,
-            'last_username' => $lastUsername,
+            'error' => $authenticationUtils->getLastAuthenticationError(),
+            'last_username' => $authenticationUtils->getLastUsername(),
             'translation_domain' => 'admin',
             'page_title' => 'Connexion Administration',
             'csrf_token_intention' => 'authenticate',
@@ -35,7 +34,7 @@ class SecurityController extends AbstractController
     #[Route(path: '/admin/logout', name: 'admin_logout')]
     public function logout(): void
     {
-        throw new \LogicException('Cette méthode peut être vide, Symfony s\'en occupe.');
+        throw new LogicException('Cette méthode peut être vide, Symfony s\'en occupe.');
     }
 
     #[Route('/api/me', name: 'api_me', methods: ['GET'])]
@@ -47,15 +46,10 @@ class SecurityController extends AbstractController
             return $this->json(['error' => 'Non authentifié'], Response::HTTP_UNAUTHORIZED);
         }
 
-        $displayName = $user->getDisplayName();
-        if (!$displayName) {
-            $displayName = explode('@', $user->getEmail())[0];
-        }
-
         return $this->json([
             'id' => $user->getId(),
             'email' => $user->getEmail(),
-            'displayName' => $displayName,
+            'displayName' => $user->getDisplayName() ?? explode('@', $user->getEmail())[0],
         ]);
     }
 }
