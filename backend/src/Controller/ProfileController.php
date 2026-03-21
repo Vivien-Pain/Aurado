@@ -25,9 +25,7 @@ class ProfileController extends AbstractController
             return $this->json(['error' => 'Utilisateur introuvable'], 404);
         }
 
-        /** @var User|null $currentUser */
         $currentUser = $this->getUser();
-
 
         $followers = $user->getFollowers();
         $following = $user->getFollowing();
@@ -36,8 +34,15 @@ class ProfileController extends AbstractController
         $followingCount = $following ? $following->count() : 0;
 
         $isFollowing = false;
-        if ($currentUser && $currentUser->getFollowing()) {
-            $isFollowing = $currentUser->getFollowing()->contains($user);
+        $isBlocked = false;
+
+        if ($currentUser instanceof User) {
+            if ($currentUser->getFollowing()) {
+                $isFollowing = $currentUser->getFollowing()->contains($user);
+            }
+            if ($currentUser->getBlockedUsers()) {
+                $isBlocked = $currentUser->getBlockedUsers()->contains($user);
+            }
         }
 
         $postsCount = $postRepository->count(['author' => $user]);
@@ -55,6 +60,7 @@ class ProfileController extends AbstractController
             'followersCount' => $followersCount,
             'followingCount' => $followingCount,
             'isFollowing' => $isFollowing,
+            'isBlocked' => $isBlocked,
             'postsCount' => $postsCount,
         ]);
     }
@@ -69,11 +75,9 @@ class ProfileController extends AbstractController
             return $this->json(['error' => 'Utilisateur introuvable'], 404);
         }
 
-        /** @var User $currentUser */
         $currentUser = $this->getUser();
 
         if ($currentUser->getId() !== $user->getId()) {
-            $logger->warning(sprintf('L\'utilisateur %d a tenté de modifier le profil %d', $currentUser->getId(), $user->getId()));
             return $this->json(['error' => 'Vous n\'êtes pas autorisé à modifier ce profil.'], 403);
         }
 
@@ -110,7 +114,6 @@ class ProfileController extends AbstractController
                 ]
             ]);
         } catch (\Exception $e) {
-            $logger->error('Erreur lors de la modification du profil: ' . $e->getMessage());
             return $this->json(['error' => 'Une erreur est survenue lors de la mise à jour.'], 500);
         }
     }
@@ -122,11 +125,18 @@ class ProfileController extends AbstractController
         $targetUser = $userRepository->find($id);
         if (!$targetUser) return $this->json(['error' => 'Introuvable'], 404);
 
-        /** @var User $currentUser */
         $currentUser = $this->getUser();
 
         if ($currentUser === $targetUser) {
             return $this->json(['error' => 'Vous ne pouvez pas vous suivre vous-même.'], 400);
+        }
+
+        if ($targetUser->getBlockedUsers()->contains($currentUser)) {
+            return $this->json(['error' => 'Vous ne pouvez pas suivre un utilisateur qui vous a bloqué.'], 403);
+        }
+
+        if ($currentUser->getBlockedUsers()->contains($targetUser)) {
+            return $this->json(['error' => 'Veuillez débloquer cet utilisateur pour le suivre.'], 403);
         }
 
         $isFollowing = false;
@@ -145,5 +155,73 @@ class ProfileController extends AbstractController
             'isFollowing' => $isFollowing,
             'followersCount' => $targetUser->getFollowers() ? $targetUser->getFollowers()->count() : 0
         ]);
+    }
+
+    #[Route('/{id}/block', name: 'api_profile_toggle_block', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    public function toggleBlock(int $id, UserRepository $userRepository, EntityManagerInterface $em): JsonResponse
+    {
+        $targetUser = $userRepository->find($id);
+        if (!$targetUser) return $this->json(['error' => 'Introuvable'], 404);
+
+        $currentUser = $this->getUser();
+
+        if ($currentUser === $targetUser) {
+            return $this->json(['error' => 'Vous ne pouvez pas vous bloquer vous-même.'], 400);
+        }
+
+        $isBlocked = false;
+
+        if ($currentUser->getBlockedUsers() && $currentUser->getBlockedUsers()->contains($targetUser)) {
+            $currentUser->removeBlockedUser($targetUser);
+        } else {
+            $currentUser->addBlockedUser($targetUser);
+            $isBlocked = true;
+
+            if ($currentUser->getFollowing()->contains($targetUser)) {
+                $currentUser->removeFollowing($targetUser);
+            }
+            if ($targetUser->getFollowing()->contains($currentUser)) {
+                $targetUser->removeFollowing($currentUser);
+            }
+        }
+
+        $em->flush();
+
+        return $this->json([
+            'isBlocked' => $isBlocked,
+            'isFollowing' => $currentUser->getFollowing()->contains($targetUser),
+            'followersCount' => $targetUser->getFollowers() ? $targetUser->getFollowers()->count() : 0
+        ]);
+    }
+
+    #[Route('/{id}/blocked', name: 'api_profile_blocked_users', methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    public function getBlockedUsers(int $id, UserRepository $userRepository): JsonResponse
+    {
+        $user = $userRepository->find($id);
+
+        if (!$user) {
+            return $this->json(['error' => 'Utilisateur introuvable'], 404);
+        }
+
+        $currentUser = $this->getUser();
+
+        if ($currentUser->getId() !== $user->getId()) {
+            return $this->json(['error' => 'Non autorisé.'], 403);
+        }
+
+        $blockedUsers = $user->getBlockedUsers();
+        $result = [];
+
+        foreach ($blockedUsers as $blockedUser) {
+            $result[] = [
+                'id' => $blockedUser->getId(),
+                'displayName' => $blockedUser->getDisplayName() ?? explode('@', $blockedUser->getEmail())[0],
+                'avatar' => $blockedUser->getAvatar(),
+            ];
+        }
+
+        return $this->json($result);
     }
 }

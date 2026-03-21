@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Post;
+use App\Entity\User;
 use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -28,7 +29,6 @@ class PostController extends AbstractController
         $author = $post->getAuthor();
         $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
 
-        // On inclut les commentaires (replies) récursivement !
         $formattedReplies = [];
         foreach ($post->getReplies() as $reply) {
             $formattedReplies[] = $this->formatPost($reply);
@@ -46,7 +46,7 @@ class PostController extends AbstractController
             'likeCount' => $isBanned ? 0 : $post->getLikes()->count(),
             'isLiked' => $isBanned ? false : ($user ? $post->getLikes()->contains($user) : false),
             'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
-            'replies' => $formattedReplies, // <-- Ajout des commentaires
+            'replies' => $formattedReplies,
         ];
     }
 
@@ -92,6 +92,9 @@ class PostController extends AbstractController
             if (!empty($data['parentId'])) {
                 $parent = $this->postRepository->find($data['parentId']);
                 if ($parent) {
+                    if ($user instanceof User && ($parent->getAuthor()->getBlockedUsers()->contains($user) || $user->getBlockedUsers()->contains($parent->getAuthor()))) {
+                        return $this->json(['error' => 'Vous ne pouvez pas interagir avec ce contenu.'], 403);
+                    }
                     $post->setParent($parent);
                 }
             }
@@ -106,7 +109,6 @@ class PostController extends AbstractController
 
             return new JsonResponse($this->formatPost($post), 201);
         } catch (\Exception $e) {
-            $this->logger->error('Erreur lors de la création du post : ' . $e->getMessage());
             return $this->json(['error' => 'Erreur serveur'], 500);
         }
     }
@@ -125,7 +127,6 @@ class PostController extends AbstractController
 
             return $this->json(null, 204);
         } catch (\Exception $e) {
-            $this->logger->error('Erreur lors de la suppression du post : ' . $e->getMessage());
             return $this->json(['error' => 'Erreur serveur'], 500);
         }
     }
@@ -139,6 +140,10 @@ class PostController extends AbstractController
 
             if (method_exists($post->getAuthor(), 'isBanned') && $post->getAuthor()->isBanned()) {
                 return $this->json(['error' => 'Impossible de liker ce contenu.'], 403);
+            }
+
+            if ($user instanceof User && ($post->getAuthor()->getBlockedUsers()->contains($user) || $user->getBlockedUsers()->contains($post->getAuthor()))) {
+                return $this->json(['error' => 'Vous ne pouvez pas interagir avec ce contenu.'], 403);
             }
 
             if ($post->getLikes()->contains($user)) {
@@ -156,7 +161,6 @@ class PostController extends AbstractController
                 'likeCount' => $post->getLikes()->count()
             ], 200);
         } catch (\Exception $e) {
-            $this->logger->error('Erreur lors du like : ' . $e->getMessage());
             return $this->json(['error' => 'Erreur serveur'], 500);
         }
     }

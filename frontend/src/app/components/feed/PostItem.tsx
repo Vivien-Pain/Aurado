@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Trash2, MoreHorizontal, Heart, MessageCircle, Send, Loader2 } from 'lucide-react';
+import { Trash2, MoreHorizontal, Heart, MessageCircle, Send, Loader2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
 
@@ -24,7 +24,8 @@ export interface Post {
     likeCount: number;
     isLiked: boolean;
     author: Author;
-    replies?: Post[]; // Ajout de la propriété replies
+    replies?: Post[];
+    parentId?: number | null;
 }
 
 interface PostItemProps {
@@ -35,6 +36,7 @@ interface PostItemProps {
     currentUserId: string | null;
     onDeleteRequest: (postId: number) => void;
     onLike: (postId: number) => void;
+    isReply?: boolean; // <-- Ajout de cette propriété pour savoir si c'est un commentaire
 }
 
 const getAuthorName = (author?: Author): string => {
@@ -53,11 +55,11 @@ const PostItem = React.memo(({
                                  animDelay,
                                  currentUserId,
                                  onDeleteRequest,
+                                 isReply = false, // Par défaut, ce n'est pas une réponse
                              }: PostItemProps) => {
     const navigate = useNavigate();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    // États locaux pour le Like et les Commentaires (Essentiel pour la récursivité)
     const [localIsLiked, setLocalIsLiked] = useState(post.isLiked);
     const [localLikeCount, setLocalLikeCount] = useState(post.likeCount);
 
@@ -66,11 +68,11 @@ const PostItem = React.memo(({
     const [replyContent, setReplyContent] = useState('');
     const [isSubmittingReply, setIsSubmittingReply] = useState(false);
     const [replyCount, setReplyCount] = useState((post.replies || []).length);
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const authorName = getAuthorName(post.author);
     const isOwnPost = currentUserId === String(post.author?.id);
 
-    // Synchro avec le parent
     useEffect(() => {
         setLocalIsLiked(post.isLiked);
         setLocalLikeCount(post.likeCount);
@@ -86,6 +88,11 @@ const PostItem = React.memo(({
         return () => document.removeEventListener('click', handleClickOutside);
     }, [isMenuOpen]);
 
+    const displayError = (msg: string) => {
+        setActionError(msg);
+        setTimeout(() => setActionError(null), 4000);
+    };
+
     const goToProfile = useCallback((authorId: number | undefined, e: React.MouseEvent) => {
         e.stopPropagation();
         if (authorId) navigate(`/profil/${authorId}`);
@@ -94,7 +101,6 @@ const PostItem = React.memo(({
     const handleLikeClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
 
-        // Mise à jour optimiste
         setLocalIsLiked(!localIsLiked);
         setLocalLikeCount(prev => localIsLiked ? Math.max(0, prev - 1) : prev + 1);
 
@@ -104,16 +110,19 @@ const PostItem = React.memo(({
                 headers: getAuthHeaders()
             });
 
-            if (!response.ok) throw new Error('Erreur réseau');
+            if (!response.ok) {
+                const result = await response.json();
+                throw new Error(result.error || 'Erreur réseau');
+            }
+
             const result = await response.json();
 
             setLocalIsLiked(result.isLiked);
             setLocalLikeCount(result.likeCount);
-        } catch (error) {
-            console.error('Erreur Like', error);
-            // Annulation si erreur
+        } catch (error: any) {
             setLocalIsLiked(!localIsLiked);
             setLocalLikeCount(prev => localIsLiked ? prev + 1 : Math.max(0, prev - 1));
+            displayError(error.message);
         }
     };
 
@@ -141,9 +150,12 @@ const PostItem = React.memo(({
                 setReplyCount(prev => prev + 1);
                 setReplyContent('');
                 setShowReplies(true);
+            } else {
+                const result = await response.json();
+                displayError(result.error || "Erreur lors de l'envoi");
             }
         } catch (error) {
-            console.error('Erreur de réponse', error);
+            displayError("Impossible de se connecter au serveur.");
         } finally {
             setIsSubmittingReply(false);
         }
@@ -183,7 +195,6 @@ const PostItem = React.memo(({
                     </div>
 
                     <div className="flex items-center gap-1">
-                        {/* Bouton Like */}
                         <motion.button
                             whileTap={{ scale: 0.85 }}
                             onClick={handleLikeClick}
@@ -207,19 +218,21 @@ const PostItem = React.memo(({
                             </span>
                         </motion.button>
 
-                        {/* Bouton Commentaire */}
-                        <motion.button
-                            whileTap={{ scale: 0.85 }}
-                            onClick={(e) => { e.stopPropagation(); setShowReplies(!showReplies); }}
-                            className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-brand"
-                        >
-                            <div className="p-1.5 rounded-full transition-colors bg-transparent group-hover:bg-brand-light group-hover:text-brand">
-                                <MessageCircle size={20} className="transition-all duration-300" />
-                            </div>
-                            <span className="text-sm font-semibold pr-1 text-gray-500 group-hover:text-brand">
-                                {replyCount > 0 ? replyCount : ''}
-                            </span>
-                        </motion.button>
+                        {/* On n'affiche le bouton Commenter QUE si ce n'est pas déjà une réponse */}
+                        {!isReply && (
+                            <motion.button
+                                whileTap={{ scale: 0.85 }}
+                                onClick={(e) => { e.stopPropagation(); setShowReplies(!showReplies); }}
+                                className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-brand"
+                            >
+                                <div className="p-1.5 rounded-full transition-colors bg-transparent group-hover:bg-brand-light group-hover:text-brand">
+                                    <MessageCircle size={20} className="transition-all duration-300" />
+                                </div>
+                                <span className="text-sm font-semibold pr-1 text-gray-500 group-hover:text-brand">
+                                    {replyCount > 0 ? replyCount : ''}
+                                </span>
+                            </motion.button>
+                        )}
 
                         {isOwnPost && (
                             <div className="relative">
@@ -263,49 +276,70 @@ const PostItem = React.memo(({
                     </p>
                 </CardContent>
 
-                {/* Section des réponses */}
                 <AnimatePresence>
-                    {showReplies && (
+                    {actionError && (
                         <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="overflow-hidden border-t border-brand/5 bg-gray-50/30"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="px-6 pb-4"
                         >
-                            <div className="p-6 pt-4 space-y-4">
-                                {localReplies.map((reply, index) => (
-                                    <PostItem
-                                        key={`reply-${reply.id}-${index}`}
-                                        post={reply}
-                                        isLastElement={false}
-                                        lastPostElementRef={() => {}}
-                                        animDelay={0}
-                                        currentUserId={currentUserId}
-                                        onDeleteRequest={onDeleteRequest}
-                                        onLike={() => {}} // Le Like est géré en interne par le composant enfant
-                                    />
-                                ))}
-
-                                <form onSubmit={handleReplySubmit} className="flex gap-3 pt-2 relative">
-                                    <input
-                                        type="text"
-                                        placeholder="Écrivez une réponse..."
-                                        value={replyContent}
-                                        onChange={(e) => setReplyContent(e.target.value)}
-                                        className="flex-1 bg-white border border-gray-200 rounded-full px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all shadow-sm"
-                                    />
-                                    <button
-                                        type="submit"
-                                        disabled={!replyContent.trim() || isSubmittingReply}
-                                        className="w-11 h-11 bg-brand text-white rounded-full flex items-center justify-center hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed shadow-md transition-colors absolute right-1.5 top-3.5"
-                                    >
-                                        {isSubmittingReply ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} className="mr-0.5" />}
-                                    </button>
-                                </form>
+                            <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl font-medium border border-red-100 flex items-center gap-2">
+                                <AlertCircle size={18} className="shrink-0" />
+                                {actionError}
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                {/* On n'affiche la section des réponses QUE si ce n'est pas déjà une réponse */}
+                {!isReply && (
+                    <AnimatePresence>
+                        {showReplies && (
+                            <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                className="overflow-hidden border-t border-brand/5 bg-gray-50/30"
+                            >
+                                <div className="p-6 pt-4 space-y-4">
+                                    {localReplies.map((reply, index) => (
+                                        <PostItem
+                                            key={`reply-${reply.id}-${index}`}
+                                            post={reply}
+                                            isLastElement={false}
+                                            lastPostElementRef={() => {}}
+                                            animDelay={0}
+                                            currentUserId={currentUserId}
+                                            onDeleteRequest={onDeleteRequest}
+                                            onLike={() => {}}
+                                            isReply={true} // <-- On informe le composant enfant que c'est une réponse
+                                        />
+                                    ))}
+
+                                    <form onSubmit={handleReplySubmit} className="pt-2">
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                placeholder="Écrivez une réponse..."
+                                                value={replyContent}
+                                                onChange={(e) => setReplyContent(e.target.value)}
+                                                className="w-full bg-white border border-gray-200 rounded-full pl-5 pr-14 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all shadow-sm"
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={!replyContent.trim() || isSubmittingReply}
+                                                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 bg-brand text-white rounded-full flex items-center justify-center hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-colors"
+                                            >
+                                                {isSubmittingReply ? <Loader2 size={16} className="animate-spin" /> : <Send size={14} className="mr-0.5" />}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                )}
             </Card>
         </motion.div>
     );

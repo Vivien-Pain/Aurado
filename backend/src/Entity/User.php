@@ -74,11 +74,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'following')]
     private Collection $followers;
 
+    #[ORM\ManyToMany(targetEntity: self::class, inversedBy: 'blockedBy')]
+    #[ORM\JoinTable(name: 'user_blocks')]
+    private Collection $blockedUsers;
+
+    #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'blockedUsers')]
+    private Collection $blockedBy;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->following = new ArrayCollection();
         $this->followers = new ArrayCollection();
+        $this->blockedUsers = new ArrayCollection();
+        $this->blockedBy = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -263,5 +272,29 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getFollowers(): Collection
     {
         return $this->followers;
+    }
+
+    public function getBlockedUsers(): Collection
+    {
+        return $this->blockedUsers;
+    }
+
+    public function addBlockedUser(self $user): static
+    {
+        if (!$this->blockedUsers->contains($user)) {
+            $this->blockedUsers->add($user);
+        }
+        return $this;
+    }
+
+    public function removeBlockedUser(self $user): static
+    {
+        $this->blockedUsers->removeElement($user);
+        return $this;
+    }
+
+    public function getBlockedBy(): Collection
+    {
+        return $this->blockedBy;
     }
 }
