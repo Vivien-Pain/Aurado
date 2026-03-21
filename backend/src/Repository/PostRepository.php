@@ -24,9 +24,9 @@ class PostRepository extends ServiceEntityRepository
     public function getPaginatedPosts(int $limit, int $offset, ?string $userId, ?User $currentUser = null, string $feedType = 'global'): array
     {
         $qb = $this->createQueryBuilder('p')
-            ->select('p', 'a') // Pré-charge l'auteur (évite N+1)
+            ->select('p', 'a')
             ->leftJoin('p.author', 'a')
-            ->where('p.parent IS NULL') // Uniquement les posts parents
+            ->where('p.parent IS NULL')
             ->orderBy('p.createdAt', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);

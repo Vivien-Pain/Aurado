@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { ArrowLeft, Loader2, LogOut, Settings, Edit2, Clock, X, CheckCircle2, ShieldBan } from 'lucide-react';
@@ -31,22 +31,18 @@ interface BlockedUser {
     avatar: string;
 }
 
-const SettingsMenu = ({
-                          autoRefresh, onToggleRefresh, onLogout, onClose, onOpenEdit, onOpenBlocked
-                      }: {
-    autoRefresh: boolean, onToggleRefresh: () => void, onLogout: () => void, onClose: () => void, onOpenEdit: () => void, onOpenBlocked: () => void
-}) => (
-    <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: MODAL_Y }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: MODAL_Y }}
-        transition={{ duration: 0.15 }}
-        className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden"
-    >
-        <button
-            onClick={onToggleRefresh}
-            className="w-full flex items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
-        >
+interface SettingsMenuProps {
+    autoRefresh: boolean;
+    onToggleRefresh: () => void;
+    onLogout: () => void;
+    onClose: () => void;
+    onOpenEdit: () => void;
+    onOpenBlocked: () => void;
+}
+
+const SettingsMenu = ({ autoRefresh, onToggleRefresh, onLogout, onClose, onOpenEdit, onOpenBlocked }: SettingsMenuProps) => (
+    <motion.div initial={{ opacity: 0, scale: 0.95, y: MODAL_Y }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: MODAL_Y }} transition={{ duration: 0.15 }} className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden">
+        <button onClick={onToggleRefresh} className="w-full flex items-center justify-between px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left">
             <div className="flex items-center gap-3">
                 <Clock size={18} className={autoRefresh ? 'text-brand' : 'text-gray-500'} />
                 <span className="font-medium">Auto-refresh (30s)</span>
@@ -169,7 +165,7 @@ export function ProfilePage() {
                 setBlockedUsers(data);
             }
         } catch (e) {
-            console.error(e);
+            setActionError("Erreur de chargement des utilisateurs bloqués");
         } finally {
             setLoadingBlocked(false);
         }
@@ -185,7 +181,7 @@ export function ProfilePage() {
                 setBlockedUsers(prev => prev.filter(u => u.id !== userIdToUnblock));
             }
         } catch (e) {
-            console.error(e);
+            setActionError("Erreur lors du déblocage");
         }
     };
 
@@ -212,7 +208,7 @@ export function ProfilePage() {
         setIsEditModalOpen(true);
     };
 
-    const handleEditSubmit = async (e: React.FormEvent) => {
+    const handleEditSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
         try {
@@ -229,7 +225,7 @@ export function ProfilePage() {
             setSuccessMessage('Profil mis à jour avec succès');
             setTimeout(() => setSuccessMessage(null), 4000);
         } catch (err) {
-            alert("Erreur lors de l'enregistrement.");
+            setActionError("Erreur lors de l'enregistrement.");
         } finally {
             setIsSubmitting(false);
         }
@@ -241,12 +237,7 @@ export function ProfilePage() {
     const displayName = profile.displayName || profile.email?.split('@')[0];
 
     return (
-        <motion.div
-            initial={{ opacity: 0, x: ANIM_X }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-            className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white relative"
-        >
+        <motion.div initial={{ opacity: 0, x: ANIM_X }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white relative">
             <AnimatePresence>
                 {successMessage && (
                     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-2 font-medium">
@@ -273,41 +264,24 @@ export function ProfilePage() {
 
                 {isOwnProfile && (
                     <div className="relative" ref={menuRef}>
-                        <button
-                            onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)}
-                            className="p-2 text-gray-500 hover:text-brand hover:bg-gray-50 rounded-full transition-all"
-                        >
+                        <button onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)} className="p-2 text-gray-500 hover:text-brand hover:bg-gray-50 rounded-full transition-all">
                             <Settings size={22} />
                         </button>
                         <AnimatePresence>
                             {isSettingsMenuOpen && (
-                                <SettingsMenu
-                                    autoRefresh={autoRefresh}
-                                    onToggleRefresh={toggleAutoRefresh}
-                                    onLogout={handleLogout}
-                                    onClose={() => setIsSettingsMenuOpen(false)}
-                                    onOpenEdit={handleOpenEditModal}
-                                    onOpenBlocked={handleOpenBlockedModal}
-                                />
+                                <SettingsMenu autoRefresh={autoRefresh} onToggleRefresh={toggleAutoRefresh} onLogout={handleLogout} onClose={() => setIsSettingsMenuOpen(false)} onOpenEdit={handleOpenEditModal} onOpenBlocked={handleOpenBlockedModal} />
                             )}
                         </AnimatePresence>
                     </div>
                 )}
             </header>
 
-            <ProfileHeader
-                profile={profile}
-                isOwnProfile={isOwnProfile}
-                onToggleFollow={handleToggleFollow}
-                onToggleBlock={handleToggleBlock}
-                onOpenEdit={handleOpenEditModal}
-            />
+            <ProfileHeader profile={profile} isOwnProfile={isOwnProfile} onToggleFollow={handleToggleFollow} onToggleBlock={handleToggleBlock} onOpenEdit={handleOpenEditModal} />
 
             <div className="pt-6 px-4 pb-20 bg-white min-h-[50vh]">
                 <PostList userId={id} />
             </div>
 
-            {/* Modal des utilisateurs bloqués */}
             <AnimatePresence>
                 {isBlockedModalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -332,10 +306,7 @@ export function ProfilePage() {
                                                     </Avatar>
                                                     <span className="font-semibold text-gray-900">{u.displayName}</span>
                                                 </div>
-                                                <button
-                                                    onClick={() => handleUnblockUserFromList(u.id)}
-                                                    className="px-4 py-1.5 text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
-                                                >
+                                                <button onClick={() => handleUnblockUserFromList(u.id)} className="px-4 py-1.5 text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-100 rounded-full transition-colors">
                                                     Débloquer
                                                 </button>
                                             </div>
@@ -348,7 +319,6 @@ export function ProfilePage() {
                 )}
             </AnimatePresence>
 
-            {/* Modal d'édition de profil existante */}
             <AnimatePresence>
                 {isEditModalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">

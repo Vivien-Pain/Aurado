@@ -9,7 +9,13 @@ const SPRING_STIFFNESS = 300;
 const SPRING_DAMPING = 25;
 const FETCH_LIMIT = 10;
 
-export function PostList({ refreshKey = 0, userId, feedType = 'global' }: { refreshKey?: number, userId?: string, feedType?: 'global' | 'following' }) {
+interface PostListProps {
+    refreshKey?: number;
+    userId?: string;
+    feedType?: 'global' | 'following';
+}
+
+export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostListProps) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
@@ -39,7 +45,7 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: { refr
                 }
             }
         } catch (error) {
-            console.error('Erreur de chargement des posts:', error);
+            console.error(error);
         } finally {
             setLoading(false);
         }
@@ -48,8 +54,7 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: { refr
     useEffect(() => {
         setHasMore(true);
         loadPosts(true);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refreshKey, userId, feedType]);
+    }, [refreshKey, userId, feedType, loadPosts]);
 
     const observer = useRef<IntersectionObserver | null>(null);
 
@@ -82,7 +87,7 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: { refr
                 setPostToDelete(null);
             }
         } catch (error) {
-            console.error('Erreur réseau', error);
+            console.error(error);
         } finally {
             setIsDeleting(false);
         }
@@ -91,66 +96,28 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: { refr
     return (
         <div className="space-y-8 relative">
             {posts.map((post, index) => (
-                <PostItem
-                    key={`post-${post.id}`}
-                    post={post}
-                    isLastElement={posts.length === index + 1}
-                    lastPostElementRef={lastPostElementRef}
-                    animDelay={index < FETCH_LIMIT ? index * 0.1 : 0}
-                    currentUserId={currentUserId}
-                    onDeleteRequest={setPostToDelete}
-                />
+                <PostItem key={`post-${post.id}`} post={post} isLastElement={posts.length === index + 1} lastPostElementRef={lastPostElementRef} animDelay={index < FETCH_LIMIT ? index * 0.1 : 0} currentUserId={currentUserId} onDeleteRequest={setPostToDelete} onLike={() => {}} />
             ))}
 
-            {loading && (
-                <div className="flex justify-center items-center py-4">
-                    <Loader2 className="w-6 h-6 animate-spin text-brand" />
-                </div>
-            )}
-
-            {!hasMore && posts.length > 0 && (
-                <p className="text-center text-gray-400 text-sm pb-4">Vous avez vu toutes les publications.</p>
-            )}
-
-            {!loading && posts.length === 0 && (
-                <p className="text-center text-gray-400 text-sm py-10">Aucune publication à afficher pour le moment.</p>
-            )}
+            {loading && <div className="flex justify-center items-center py-4"><Loader2 className="w-6 h-6 animate-spin text-brand" /></div>}
+            {!hasMore && posts.length > 0 && <p className="text-center text-gray-400 text-sm pb-4">Vous avez vu toutes les publications.</p>}
+            {!loading && posts.length === 0 && <p className="text-center text-gray-400 text-sm py-10">Aucune publication à afficher pour le moment.</p>}
 
             <AnimatePresence>
                 {postToDelete && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/30 backdrop-blur-sm">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }}
-                            transition={{ type: "spring", stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }}
-                            className="bg-white rounded-[32px] p-8 w-full max-w-[340px] shadow-2xl relative"
-                        >
+                        <motion.div initial={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} transition={{ type: "spring", stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }} className="bg-white rounded-[32px] p-8 w-full max-w-[340px] shadow-2xl relative">
                             <div className="flex flex-col items-center text-center">
                                 <div className="w-16 h-16 mb-5 bg-red-50 text-red-500 rounded-full flex items-center justify-center">
                                     <Trash2 size={28} strokeWidth={1.5} />
                                 </div>
-
-                                <h3 className="text-[22px] font-bold text-gray-900 mb-2 tracking-tight">
-                                    Supprimer la publication ?
-                                </h3>
-                                <p className="text-[15px] text-gray-500 leading-relaxed mb-8 px-2">
-                                    Cette action est définitive. Votre publication disparaîtra de votre profil.
-                                </p>
-
+                                <h3 className="text-[22px] font-bold text-gray-900 mb-2 tracking-tight">Supprimer la publication ?</h3>
+                                <p className="text-[15px] text-gray-500 leading-relaxed mb-8 px-2">Cette action est définitive. Votre publication disparaîtra de votre profil.</p>
                                 <div className="flex flex-col gap-3 w-full">
-                                    <button
-                                        onClick={confirmDelete}
-                                        disabled={isDeleting}
-                                        className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50"
-                                    >
+                                    <button onClick={confirmDelete} disabled={isDeleting} className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50">
                                         {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Oui, supprimer"}
                                     </button>
-                                    <button
-                                        onClick={() => setPostToDelete(null)}
-                                        disabled={isDeleting}
-                                        className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50"
-                                    >
+                                    <button onClick={() => setPostToDelete(null)} disabled={isDeleting} className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50">
                                         Annuler
                                     </button>
                                 </div>
