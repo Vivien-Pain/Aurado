@@ -27,6 +27,7 @@ export interface Post {
     replies?: Post[];
     isLiked?: boolean;
     likeCount?: number;
+    mediaUrl?: string;
 }
 
 export const fetchPosts = async (): Promise<Post[]> => {

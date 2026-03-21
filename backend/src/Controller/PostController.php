@@ -11,8 +11,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/api/posts', name: 'api_posts_')]
 class PostController extends AbstractController
@@ -47,6 +47,7 @@ class PostController extends AbstractController
             'isLiked' => $isBanned ? false : ($user ? $post->getLikes()->contains($user) : false),
             'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
             'replies' => $formattedReplies,
+            'mediaUrl' => $post->getMediaUrl(),
         ];
     }
 
@@ -79,24 +80,45 @@ class PostController extends AbstractController
                 return $this->json(['error' => 'Action impossible. Compte bloqué.'], 403);
             }
 
-            $data = json_decode($request->getContent(), true);
+            $contentType = $request->headers->get('Content-Type', '');
 
-            if (empty($data['content'])) {
-                return $this->json(['error' => 'Le contenu est requis'], 400);
+            if (str_contains($contentType, 'multipart/form-data')) {
+                $contentStr = $request->request->get('content');
+                $parentId = $request->request->get('parentId');
+                $file = $request->files->get('media');
+            } else {
+                $data = json_decode($request->getContent(), true);
+                $contentStr = $data['content'] ?? null;
+                $parentId = $data['parentId'] ?? null;
+                $file = null;
+            }
+
+            if (empty($contentStr) && empty($file)) {
+                return $this->json(['error' => 'Le contenu ou un média est requis'], 400);
             }
 
             $post = new Post();
-            $post->setContent($data['content']);
+            $post->setContent($contentStr ?? '');
             $post->setAuthor($user);
 
-            if (!empty($data['parentId'])) {
-                $parent = $this->postRepository->find($data['parentId']);
+            if (!empty($parentId)) {
+                $parent = $this->postRepository->find($parentId);
                 if ($parent) {
                     if ($user instanceof User && ($parent->getAuthor()->getBlockedUsers()->contains($user) || $user->getBlockedUsers()->contains($parent->getAuthor()))) {
                         return $this->json(['error' => 'Vous ne pouvez pas interagir avec ce contenu.'], 403);
                     }
                     $post->setParent($parent);
                 }
+            }
+
+            if ($file) {
+                $filename = uniqid() . '.' . $file->guessExtension();
+                $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/posts';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0777, true);
+                }
+                $file->move($uploadDir, $filename);
+                $post->setMediaUrl('/uploads/posts/' . $filename);
             }
 
             $errors = $validator->validate($post);
@@ -108,6 +130,59 @@ class PostController extends AbstractController
             $this->entityManager->flush();
 
             return new JsonResponse($this->formatPost($post), 201);
+        } catch (\Exception $e) {
+            return $this->json(['error' => 'Erreur serveur'], 500);
+        }
+    }
+
+    #[Route('/{id}/edit', name: 'edit', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function edit(Post $post, Request $request, ValidatorInterface $validator): JsonResponse
+    {
+        try {
+            if ($post->getAuthor() !== $this->getUser() && !$this->isGranted('ROLE_ADMIN')) {
+                return $this->json(['error' => 'Non autorisé'], 403);
+            }
+
+            $contentType = $request->headers->get('Content-Type', '');
+
+            if (str_contains($contentType, 'multipart/form-data')) {
+                $contentStr = $request->request->get('content');
+                $removeMedia = $request->request->get('removeMedia') === 'true';
+                $file = $request->files->get('media');
+            } else {
+                $data = json_decode($request->getContent(), true);
+                $contentStr = $data['content'] ?? null;
+                $removeMedia = ($data['removeMedia'] ?? false) === true;
+                $file = null;
+            }
+
+            if ($contentStr !== null) {
+                $post->setContent($contentStr);
+            }
+
+            if ($removeMedia) {
+                $post->setMediaUrl(null);
+            }
+
+            if ($file) {
+                $filename = uniqid() . '.' . $file->guessExtension();
+                $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/posts';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0777, true);
+                }
+                $file->move($uploadDir, $filename);
+                $post->setMediaUrl('/uploads/posts/' . $filename);
+            }
+
+            $errors = $validator->validate($post);
+            if (count($errors) > 0) {
+                return $this->json(['error' => (string) $errors], 400);
+            }
+
+            $this->entityManager->flush();
+
+            return new JsonResponse($this->formatPost($post), 200);
         } catch (\Exception $e) {
             return $this->json(['error' => 'Erreur serveur'], 500);
         }

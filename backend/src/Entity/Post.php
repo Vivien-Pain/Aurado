@@ -44,6 +44,10 @@ class Post
     #[Groups(['post:read'])]
     private Collection $replies;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(['post:read'])]
+    private ?string $mediaUrl = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -100,9 +104,6 @@ class Post
         return $this;
     }
 
-    /**
-     * @return Collection<int, User>
-     */
     public function getLikes(): Collection
     {
         return $this->likes;
@@ -142,9 +143,6 @@ class Post
         return $this;
     }
 
-    /**
-     * @return Collection<int, self>
-     */
     public function getReplies(): Collection
     {
         return $this->replies;
@@ -163,11 +161,22 @@ class Post
     public function removeReply(self $reply): static
     {
         if ($this->replies->removeElement($reply)) {
-            // set the owning side to null (unless already changed)
             if ($reply->getParent() === $this) {
                 $reply->setParent(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getMediaUrl(): ?string
+    {
+        return $this->mediaUrl;
+    }
+
+    public function setMediaUrl(?string $mediaUrl): static
+    {
+        $this->mediaUrl = $mediaUrl;
 
         return $this;
     }
