@@ -11,11 +11,15 @@ interface Props {
     currentUserName?: string;
 }
 
-const getInitials = (name?: string): string => {
-    if (!name) return 'U';
+const getDisplayName = (name?: string): string => {
+    if (name) return name;
+    return 'Utilisateur';
+};
+
+const getInitials = (name: string): string => {
     const parts = name.trim().split(/\s+/);
     if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase();
+    return name.substring(0, 2).toUpperCase() || '?';
 };
 
 export default function CreatePostForm({ onPostCreated, onClose, currentUserAvatar, currentUserName }: Props) {
@@ -26,6 +30,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const MAX_CHARS = 280;
+
 
     useEffect(() => {
         return () => {
@@ -100,7 +105,8 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
 
                 <div className="flex gap-4 flex-1 overflow-y-auto pb-4">
                     <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
-                        {currentUserAvatar ? <AvatarImage src={currentUserAvatar} /> : <AvatarFallback className="bg-brand-light text-brand font-bold">{getInitials(currentUserName)}</AvatarFallback>}
+                        {currentUserAvatar && <AvatarImage src={currentUserAvatar} alt={getDisplayName(currentUserName)} />}
+                        <AvatarFallback className="bg-brand text-white font-bold text-xs">{getInitials(getDisplayName(currentUserName))}</AvatarFallback>
                     </Avatar>
 
                     <div className="w-full flex flex-col">

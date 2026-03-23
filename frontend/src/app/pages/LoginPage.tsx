@@ -40,6 +40,7 @@ export default function LoginPage() {
                 if (meResponse.ok) {
                     const userData = await meResponse.json();
                     localStorage.setItem('userId', userData.id);
+                    localStorage.setItem('userName', userData.displayName || userData.email?.split('@')[0] || 'Utilisateur');
                 }
                 navigate('/');
             }

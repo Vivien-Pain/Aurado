@@ -49,6 +49,12 @@ const getAuthorName = (author?: Author): string => {
     return 'Utilisateur';
 };
 
+const getInitials = (name: string): string => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase() || '?';
+};
+
 const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDelay, currentUserId, onDeleteRequest, isReply = false }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
@@ -224,10 +230,12 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
             <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
                 <CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 px-6 pb-2">
                     <div className="flex items-center gap-4">
-                        <Avatar className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10" onClick={(e) => goToProfile(post.author?.id, e)}>
-                            <AvatarImage src={post.author?.avatar || "https://i.pinimg.com/736x/7a/9c/51/7a9c5126a655aa763c4f7e830c03a2f5.jpg"} />
-                            <AvatarFallback className="bg-brand-light text-brand font-bold">{authorName.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
+                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15 }}>
+                            <Avatar className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10" onClick={(e) => goToProfile(post.author?.id, e)}>
+                                {post.author?.avatar && <AvatarImage src={post.author.avatar} />}
+                                <AvatarFallback className="bg-brand text-white font-bold text-sm">{getInitials(authorName)}</AvatarFallback>
+                            </Avatar>
+                        </motion.div>
                         <div className="flex flex-col">
                             <span className="font-bold text-gray-700 text-base cursor-pointer hover:underline z-10 w-fit" onClick={(e) => goToProfile(post.author?.id, e)}>{authorName}</span>
                             <span className="text-gray-400 text-xs">{new Date(post.createdAt).toLocaleString('fr-FR')}</span>
@@ -319,8 +327,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
 
                             <div className="flex gap-4 flex-1 overflow-y-auto pb-4">
                                 <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
-                                    <AvatarImage src={post.author?.avatar} />
-                                    <AvatarFallback className="bg-brand-light text-brand font-bold">{authorName.charAt(0).toUpperCase()}</AvatarFallback>
+                                    {post.author?.avatar && <AvatarImage src={post.author.avatar} />}
+                                    <AvatarFallback className="bg-brand text-white font-bold text-xs">{getInitials(authorName)}</AvatarFallback>
                                 </Avatar>
 
                                 <div className="w-full flex flex-col">
