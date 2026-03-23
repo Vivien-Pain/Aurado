@@ -18,7 +18,7 @@ class PostManager
         private FileUploader $fileUploader
     ) {}
 
-    public function createPost(User $user, ?string $content, ?string $parentId, ?object $file): Post
+    public function createPost(User $user, ?string $content, ?string $parentId, array $files = []): Post
     {
         $post = new Post();
         $post->setContent($content ?? '');
@@ -32,8 +32,8 @@ class PostManager
             }
         }
 
-        if ($file) {
-            $post->setMediaUrl($this->fileUploader->uploadFile($file, 'posts'));
+        foreach ($files as $file) {
+            $post->addMediaUrl($this->fileUploader->uploadFile($file, 'posts'));
         }
 
         $this->validatePost($post);
@@ -43,7 +43,8 @@ class PostManager
         return $post;
     }
 
-    public function editPost(Post $post, User $currentUser, bool $isAdmin, ?string $content, bool $removeMedia, ?object $file): Post
+    // C'EST CETTE LIGNE QUI POSAIT PROBLÈME (Argument #5 est maintenant un array)
+    public function editPost(Post $post, User $currentUser, bool $isAdmin, ?string $content, array $removedMediaUrls = [], array $newFiles = []): Post
     {
         $this->checkAuthorization($post, $currentUser, $isAdmin);
 
@@ -51,12 +52,12 @@ class PostManager
             $post->setContent($content);
         }
 
-        if ($removeMedia) {
-            $post->setMediaUrl(null);
+        foreach ($removedMediaUrls as $url) {
+            $post->removeMediaUrl($url);
         }
 
-        if ($file) {
-            $post->setMediaUrl($this->fileUploader->uploadFile($file, 'posts'));
+        foreach ($newFiles as $file) {
+            $post->addMediaUrl($this->fileUploader->uploadFile($file, 'posts'));
         }
 
         $this->validatePost($post);

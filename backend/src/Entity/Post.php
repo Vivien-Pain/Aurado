@@ -44,9 +44,9 @@ class Post
     #[Groups(['post:read'])]
     private Collection $replies;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::JSON, nullable: true)]
     #[Groups(['post:read'])]
-    private ?string $mediaUrl = null;
+    private ?array $mediaUrls = [];
 
     public function __construct()
     {
@@ -169,14 +169,41 @@ class Post
         return $this;
     }
 
-    public function getMediaUrl(): ?string
+    public function getMediaUrls(): array
     {
-        return $this->mediaUrl;
+        // Sécurité si la donnée en DB est null
+        return $this->mediaUrls ?? [];
     }
 
-    public function setMediaUrl(?string $mediaUrl): static
+    public function setMediaUrls(?array $mediaUrls): static
     {
-        $this->mediaUrl = $mediaUrl;
+        $this->mediaUrls = $mediaUrls;
+
+        return $this;
+    }
+
+    public function addMediaUrl(string $mediaUrl): static
+    {
+        // On s'assure d'avoir un tableau avant de faire in_array()
+        $mediaUrls = $this->mediaUrls ?? [];
+
+        if (!in_array($mediaUrl, $mediaUrls, true)) {
+            $mediaUrls[] = $mediaUrl;
+            $this->mediaUrls = $mediaUrls;
+        }
+
+        return $this;
+    }
+
+    public function removeMediaUrl(string $mediaUrl): static
+    {
+        $mediaUrls = $this->mediaUrls ?? [];
+
+        $key = array_search($mediaUrl, $mediaUrls, true);
+        if ($key !== false) {
+            unset($mediaUrls[$key]);
+            $this->mediaUrls = array_values($mediaUrls);
+        }
 
         return $this;
     }

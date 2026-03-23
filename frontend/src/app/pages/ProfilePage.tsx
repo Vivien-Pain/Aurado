@@ -360,7 +360,7 @@ export function ProfilePage() {
                                 </form>
                             </div>
                             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
-                                <Button type="button" variant="secondary" onClick={() => setIsEditModalOpen(false)} className="rounded-xl h-11 px-5">Annuler</Button>
+                                <Button type="button" variant="gray" onClick={() => setIsEditModalOpen(false)} className="rounded-xl h-11 px-5">Annuler</Button>
                                 <Button form="edit-profile-form" type="submit" disabled={isSubmitting} className="rounded-xl h-11 px-5">
                                     {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : 'Enregistrer'}
                                 </Button>

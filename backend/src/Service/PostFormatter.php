@@ -15,6 +15,7 @@ class PostFormatter
         $author = $post->getAuthor();
         $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
 
+        // On formate récursivement les réponses
         $formattedReplies = array_map([$this, 'format'], $post->getReplies()->toArray());
 
         return [
@@ -30,7 +31,7 @@ class PostFormatter
             'isLiked' => $isBanned ? false : ($currentUser ? $post->getLikes()->contains($currentUser) : false),
             'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
             'replies' => $formattedReplies,
-            'mediaUrl' => $post->getMediaUrl(),
+            'mediaUrls' => $post->getMediaUrls(),
         ];
     }
 }

@@ -51,13 +51,18 @@ class PostController extends AbstractController
             $isMultipart = str_contains($request->headers->get('Content-Type', ''), 'multipart/form-data');
             $contentStr = $isMultipart ? $request->request->get('content') : (json_decode($request->getContent(), true)['content'] ?? null);
             $parentId = $isMultipart ? $request->request->get('parentId') : (json_decode($request->getContent(), true)['parentId'] ?? null);
-            $file = $isMultipart ? $request->files->get('media') : null;
 
-            if (empty($contentStr) && empty($file)) {
+            $fileData = $request->files->all();
+            $files = $fileData['media'] ?? [];
+            if (!is_array($files)) {
+                $files = $files ? [$files] : [];
+            }
+
+            if (empty($contentStr) && empty($files)) {
                 return $this->json(['error' => 'Le contenu ou un média est requis'], 400);
             }
 
-            $post = $this->postManager->createPost($user, $contentStr, $parentId, $file);
+            $post = $this->postManager->createPost($user, $contentStr, $parentId, $files);
 
             return new JsonResponse($this->postFormatter->format($post), 201);
         } catch (Exception $e) {
@@ -72,10 +77,20 @@ class PostController extends AbstractController
         try {
             $isMultipart = str_contains($request->headers->get('Content-Type', ''), 'multipart/form-data');
             $contentStr = $isMultipart ? $request->request->get('content') : (json_decode($request->getContent(), true)['content'] ?? null);
-            $removeMedia = $isMultipart ? $request->request->get('removeMedia') === 'true' : ((json_decode($request->getContent(), true)['removeMedia'] ?? false) === true);
-            $file = $isMultipart ? $request->files->get('media') : null;
 
-            $updatedPost = $this->postManager->editPost($post, $this->getUser(), $this->isGranted('ROLE_ADMIN'), $contentStr, $removeMedia, $file);
+            $requestData = $request->request->all();
+            $removedMedia = $requestData['removedMedia'] ?? [];
+            if (!is_array($removedMedia)) {
+                $removedMedia = $removedMedia ? [$removedMedia] : [];
+            }
+
+            $fileData = $request->files->all();
+            $newFiles = $fileData['newMedia'] ?? [];
+            if (!is_array($newFiles)) {
+                $newFiles = $newFiles ? [$newFiles] : [];
+            }
+
+            $updatedPost = $this->postManager->editPost($post, $this->getUser(), $this->isGranted('ROLE_ADMIN'), $contentStr, $removedMedia, $newFiles);
 
             return new JsonResponse($this->postFormatter->format($updatedPost), 200);
         } catch (Exception $e) {
