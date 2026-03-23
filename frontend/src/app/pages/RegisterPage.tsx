@@ -3,7 +3,7 @@ import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye, Loader2 } from 'lucide-react';
-import { API_URL } from '../../lib/api';
+import { registerUser } from '../../lib/api';
 import { motion } from 'motion/react';
 
 const PASSWORD_RULES = [
@@ -100,21 +100,11 @@ export default function RegisterPage() {
 
         setLoading(true);
         try {
-            const response = await fetch(`${API_URL}/register`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    email: formData.email,
-                    username: formData.username,
-                    password: formData.password
-                })
+            await registerUser({
+                email: formData.email,
+                username: formData.username,
+                password: formData.password
             });
-
-            const data = await response.json();
-            if (!response.ok) {
-                const errorMessage = data.errors?.[0] || data.message || "Erreur lors de l'inscription.";
-                throw new Error(errorMessage);
-            }
 
             navigate('/login');
         } catch (err: unknown) {
@@ -123,7 +113,6 @@ export default function RegisterPage() {
             setLoading(false);
         }
     };
-
 
     return (
         <main className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">

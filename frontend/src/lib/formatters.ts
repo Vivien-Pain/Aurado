@@ -1,0 +1,18 @@
+import { type User } from './api';
+
+export const getInitials = (name: string): string => {
+    if (!name) return '?';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase() || '?';
+};
+
+export const getDisplayName = (name?: string | null): string => {
+    if (name) return name;
+    return 'Utilisateur';
+};
+
+export const getAuthorName = (author?: User | null): string => {
+    if (!author) return 'Utilisateur';
+    return author.displayName || author.email?.split('@')[0] || 'Utilisateur';
+};

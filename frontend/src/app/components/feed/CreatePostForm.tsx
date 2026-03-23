@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef, useEffect, type ChangeEvent, type FormEvent } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { createPost } from '../../../lib/api';
+import { getDisplayName, getInitials } from '../../../lib/formatters'; // <-- IMPORT
 import { motion } from 'motion/react';
 import { Loader2, Image as ImageIcon, X } from 'lucide-react';
 
@@ -11,14 +12,6 @@ interface Props {
     currentUserAvatar?: string | null;
     currentUserName?: string;
 }
-
-const getDisplayName = (name?: string): string => name || 'Utilisateur';
-
-const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase() || '?';
-};
 
 export default function CreatePostForm({ onPostCreated, onClose, currentUserAvatar, currentUserName }: Props) {
     const [content, setContent] = useState<string>('');
@@ -63,26 +56,15 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
         setError(null);
 
         try {
-            let response;
             if (mediaFiles.length > 0) {
                 const formData = new FormData();
                 formData.append('content', content);
                 mediaFiles.forEach(file => formData.append('media[]', file));
 
-                response = await fetch(`${API_URL}/posts`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-                    body: formData
-                });
+                await createPost(formData);
             } else {
-                response = await fetch(`${API_URL}/posts`, {
-                    method: 'POST',
-                    headers: getAuthHeaders(),
-                    body: JSON.stringify({ content })
-                });
+                await createPost(content);
             }
-
-            if (!response.ok) throw new Error("Erreur lors de la publication.");
 
             setContent('');
             setMediaFiles([]);
@@ -110,6 +92,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
                 <div className="flex gap-4 flex-1 overflow-y-auto pb-4">
                     <Avatar className="shadow-sm">
                         {currentUserAvatar && <AvatarImage src={currentUserAvatar} alt={getDisplayName(currentUserName)} />}
+                        {/* UTILISATION DE getInitials ICI 👇 */}
                         <AvatarFallback className="bg-brand text-white">{getInitials(getDisplayName(currentUserName))}</AvatarFallback>
                     </Avatar>
 

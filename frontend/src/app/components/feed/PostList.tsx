@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
-import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { fetchPosts, deletePost, type Post } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 import { Button } from '../ui/button';
 import { motion, AnimatePresence } from 'motion/react';
-import PostItem, { type Post } from './PostItem';
+import PostItem from './PostItem';
 
 const ANIMATION_OFFSET_Y = 20;
 const SPRING_STIFFNESS = 300;
@@ -17,13 +18,14 @@ interface PostListProps {
 }
 
 export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostListProps) {
+    const { userId: currentUserId } = useAuth(); // <-- UTILISATION DU STORE (Plus de localStorage !)
+
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const [postToDelete, setPostToDelete] = useState<number | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const currentUserId = localStorage.getItem('userId');
     const offsetRef = useRef(0);
     const loadingRef = useRef(false);
 
@@ -34,18 +36,12 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
         try {
             if (reset) offsetRef.current = 0;
 
-            let url = `${API_URL}/posts?limit=${FETCH_LIMIT}&offset=${offsetRef.current}&feedType=${feedType}`;
-            if (userId) url += `&user=${userId}`;
+            const fetchedData = await fetchPosts(FETCH_LIMIT, offsetRef.current, feedType, userId);
 
-            const response = await fetch(url, { headers: getAuthHeaders() });
-
-            if (response.ok) {
-                const fetchedData = await response.json();
-                if (Array.isArray(fetchedData)) {
-                    setPosts(prev => reset ? fetchedData : [...prev, ...fetchedData]);
-                    offsetRef.current += FETCH_LIMIT;
-                    setHasMore(fetchedData.length === FETCH_LIMIT);
-                }
+            if (Array.isArray(fetchedData)) {
+                setPosts(prev => reset ? fetchedData : [...prev, ...fetchedData]);
+                offsetRef.current += FETCH_LIMIT;
+                setHasMore(fetchedData.length === FETCH_LIMIT);
             }
         } catch (error) {
             console.error(error);
@@ -76,26 +72,20 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
         }
     }, [loading, hasMore, loadPosts]);
 
-    const confirmDelete = useCallback(async () => {
+    const confirmDelete = async () => {
         if (!postToDelete) return;
         setIsDeleting(true);
 
         try {
-            const response = await fetch(`${API_URL}/posts/${postToDelete}`, {
-                method: 'DELETE',
-                headers: getAuthHeaders()
-            });
-
-            if (response.ok || response.status === 204) {
-                setPosts(prev => prev.filter(p => p.id !== postToDelete));
-                setPostToDelete(null);
-            }
+            await deletePost(postToDelete);
+            setPosts(prev => prev.filter(p => p.id !== postToDelete));
+            setPostToDelete(null);
         } catch (error) {
             console.error(error);
         } finally {
             setIsDeleting(false);
         }
-    }, [postToDelete]);
+    };
 
     return (
         <section className="space-y-8 relative" aria-label="Liste des publications">
@@ -112,7 +102,6 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" onClick={() => !isDeleting && setPostToDelete(null)}>
                         <motion.div initial={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} transition={{ type: "spring", stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }} className="bg-white rounded-3xl p-8 w-full max-w-sm shadow-2xl relative border border-gray-100" onClick={(e) => e.stopPropagation()}>
                             <div className="flex flex-col items-center text-center">
-                                {/* Icône mise à jour aux couleurs du site */}
                                 <div className="w-16 h-16 mb-5 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center border border-emerald-100" aria-hidden="true">
                                     <AlertTriangle size={32} strokeWidth={1.5} />
                                 </div>

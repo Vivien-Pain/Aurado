@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { Button } from '../ui/button';
+import { LogOut, RefreshCw, AlertCircle } from 'lucide-react';
+import { motion } from 'motion/react';
+import { getDisplayName, getInitials } from '../../../lib/formatters';
+
+const ANIM_Y_HEADER = -20;
+
+interface HomeHeaderProps {
+    onRefresh: () => void;
+    isRefreshing: boolean;
+    onLogout: () => void;
+    onGoToProfile: () => void;
+    avatar: string | null;
+    displayName: string | null;
+}
+
+export function HomeHeader({ onRefresh, isRefreshing, onLogout, onGoToProfile, avatar, displayName }: HomeHeaderProps) {
+    const [imgError, setImgError] = useState(false);
+    const initials = getInitials(getDisplayName(displayName));
+
+    return (
+        <motion.header initial={{ opacity: 0, y: ANIM_Y_HEADER }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="px-6 pt-10 pb-4 flex justify-between items-end border-b border-gray-100 mx-4">
+            <hgroup>
+                <p className="text-gray-400 text-sm">Bienvenue</p>
+                <h1 className="text-4xl font-serif font-bold text-gray-800 tracking-tight">Aurado</h1>
+            </hgroup>
+            <div className="flex items-center gap-2 sm:gap-4">
+                <Button variant="ghost" size="icon" onClick={onRefresh} className="rounded-full text-gray-400 hover:text-brand" title="Rafraîchir le fil" aria-label="Rafraîchir">
+                    <RefreshCw size={22} className={isRefreshing ? 'animate-spin text-brand' : ''} />
+                </Button>
+                <Button variant="ghost" size="icon" onClick={onLogout} className="rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50" title="Se déconnecter" aria-label="Se déconnecter">
+                    <LogOut size={22} />
+                </Button>
+                <button
+                    onClick={onGoToProfile}
+                    className="w-10 h-10 rounded-full bg-brand overflow-hidden border border-gray-100 shadow-sm hover:opacity-80 transition-opacity flex items-center justify-center text-white font-bold ml-1 p-0 relative"
+                    title="Aller au profil"
+                    aria-label={`Profil de ${displayName}`}
+                >
+                    {avatar && !imgError ? (
+                        <img src={avatar} alt={displayName || 'Profil'} className="w-full h-full object-cover" onError={() => setImgError(true)} />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center">
+                            <span className="text-sm font-bold">{initials}</span>
+                            {imgError && <AlertCircle size={10} className="absolute bottom-0.5 text-red-200" />}
+                        </div>
+                    )}
+                </button>
+            </div>
+        </motion.header>
+    );
+}

@@ -1,35 +1,16 @@
-import React, { useEffect, useState, useCallback, useRef, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
+import React, { useEffect, useState, useRef, useCallback, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Trash2, MoreHorizontal, Heart, MessageCircle, Send, Loader2, AlertCircle, Edit2, Image as ImageIcon, X } from 'lucide-react';
+import { Trash2, MoreHorizontal, Heart, MessageCircle, Send, Loader2, AlertCircle, Edit2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { API_URL, toggleLikePost, createPost, editPost, type Post } from '../../../lib/api';
+import { getAuthorName, getInitials } from '../../../lib/formatters';
+import { EditPostModal } from './EditPostModal';
 
 const ANIMATION_OFFSET_Y = 20;
-
-export interface Author {
-    id: number;
-    displayName?: string;
-    display_name?: string;
-    username?: string;
-    email?: string;
-    avatar?: string;
-}
-
-export interface Post {
-    id: number;
-    content: string;
-    createdAt: string;
-    likeCount: number;
-    isLiked: boolean;
-    author: Author;
-    replies?: Post[];
-    parentId?: number | null;
-    mediaUrls?: string[];
-}
 
 interface PostItemProps {
     post: Post;
@@ -42,17 +23,6 @@ interface PostItemProps {
     isReply?: boolean;
 }
 
-const getAuthorName = (author?: Author): string => {
-    if (!author) return 'Utilisateur';
-    return author.displayName || author.display_name || author.username || author.email?.split('@')[0] || 'Utilisateur';
-};
-
-const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase() || '?';
-};
-
 const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDelay, currentUserId, onDeleteRequest, isReply = false }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
@@ -61,7 +31,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     const [localContent, setLocalContent] = useState(post.content);
     const [localMediaUrls, setLocalMediaUrls] = useState<string[]>(post.mediaUrls || []);
     const [localIsLiked, setLocalIsLiked] = useState(post.isLiked);
-    const [localLikeCount, setLocalLikeCount] = useState(post.likeCount);
+    const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
     const [showReplies, setShowReplies] = useState(false);
     const [localReplies, setLocalReplies] = useState<Post[]>(post.replies || []);
     const [replyContent, setReplyContent] = useState('');
@@ -89,7 +59,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         setLocalContent(post.content);
         setLocalMediaUrls(post.mediaUrls || []);
         setLocalIsLiked(post.isLiked);
-        setLocalLikeCount(post.likeCount);
+        setLocalLikeCount(post.likeCount || 0);
         setLocalReplies(post.replies || []);
         setReplyCount((post.replies || []).length);
     }, [post]);
@@ -123,9 +93,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         setLocalLikeCount(prev => newLikedState ? prev + 1 : Math.max(0, prev - 1));
 
         try {
-            const response = await fetch(`${API_URL}/posts/${post.id}/like`, { method: 'POST', headers: getAuthHeaders() });
-            if (!response.ok) throw new Error();
-            const result = await response.json();
+            const result = await toggleLikePost(post.id);
             setLocalIsLiked(result.isLiked);
             setLocalLikeCount(result.likeCount);
         } catch {
@@ -181,14 +149,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
             editNewFiles.forEach(file => formData.append('newMedia[]', file));
             editRemovedMedia.forEach(url => formData.append('removedMedia[]', url));
 
-            const response = await fetch(`${API_URL}/posts/${post.id}/edit`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-                body: formData
-            });
-
-            if (!response.ok) throw new Error();
-            const updatedPost = await response.json();
+            const updatedPost = await editPost(post.id, formData);
             setLocalContent(updatedPost.content);
             setLocalMediaUrls(updatedPost.mediaUrls || []);
             setMediaError(false);
@@ -205,18 +166,11 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         if (!replyContent.trim()) return;
         setIsSubmittingReply(true);
         try {
-            const response = await fetch(`${API_URL}/posts`, {
-                method: 'POST',
-                headers: getAuthHeaders(),
-                body: JSON.stringify({ content: replyContent, parentId: post.id })
-            });
-            if (response.ok) {
-                const newReply = await response.json();
-                setLocalReplies(prev => [...prev, newReply]);
-                setReplyCount(prev => prev + 1);
-                setReplyContent('');
-                setShowReplies(true);
-            }
+            const newReply = await createPost(replyContent, post.id);
+            setLocalReplies(prev => [...prev, newReply]);
+            setReplyCount(prev => prev + 1);
+            setReplyContent('');
+            setShowReplies(true);
         } catch {
             displayError("Erreur d'envoi");
         } finally {
@@ -336,54 +290,21 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
 
             <AnimatePresence>
                 {isEditModalOpen && (
-                    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4" onClick={() => setIsEditModalOpen(false)}>
-                        <motion.div initial={{ opacity: 0, y: "100%" }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl flex flex-col max-h-[90vh]">
-                            <header className="flex justify-between items-center mb-4">
-                                <Button variant="ghost" onClick={() => setIsEditModalOpen(false)}>Annuler</Button>
-                                <h3 className="font-bold text-lg">Modifier le post</h3>
-                                <div className="w-16"></div>
-                            </header>
-
-                            <div className="flex-1 overflow-y-auto">
-                                <textarea className="w-full p-4 border rounded-2xl min-h-[120px] outline-none focus:ring-1 focus:ring-brand bg-gray-50" value={editContent} onChange={(e) => setEditContent(e.target.value)} placeholder="Quoi de neuf ?" />
-
-                                {(editExistingMedia.length > 0 || editNewPreviews.length > 0) && (
-                                    <div className={`mt-4 grid gap-2 ${editExistingMedia.length + editNewPreviews.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-
-                                        {editExistingMedia.map((url, index) => (
-                                            <div key={`ext-${index}`} className="relative rounded-2xl overflow-hidden bg-gray-100 flex justify-center items-center border">
-                                                <Button variant="gray" size="icon" onClick={() => handleRemoveExistingMedia(url)} className="absolute top-2 right-2 rounded-full h-8 w-8 z-10"><X size={16} /></Button>
-                                                {url.match(/\.(mp4|webm|ogg)$/i) ? (
-                                                    <video src={`${baseUrl}${url}`} className="max-h-40 w-full object-cover" />
-                                                ) : (
-                                                    <img src={`${baseUrl}${url}`} alt="Existant" className="max-h-40 w-full object-cover" />
-                                                )}
-                                            </div>
-                                        ))}
-
-                                        {editNewPreviews.map((url, index) => (
-                                            <div key={`new-${index}`} className="relative rounded-2xl overflow-hidden bg-gray-100 flex justify-center items-center border">
-                                                <Button variant="gray" size="icon" onClick={() => handleRemoveNewMedia(index)} className="absolute top-2 right-2 rounded-full h-8 w-8 z-10"><X size={16} /></Button>
-                                                {editNewFiles[index]?.type.startsWith('video/') ? (
-                                                    <video src={url} className="max-h-40 w-full object-cover" />
-                                                ) : (
-                                                    <img src={url} alt="Nouveau" className="max-h-40 w-full object-cover" />
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <footer className="flex justify-between items-center mt-6 pt-4 border-t">
-                                <input type="file" multiple accept="image/*,video/*" className="hidden" ref={editFileInputRef} onChange={handleEditFileChange} />
-                                <Button variant="ghost" size="icon" onClick={() => editFileInputRef.current?.click()} className="text-brand rounded-full"><ImageIcon size={22} /></Button>
-                                <Button onClick={handleEditSubmit} disabled={isSubmittingEdit || (!editContent.trim() && editExistingMedia.length === 0 && editNewFiles.length === 0)} className="px-8 rounded-xl font-bold">
-                                    {isSubmittingEdit ? <Loader2 className="animate-spin" /> : "Enregistrer"}
-                                </Button>
-                            </footer>
-                        </motion.div>
-                    </div>
+                    <EditPostModal
+                        editContent={editContent}
+                        setEditContent={setEditContent}
+                        editExistingMedia={editExistingMedia}
+                        editNewPreviews={editNewPreviews}
+                        editNewFiles={editNewFiles}
+                        handleRemoveExistingMedia={handleRemoveExistingMedia}
+                        handleRemoveNewMedia={handleRemoveNewMedia}
+                        handleEditFileChange={handleEditFileChange}
+                        handleEditSubmit={handleEditSubmit}
+                        isSubmittingEdit={isSubmittingEdit}
+                        onClose={() => setIsEditModalOpen(false)}
+                        baseUrl={baseUrl}
+                        editFileInputRef={editFileInputRef}
+                    />
                 )}
             </AnimatePresence>
 

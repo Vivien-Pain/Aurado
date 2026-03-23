@@ -4,10 +4,13 @@ import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, Loader2 } from 'lucide-react';
 import { API_URL } from '../../lib/api';
+import { useAuth } from '../../lib/AuthContext.tsx';
 import { motion } from 'motion/react';
 
 export default function LoginPage() {
     const navigate = useNavigate();
+    const { login } = useAuth(); // Import du store !
+
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
@@ -32,7 +35,9 @@ export default function LoginPage() {
             }
 
             if (data.token) {
-                localStorage.setItem('token', data.token);
+                let currentUserId = "";
+                let currentUserName = "";
+
                 const meResponse = await fetch(`${API_URL}/me`, {
                     method: 'GET',
                     headers: { 'Authorization': `Bearer ${data.token}`, 'Content-Type': 'application/json' }
@@ -40,9 +45,11 @@ export default function LoginPage() {
 
                 if (meResponse.ok) {
                     const userData = await meResponse.json();
-                    localStorage.setItem('userId', userData.id);
-                    localStorage.setItem('userName', userData.displayName || userData.email?.split('@')[0] || 'Utilisateur');
+                    currentUserId = userData.id;
+                    currentUserName = userData.displayName || userData.email?.split('@')[0] || 'Utilisateur';
                 }
+
+                login(data.token, currentUserId, currentUserName);
                 navigate('/');
             }
         } catch (err: unknown) {
