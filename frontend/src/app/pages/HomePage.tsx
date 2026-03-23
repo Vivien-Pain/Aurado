@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PostList } from '../components/feed/PostList';
 import CreatePostForm from '../components/feed/CreatePostForm';
-import { LayoutGrid, User as UserIcon, Plus, LogOut, RefreshCw } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { LayoutGrid, User as UserIcon, Plus, LogOut, RefreshCw, AlertCircle } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
 
 const ANIM_Y_HEADER = -20;
 const ANIM_Y_NAV = 100;
-const REFRESH_MS = 30000;
+const REFRESH_MS = 60000;
 const ANIM_SPRING_STIFF = 300;
 const ANIM_SPRING_DAMP = 15;
 
@@ -33,6 +34,8 @@ interface HomeHeaderProps {
 }
 
 const HomeHeader = ({ onRefresh, isRefreshing, onLogout, onGoToProfile, avatar, displayName }: HomeHeaderProps) => {
+    const [imgError, setImgError] = useState(false);
+    const initials = getInitials(getDisplayName(displayName));
 
     return (
         <motion.header initial={{ opacity: 0, y: ANIM_Y_HEADER }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="px-6 pt-10 pb-4 flex justify-between items-end border-b border-gray-100 mx-4">
@@ -41,19 +44,31 @@ const HomeHeader = ({ onRefresh, isRefreshing, onLogout, onGoToProfile, avatar, 
                 <h1 className="text-4xl font-serif font-bold text-gray-800 tracking-tight">Aurado</h1>
             </hgroup>
             <div className="flex items-center gap-2 sm:gap-4">
-                <button onClick={onRefresh} className="p-2 text-gray-400 hover:text-brand hover:bg-gray-50 rounded-full transition-all" title="Rafraîchir le fil" aria-label="Rafraîchir">
+                <Button variant="ghost" size="icon" onClick={onRefresh} className="rounded-full text-gray-400 hover:text-brand" title="Rafraîchir le fil" aria-label="Rafraîchir">
                     <RefreshCw size={22} className={isRefreshing ? 'animate-spin text-brand' : ''} />
-                </button>
-                <button onClick={onLogout} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-all" title="Se déconnecter" aria-label="Se déconnecter">
+                </Button>
+                <Button variant="ghost" size="icon" onClick={onLogout} className="rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50" title="Se déconnecter" aria-label="Se déconnecter">
                     <LogOut size={22} />
-                </button>
+                </Button>
                 <button
                     onClick={onGoToProfile}
-                    className="w-10 h-10 rounded-full bg-brand overflow-hidden border border-gray-100 shadow-sm hover:opacity-80 transition-opacity flex items-center justify-center text-white font-bold ml-1 p-0"
+                    className="w-10 h-10 rounded-full bg-brand overflow-hidden border border-gray-100 shadow-sm hover:opacity-80 transition-opacity flex items-center justify-center text-white font-bold ml-1 p-0 relative"
                     title="Aller au profil"
                     aria-label={`Profil de ${displayName}`}
                 >
-                    {avatar ? <img src={avatar} alt={displayName || 'Profil'} className="w-full h-full object-cover" /> : <span className="text-sm font-bold">{getInitials(getDisplayName(displayName))}</span>}
+                    {avatar && !imgError ? (
+                        <img
+                            src={avatar}
+                            alt={displayName || 'Profil'}
+                            className="w-full h-full object-cover"
+                            onError={() => setImgError(true)}
+                        />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center">
+                            <span className="text-sm font-bold">{initials}</span>
+                            {imgError && <AlertCircle size={10} className="absolute bottom-0.5 text-red-200" />}
+                        </div>
+                    )}
                 </button>
             </div>
         </motion.header>
@@ -67,7 +82,7 @@ interface HomeNavProps {
 }
 
 const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: HomeNavProps) => (
-    <motion.nav initial={{ opacity: 0, y: ANIM_Y_NAV }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20, delay: 0.2 }} className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-gray-100 px-10 py-4 flex justify-between items-center rounded-t-[40px] shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-40">
+    <motion.nav initial={{ opacity: 0, y: ANIM_Y_NAV }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20, delay: 0.2 }} className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-gray-100 px-10 py-4 flex justify-between items-center rounded-t-3xl shadow-2xl z-40">
         <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex flex-col items-center gap-1 text-brand hover:opacity-80 transition-opacity bg-transparent border-none p-2 cursor-pointer"
@@ -75,11 +90,26 @@ const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: HomeNavProps) => (
             aria-label="Aller au fil"
         >
             <LayoutGrid className="bg-brand-light p-2 rounded-xl w-12 h-12" size={40} />
-            <span className="text-[10px] font-medium">Fil</span>
+            <span className="text-xs font-medium">Fil</span>
         </button>
-        <motion.button animate={{ rotate: isPosting ? 45 : 0 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} transition={{ type: 'spring', stiffness: ANIM_SPRING_STIFF, damping: ANIM_SPRING_DAMP }} onClick={() => setIsPosting(true)} className="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 bg-brand-peach text-white rounded-full flex items-center justify-center shadow-lg shadow-brand-peach/40 border-4 border-white active:scale-95 transition-colors" aria-label="Créer un nouveau post">
-            <Plus size={32} />
-        </motion.button>
+
+        <Button
+            size="icon"
+            className="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full shadow-lg border-4 border-white"
+            aria-label="Créer un nouveau post"
+            onClick={() => setIsPosting(true)}
+        >
+            <motion.div
+                className="flex items-center justify-center w-full h-full"
+                animate={{ rotate: isPosting ? 45 : 0 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: 'spring', stiffness: ANIM_SPRING_STIFF, damping: ANIM_SPRING_DAMP }}
+            >
+                <Plus size={32} />
+            </motion.div>
+        </Button>
+
         <button
             onClick={onGoToProfile}
             className="flex flex-col items-center gap-1 text-gray-300 hover:text-brand transition-colors bg-transparent border-none p-2 cursor-pointer"
@@ -87,7 +117,7 @@ const HomeNav = ({ isPosting, setIsPosting, onGoToProfile }: HomeNavProps) => (
             aria-label="Aller à mon profil"
         >
             <UserIcon className="p-2" size={50} />
-            <span className="text-[10px] font-medium">Profil</span>
+            <span className="text-xs font-medium">Profil</span>
         </button>
     </motion.nav>
 );
@@ -114,18 +144,17 @@ export function HomePage() {
             }
             const data = await response.json();
 
-            // Stocker le displayName
             const displayName = data?.displayName || data?.email?.split('@')[0] || 'Utilisateur';
             setCurrentUserName(displayName);
             localStorage.setItem('userName', displayName);
 
-            // Stocker l'avatar si valide
             if (data?.avatar && data.avatar.trim() !== '') {
                 setCurrentUserAvatar(data.avatar);
             } else {
                 setCurrentUserAvatar(null);
             }
         } catch (error) {
+            // Silence is golden
         }
     }, [currentUserId]);
 
@@ -165,21 +194,23 @@ export function HomePage() {
             <main className="px-4 pt-6 max-w-2xl mx-auto">
                 <fieldset className="flex justify-center mb-6 border-none p-0">
                     <legend className="sr-only">Filtrer le fil d'actualité</legend>
-                    <div className="bg-gray-100 p-1 rounded-full inline-flex" role="group">
-                        <button
+                    <div className="bg-gray-100 p-1 rounded-full inline-flex gap-1" role="group">
+                        <Button
+                            variant={feedType === 'global' ? 'default' : 'ghost'}
                             onClick={() => setFeedType('global')}
-                            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all ${feedType === 'global' ? 'bg-white text-brand shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                            className={`rounded-full px-6 transition-all ${feedType === 'global' ? 'shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                             aria-pressed={feedType === 'global'}
                         >
                             Pour vous
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                            variant={feedType === 'following' ? 'default' : 'ghost'}
                             onClick={() => setFeedType('following')}
-                            className={`px-6 py-2 rounded-full text-sm font-semibold transition-all ${feedType === 'following' ? 'bg-white text-brand shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                            className={`rounded-full px-6 transition-all ${feedType === 'following' ? 'shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
                             aria-pressed={feedType === 'following'}
                         >
                             Abonnements
-                        </button>
+                        </Button>
                     </div>
                 </fieldset>
                 <PostList refreshKey={refreshKey} feedType={feedType} />

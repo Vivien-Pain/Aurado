@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
+import { Button } from '../ui/button';
 import { motion, AnimatePresence } from 'motion/react';
 import PostItem, { type Post } from './PostItem';
 
@@ -15,6 +16,7 @@ interface PostListProps {
     feedType?: 'global' | 'following';
 }
 
+
 export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostListProps) {
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
@@ -22,11 +24,14 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
     const [postToDelete, setPostToDelete] = useState<number | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
+
     const currentUserId = localStorage.getItem('userId');
     const offsetRef = useRef(0);
+    const loadingRef = useRef(false);
 
     const loadPosts = useCallback(async (reset = false) => {
-        if (loading) return;
+        if (loadingRef.current) return;
+        loadingRef.current = true;
         setLoading(true);
         try {
             if (reset) offsetRef.current = 0;
@@ -48,8 +53,9 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
             console.error(error);
         } finally {
             setLoading(false);
+            loadingRef.current = false;
         }
-    }, [loading, userId, feedType]);
+    }, [userId, feedType]);
 
     useEffect(() => {
         setHasMore(true);
@@ -94,38 +100,38 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
     }, [postToDelete]);
 
     return (
-        <div className="space-y-8 relative">
+        <section className="space-y-8 relative" aria-label="Liste des publications">
             {posts.map((post, index) => (
                 <PostItem key={`post-${post.id}`} post={post} isLastElement={posts.length === index + 1} lastPostElementRef={lastPostElementRef} animDelay={index < FETCH_LIMIT ? index * 0.1 : 0} currentUserId={currentUserId} onDeleteRequest={setPostToDelete} onLike={() => {}} />
             ))}
 
-            {loading && <div className="flex justify-center items-center py-4"><Loader2 className="w-6 h-6 animate-spin text-brand" /></div>}
-            {!hasMore && posts.length > 0 && <p className="text-center text-gray-400 text-sm pb-4">Vous avez vu toutes les publications.</p>}
-            {!loading && posts.length === 0 && <p className="text-center text-gray-400 text-sm py-10">Aucune publication à afficher pour le moment.</p>}
+            {loading && <div className="flex justify-center items-center py-4" aria-live="polite"><Loader2 className="w-6 h-6 animate-spin text-brand" /></div>}
+            {!hasMore && posts.length > 0 && <p className="text-center text-gray-400 text-sm pb-4" aria-live="polite">Vous avez vu toutes les publications.</p>}
+            {!loading && posts.length === 0 && <p className="text-center text-gray-400 text-sm py-10" aria-live="polite">Aucune publication à afficher pour le moment.</p>}
 
             <AnimatePresence>
                 {postToDelete && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/30 backdrop-blur-sm">
-                        <motion.div initial={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} transition={{ type: "spring", stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }} className="bg-white rounded-[32px] p-8 w-full max-w-[340px] shadow-2xl relative">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/30 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title">
+                        <motion.div initial={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: ANIMATION_OFFSET_Y }} transition={{ type: "spring", stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }} className="bg-white rounded-3xl p-8 w-full max-w-sm shadow-2xl relative">
                             <div className="flex flex-col items-center text-center">
-                                <div className="w-16 h-16 mb-5 bg-red-50 text-red-500 rounded-full flex items-center justify-center">
+                                <div className="w-16 h-16 mb-5 bg-red-50 text-red-500 rounded-full flex items-center justify-center" aria-hidden="true">
                                     <Trash2 size={28} strokeWidth={1.5} />
                                 </div>
-                                <h3 className="text-[22px] font-bold text-gray-900 mb-2 tracking-tight">Supprimer la publication ?</h3>
-                                <p className="text-[15px] text-gray-500 leading-relaxed mb-8 px-2">Cette action est définitive. Votre publication disparaîtra de votre profil.</p>
+                                <h3 id="delete-dialog-title" className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">Supprimer la publication ?</h3>
+                                <p className="text-sm text-gray-500 leading-relaxed mb-8 px-2">Cette action est définitive. Votre publication disparaîtra de votre profil.</p>
                                 <div className="flex flex-col gap-3 w-full">
-                                    <button onClick={confirmDelete} disabled={isDeleting} className="w-full py-4 px-4 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 transition-colors flex items-center justify-center disabled:opacity-50">
-                                        {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Oui, supprimer"}
-                                    </button>
-                                    <button onClick={() => setPostToDelete(null)} disabled={isDeleting} className="w-full py-4 px-4 rounded-2xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50">
+                                    <Button variant="destructive" size="lg" onClick={confirmDelete} disabled={isDeleting} className="w-full h-14 rounded-2xl font-bold">
+                                        {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : "Oui, supprimer"}
+                                    </Button>
+                                    <Button variant="secondary" size="lg" onClick={() => setPostToDelete(null)} disabled={isDeleting} className="w-full h-14 rounded-2xl font-semibold">
                                         Annuler
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         </motion.div>
                     </div>
                 )}
             </AnimatePresence>
-        </div>
+        </section>
     );
 }

@@ -7,7 +7,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\ArrayField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -32,8 +32,15 @@ class UserCrudController extends AbstractCrudController
             EmailField::new('email', 'Adresse Email'),
             TextField::new('displayName', 'Pseudo'),
 
-            ArrayField::new('roles', 'Rôles')
-                ->setHelp('Appuyez sur "Ajouter un nouvel élément" et tapez ROLE_ADMIN pour donner les droits.'),
+            // Utilisation de ChoiceField pour restreindre les options
+            ChoiceField::new('roles', 'Rôles')
+                ->setChoices([
+                    'Utilisateur' => 'ROLE_USER',
+                    'Administrateur' => 'ROLE_ADMIN',
+                ])
+                ->allowMultipleChoices()
+                ->renderExpanded()
+                ->setHelp('Sélectionnez les droits d\'accès de l\'utilisateur.'),
         ];
     }
 

@@ -1,11 +1,13 @@
 import { useEffect, useState, useRef, useCallback, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
-import { ArrowLeft, Loader2, LogOut, Settings, Edit2, Clock, X, CheckCircle2, ShieldBan } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
+import { ArrowLeft, Loader2, LogOut, Settings, Edit2, Clock, X, ShieldBan, CheckCircle2 } from 'lucide-react';
 import { PostList } from '../components/feed/PostList';
 import { API_URL, getAuthHeaders } from '../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
-import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 
 const ANIM_X = 50;
 const MODAL_Y = -10;
@@ -47,7 +49,7 @@ const SettingsMenu = ({ autoRefresh, onToggleRefresh, onLogout, onClose, onOpenE
                 <Clock size={18} className={autoRefresh ? 'text-brand' : 'text-gray-500'} />
                 <span className="font-medium">Auto-refresh (30s)</span>
             </div>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors ${autoRefresh ? 'bg-brand-light text-brand' : 'bg-gray-100 text-gray-500'}`}>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full transition-colors ${autoRefresh ? 'bg-brand-light text-brand' : 'bg-gray-100 text-gray-500'}`}>
                 {autoRefresh ? 'ON' : 'OFF'}
             </span>
         </button>
@@ -75,9 +77,12 @@ export function ProfilePage() {
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    // ✅ Correction des variables d'état (ajout de l'accesseur)
     const [actionError, setActionError] = useState<string | null>(null);
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
+    // ✅ Ajout du setter pour autoRefresh
     const [autoRefresh, setAutoRefresh] = useState<boolean>(() => localStorage.getItem('autoRefresh') === 'true');
+    // ✅ Ajout de l'accesseur successMessage
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -85,6 +90,7 @@ export function ProfilePage() {
     const [editForm, setEditForm] = useState({ bio: '', avatar: '', banner: '', location: '', website: '' });
 
     const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
+    // ✅ Correction : Ajout des setters
     const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
     const [loadingBlocked, setLoadingBlocked] = useState(false);
 
@@ -238,6 +244,7 @@ export function ProfilePage() {
 
     return (
         <motion.div initial={{ opacity: 0, x: ANIM_X }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white relative">
+
             <AnimatePresence>
                 {successMessage && (
                     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-2 font-medium">
@@ -253,20 +260,20 @@ export function ProfilePage() {
 
             <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md px-4 py-2 flex items-center justify-between border-b border-gray-100">
                 <div className="flex items-center gap-6">
-                    <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-full">
                         <ArrowLeft size={20} className="text-gray-900" />
-                    </button>
+                    </Button>
                     <div className="flex flex-col">
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">{displayName}</h2>
-                        <p className="text-[13px] text-gray-500">posts</p>
+                        <p className="text-sm text-gray-500">posts</p>
                     </div>
                 </div>
 
                 {isOwnProfile && (
                     <div className="relative" ref={menuRef}>
-                        <button onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)} className="p-2 text-gray-500 hover:text-brand hover:bg-gray-50 rounded-full transition-all">
+                        <Button variant="ghost" size="icon" onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)} className="rounded-full text-gray-500 hover:text-brand">
                             <Settings size={22} />
-                        </button>
+                        </Button>
                         <AnimatePresence>
                             {isSettingsMenuOpen && (
                                 <SettingsMenu autoRefresh={autoRefresh} onToggleRefresh={toggleAutoRefresh} onLogout={handleLogout} onClose={() => setIsSettingsMenuOpen(false)} onOpenEdit={handleOpenEditModal} onOpenBlocked={handleOpenBlockedModal} />
@@ -288,7 +295,7 @@ export function ProfilePage() {
                         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
                             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                                 <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2"><ShieldBan size={20} /> Comptes bloqués</h3>
-                                <button onClick={() => setIsBlockedModalOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"><X size={20} /></button>
+                                <Button variant="ghost" size="icon" onClick={() => setIsBlockedModalOpen(false)} className="rounded-full"><X size={20} /></Button>
                             </div>
                             <div className="overflow-y-auto p-2">
                                 {loadingBlocked ? (
@@ -300,15 +307,15 @@ export function ProfilePage() {
                                         {blockedUsers.map(u => (
                                             <div key={u.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
                                                 <div className="flex items-center gap-3">
-                                                    <Avatar className="h-10 w-10">
+                                                    <Avatar>
                                                         <AvatarImage src={u.avatar} />
                                                         <AvatarFallback>{u.displayName.charAt(0).toUpperCase()}</AvatarFallback>
                                                     </Avatar>
                                                     <span className="font-semibold text-gray-900">{u.displayName}</span>
                                                 </div>
-                                                <button onClick={() => handleUnblockUserFromList(u.id)} className="px-4 py-1.5 text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-100 rounded-full transition-colors">
+                                                <Button variant="outline" size="sm" onClick={() => handleUnblockUserFromList(u.id)} className="rounded-full">
                                                     Débloquer
-                                                </button>
+                                                </Button>
                                             </div>
                                         ))}
                                     </div>
@@ -318,46 +325,45 @@ export function ProfilePage() {
                     </div>
                 )}
             </AnimatePresence>
-
             <AnimatePresence>
                 {isEditModalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
                         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
                                 <h3 className="text-xl font-bold text-gray-900">Modifier le profil</h3>
-                                <button onClick={() => setIsEditModalOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"><X size={20} /></button>
+                                <Button variant="ghost" size="icon" onClick={() => setIsEditModalOpen(false)} className="rounded-full"><X size={20} /></Button>
                             </div>
                             <div className="overflow-y-auto p-6">
                                 <form id="edit-profile-form" onSubmit={handleEditSubmit} className="space-y-5">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-                                        <textarea value={editForm.bio} onChange={(e) => setEditForm({...editForm, bio: e.target.value})} className="w-full rounded-xl border-gray-200 border p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none resize-none min-h-[100px]" />
+                                        <textarea value={editForm.bio} onChange={(e) => setEditForm({...editForm, bio: e.target.value})} className="w-full rounded-xl border-gray-200 border p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none resize-none min-h-24" />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">URL Photo de profil</label>
-                                        <input type="url" value={editForm.avatar} onChange={(e) => setEditForm({...editForm, avatar: e.target.value})} className="w-full rounded-xl border-gray-200 border p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none" />
+                                        <Input type="url" value={editForm.avatar} onChange={(e) => setEditForm({...editForm, avatar: e.target.value})} className="rounded-xl" />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">URL Bannière</label>
-                                        <input type="url" value={editForm.banner} onChange={(e) => setEditForm({...editForm, banner: e.target.value})} className="w-full rounded-xl border-gray-200 border p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none" />
+                                        <Input type="url" value={editForm.banner} onChange={(e) => setEditForm({...editForm, banner: e.target.value})} className="rounded-xl" />
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">Localisation</label>
-                                            <input type="text" value={editForm.location} onChange={(e) => setEditForm({...editForm, location: e.target.value})} className="w-full rounded-xl border-gray-200 border p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none" />
+                                            <Input type="text" value={editForm.location} onChange={(e) => setEditForm({...editForm, location: e.target.value})} className="rounded-xl" />
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">Site Web</label>
-                                            <input type="url" value={editForm.website} onChange={(e) => setEditForm({...editForm, website: e.target.value})} className="w-full rounded-xl border-gray-200 border p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none" />
+                                            <Input type="url" value={editForm.website} onChange={(e) => setEditForm({...editForm, website: e.target.value})} className="rounded-xl" />
                                         </div>
                                     </div>
                                 </form>
                             </div>
                             <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
-                                <button type="button" onClick={() => setIsEditModalOpen(false)} className="px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-xl transition-colors">Annuler</button>
-                                <button form="edit-profile-form" type="submit" disabled={isSubmitting} className="px-5 py-2.5 text-sm font-medium bg-black text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors flex items-center gap-2">
+                                <Button type="button" variant="secondary" onClick={() => setIsEditModalOpen(false)} className="rounded-xl h-11 px-5">Annuler</Button>
+                                <Button form="edit-profile-form" type="submit" disabled={isSubmitting} className="rounded-xl h-11 px-5">
                                     {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : 'Enregistrer'}
-                                </button>
+                                </Button>
                             </div>
                         </motion.div>
                     </div>

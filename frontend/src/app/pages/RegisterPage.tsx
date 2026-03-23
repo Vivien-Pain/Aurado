@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Input } from '../components/ui/input';
+import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Eye } from 'lucide-react';
+import { User, Mail, Lock, Eye, Loader2 } from 'lucide-react';
 import { API_URL } from '../../lib/api';
 import { motion } from 'motion/react';
 
@@ -18,7 +19,7 @@ const getPasswordStrength = (pass: string) => {
 };
 
 const PasswordStrengthBar = ({ score }: { score: number }) => (
-    <div className="mt-3 px-2 flex gap-1 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+    <div className="mt-3 px-2 flex gap-1 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden" aria-label={`Force du mot de passe : ${score} sur 5`} role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={5}>
         {[1, 2, 3, 4, 5].map((level) => {
             let bgColor = 'bg-transparent';
             if (score >= level) {
@@ -46,12 +47,12 @@ interface FormFieldProps {
 const FormField = ({ label, icon, type = 'text', placeholder, value, onChange, showPassword, onTogglePassword, children }: FormFieldProps) => (
     <label className="relative block">
         <span className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">{label}</span>
-        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">{icon}</span>
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden="true">{icon}</span>
         <Input
             required
             type={type}
             placeholder={placeholder}
-            className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
+            className="pl-11 h-12 rounded-2xl"
             value={value}
             onChange={(e) => onChange(e.target.value)}
         />
@@ -62,7 +63,7 @@ const FormField = ({ label, icon, type = 'text', placeholder, value, onChange, s
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
             >
-                <Eye className="w-4 h-4" />
+                <Eye className="w-4 h-4" aria-hidden="true" />
             </button>
         )}
         {children}
@@ -117,11 +118,7 @@ export default function RegisterPage() {
 
             navigate('/login');
         } catch (err: unknown) {
-            if (err instanceof Error) {
-                setError(err.message);
-            } else {
-                setError('Erreur réseau ou inconnue.');
-            }
+            setError(err instanceof Error ? err.message : 'Erreur réseau ou inconnue.');
         } finally {
             setLoading(false);
         }
@@ -129,71 +126,36 @@ export default function RegisterPage() {
 
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
-            <motion.div
+        <main className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
+            <motion.section
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
-                className="w-full max-w-[350px] space-y-10"
+                className="w-full max-w-sm space-y-10"
+                aria-labelledby="register-title"
             >
-                <h1 className="text-3xl font-bold text-gray-800 text-left">Créer un compte</h1>
-                <motion.form
-                    onSubmit={handleSubmit}
-                    className="space-y-6"
-                    animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}
-                    transition={{ duration: 0.4 }}
-                >
-                    {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
-                    <FormField
-                        label="Nom d'utilisateur"
-                        icon={<User className="w-4 h-4" />}
-                        placeholder="@johndoe"
-                        value={formData.username}
-                        onChange={(username) => setFormData({ ...formData, username })}
-                    />
-                    <FormField
-                        label="Email"
-                        icon={<Mail className="w-4 h-4" />}
-                        type="email"
-                        placeholder="exemple@mail.com"
-                        value={formData.email}
-                        onChange={(email) => setFormData({ ...formData, email })}
-                    />
-                    <FormField
-                        label="Mot de passe"
-                        icon={<Lock className="w-4 h-4" />}
-                        type={showPass ? "text" : "password"}
-                        placeholder="••••••••"
-                        value={formData.password}
-                        onChange={(password) => setFormData({ ...formData, password })}
-                        showPassword={showPass}
-                        onTogglePassword={() => setShowPass(!showPass)}
-                    >
+                <h1 id="register-title" className="text-3xl font-bold text-gray-800 text-left">Créer un compte</h1>
+
+                <motion.form onSubmit={handleSubmit} className="space-y-6" animate={error ? { x: [-10, 10, -10, 10, 0] } : {}} transition={{ duration: 0.4 }}>
+                    {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100" role="alert">{error}</div>}
+
+                    <FormField label="Nom d'utilisateur" icon={<User className="w-4 h-4" />} placeholder="@johndoe" value={formData.username} onChange={(username) => setFormData({ ...formData, username })} />
+                    <FormField label="Email" icon={<Mail className="w-4 h-4" />} type="email" placeholder="exemple@mail.com" value={formData.email} onChange={(email) => setFormData({ ...formData, email })} />
+                    <FormField label="Mot de passe" icon={<Lock className="w-4 h-4" />} type={showPass ? "text" : "password"} placeholder="••••••••" value={formData.password} onChange={(password) => setFormData({ ...formData, password })} showPassword={showPass} onTogglePassword={() => setShowPass(!showPass)}>
                         {formData.password && <PasswordStrengthBar score={strengthScore} />}
                     </FormField>
-                    <FormField
-                        label="Confirmer Mot de passe"
-                        icon={<Lock className="w-4 h-4" />}
-                        type={showConfirm ? "text" : "password"}
-                        placeholder="••••••••"
-                        value={formData.confirmPassword}
-                        onChange={(confirmPassword) => setFormData({ ...formData, confirmPassword })}
-                        showPassword={showConfirm}
-                        onTogglePassword={() => setShowConfirm(!showConfirm)}
-                    />
+                    <FormField label="Confirmer Mot de passe" icon={<Lock className="w-4 h-4" />} type={showConfirm ? "text" : "password"} placeholder="••••••••" value={formData.confirmPassword} onChange={(confirmPassword) => setFormData({ ...formData, confirmPassword })} showPassword={showConfirm} onTogglePassword={() => setShowConfirm(!showConfirm)} />
 
-                    <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.95 }}
-                        disabled={loading || !isPasswordValid}
-                        type="submit"
-                        className="w-full h-14 rounded-full flex items-center justify-center bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:opacity-50 text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
-                    >
-                        {loading ? "Création..." : "Créer un compte"}
-                    </motion.button>
-                    <p className="text-center text-sm text-gray-400">Déjà membre ? <Link to="/login" className="text-brand font-medium hover:underline">Se Connecter</Link></p>
+                    <Button asChild size="lg" className="w-full h-14 rounded-full text-lg shadow-lg" disabled={loading || !isPasswordValid}>
+                        <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }} type="submit">
+                            {loading ? <><Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" /> Création...</> : "Créer un compte"}
+                        </motion.button>
+                    </Button>
+                    <nav className="text-center text-sm text-gray-400">
+                        Déjà membre ? <Link to="/login" className="text-brand font-medium hover:underline">Se Connecter</Link>
+                    </nav>
                 </motion.form>
-            </motion.div>
-        </div>
+            </motion.section>
+        </main>
     );
 }

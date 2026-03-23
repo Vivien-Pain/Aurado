@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban } from "lucide-react";
+import { Button } from "../ui/button";
+import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle } from "lucide-react";
 import { motion } from "motion/react";
 
 const ANIMATION_Y = 20;
@@ -51,33 +53,61 @@ const getInitials = (name: string): string => {
 };
 
 export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleBlock, onOpenEdit }: ProfileHeaderProps) {
+    const [avatarError, setAvatarError] = useState(false);
+    const [bannerError, setBannerError] = useState(false);
+
     const joinedDate = getJoinedDate(profile.createdAt);
     const displayName = getDisplayName(profile);
     const initials = getInitials(displayName);
     const websiteUrl = getWebsiteUrl(profile.website);
 
-    const bannerClass = "h-40 w-full bg-gradient-to-b from-banner-from to-banner-to relative";
-    const avatarClass = "w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] border-4 border-white rounded-full -mt-[50px] sm:-mt-[60px] bg-white shadow-lg";
+    const bannerClass = "h-40 w-full bg-gradient-to-b from-gray-200 to-gray-300 relative overflow-hidden";
 
     return (
-        <div className="bg-white">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className={bannerClass}>
-                {profile.banner && <img src={profile.banner} alt="Bannière" className="w-full h-full object-cover" />}
-            </motion.div>
+        <section className="bg-white" aria-labelledby="profile-name">
+            <motion.figure initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className={bannerClass}>
+                {profile.banner && !bannerError ? (
+                    <img
+                        src={profile.banner}
+                        alt="Bannière du profil"
+                        className="w-full h-full object-cover"
+                        onError={() => setBannerError(true)}
+                    />
+                ) : (
+                    <div className="w-full h-full bg-gradient-to-r from-brand-sand to-brand-peach opacity-40 flex items-center justify-center">
+                        {bannerError && <span className="text-xs font-medium text-gray-600 bg-white/50 px-2 py-1 rounded-full flex items-center gap-1"><AlertCircle size={12}/> Bannière indisponible</span>}
+                    </div>
+                )}
+            </motion.figure>
 
             <motion.div initial={{ opacity: 0, y: ANIMATION_Y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex flex-col items-center px-4 sm:px-6 py-6">
-                <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}>
-                    <Avatar className={avatarClass}>
-                        {profile.avatar ? <AvatarImage src={profile.avatar} alt={displayName} /> : <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold">{initials}</AvatarFallback>}
+                <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }} className="relative">
+                    <Avatar size="profile" className="border-4 border-white -mt-12 sm:-mt-16 bg-white shadow-lg">
+                        {profile.avatar && !avatarError ? (
+                            <AvatarImage
+                                src={profile.avatar}
+                                alt={`Avatar de ${displayName}`}
+                                onError={() => setAvatarError(true)}
+                            />
+                        ) : (
+                            <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold">
+                                {initials}
+                            </AvatarFallback>
+                        )}
                     </Avatar>
+                    {avatarError && (
+                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-red-50 text-red-600 text-[10px] px-2 py-0.5 rounded-full border border-red-100 flex items-center gap-1 shadow-sm">
+                            <AlertCircle size={10}/> Image invalide
+                        </div>
+                    )}
                 </motion.div>
 
                 <div className="mt-4 text-center">
-                    <h1 className="text-2xl font-bold text-gray-900">{displayName}</h1>
+                    <h1 id="profile-name" className="text-2xl font-bold text-gray-900">{displayName}</h1>
                 </div>
 
                 {profile.bio && (
-                    <div className="mt-3 text-gray-700 text-[14px] leading-relaxed text-center max-w-xs">
+                    <div className="mt-3 text-gray-700 text-sm leading-relaxed text-center max-w-xs">
                         <p>{profile.bio}</p>
                     </div>
                 )}
@@ -85,40 +115,60 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                 <div className="mt-4 flex gap-3 justify-center items-center">
                     {!isOwnProfile ? (
                         <>
-                            <button type="button" onClick={onToggleFollow} className="rounded-full font-medium px-5 py-2 bg-[#7a9d94] hover:bg-[#688a81] text-white flex items-center gap-2 transition-all duration-200">
-                                {profile.isFollowing ? <UserMinus size={18} /> : <UserPlus size={18} />}
+                            <Button
+                                onClick={onToggleFollow}
+                                variant={profile.isFollowing ? "secondary" : "default"}
+                                className="rounded-full px-5"
+                                aria-pressed={profile.isFollowing}
+                            >
+                                {profile.isFollowing ? <UserMinus size={18} aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
                                 {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
-                            </button>
-                            <button type="button" onClick={onToggleBlock} className="rounded-full font-medium px-5 py-2 bg-white text-[#d68a7a] border border-[#d68a7a] hover:bg-[#fff5f3] flex items-center gap-2 transition-all duration-200">
-                                <Ban size={18} />
+                            </Button>
+
+                            <Button
+                                onClick={onToggleBlock}
+                                variant="outline"
+                                className="rounded-full px-5 text-rose-500 border-rose-500 hover:bg-rose-50"
+                            >
+                                <Ban size={18} aria-hidden="true" />
                                 {profile.isBlocked ? 'Débloquer' : 'Bloquer'}
-                            </button>
+                            </Button>
                         </>
                     ) : (
-                        <button type="button" onClick={onOpenEdit} className="rounded-full font-semibold bg-brand-sand hover:bg-brand-sand-hover text-white px-8 py-2 inline-flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95">
+                        <Button
+                            onClick={onOpenEdit}
+                            variant="secondary"
+                            className="rounded-full px-8 hover:scale-105 active:scale-95 transition-transform"
+                        >
                             Modifier le profil
-                        </button>
+                        </Button>
                     )}
                 </div>
 
                 <div className="mt-4 text-center">
                     <p className="text-2xl font-bold text-gray-900">{profile.postsCount ?? 0}</p>
-                    <p className="text-gray-500 text-[14px]">Posts</p>
+                    <p className="text-gray-500 text-sm">Posts</p>
                 </div>
 
                 {(profile.location || profile.website || joinedDate) && (
-                    <div className="flex flex-col gap-2 text-gray-500 text-[14px] mt-4 text-center">
-                        {profile.location && <div className="flex items-center justify-center gap-1.5"><MapPin size={16} /><span>{profile.location}</span></div>}
-                        {profile.website && <div className="flex items-center justify-center gap-1.5"><LinkIcon size={16} /><a href={websiteUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">{profile.website.replace(/^https?:\/\//, '')}</a></div>}
-                        {joinedDate && <div className="flex items-center justify-center gap-1.5"><CalendarDays size={16} /><span>A rejoint en {joinedDate}</span></div>}
-                    </div>
+                    <address className="flex flex-col gap-2 text-gray-500 text-sm mt-4 text-center not-italic">
+                        {profile.location && <div className="flex items-center justify-center gap-1.5"><MapPin size={16} aria-hidden="true" /><span>{profile.location}</span></div>}
+                        {profile.website && <div className="flex items-center justify-center gap-1.5"><LinkIcon size={16} aria-hidden="true" /><a href={websiteUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">{profile.website.replace(/^https?:\/\//, '')}</a></div>}
+                        {joinedDate && <div className="flex items-center justify-center gap-1.5"><CalendarDays size={16} aria-hidden="true" /><span>A rejoint en {joinedDate}</span></div>}
+                    </address>
                 )}
             </motion.div>
 
-            <div className="flex justify-center gap-8 text-[14px] border-t border-gray-100 py-4">
-                <div className="text-center"><p className="font-bold text-gray-900">{profile.followingCount ?? 0}</p><p className="text-gray-500">abonnements</p></div>
-                <div className="text-center"><p className="font-bold text-gray-900">{profile.followersCount ?? 0}</p><p className="text-gray-500">abonnés</p></div>
-            </div>
-        </div>
+            <dl className="flex justify-center gap-8 text-sm border-t border-gray-100 py-4 m-0">
+                <div className="text-center">
+                    <dd className="font-bold text-gray-900 m-0">{profile.followingCount ?? 0}</dd>
+                    <dt className="text-gray-500">abonnements</dt>
+                </div>
+                <div className="text-center">
+                    <dd className="font-bold text-gray-900 m-0">{profile.followersCount ?? 0}</dd>
+                    <dt className="text-gray-500">abonnés</dt>
+                </div>
+            </dl>
+        </section>
     );
 }

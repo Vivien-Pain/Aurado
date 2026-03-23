@@ -2,6 +2,8 @@ import React, { useEffect, useState, useCallback, useRef, type ChangeEvent, type
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { Trash2, MoreHorizontal, Heart, MessageCircle, Send, Loader2, AlertCircle, Edit2, Image as ImageIcon, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { API_URL, getAuthHeaders } from '../../../lib/api';
@@ -71,6 +73,11 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     const [replyCount, setReplyCount] = useState((post.replies || []).length);
     const [actionError, setActionError] = useState<string | null>(null);
 
+    // États pour la gestion d'erreurs d'images
+    const [avatarError, setAvatarError] = useState(false);
+    const [mediaError, setMediaError] = useState(false);
+    const [editAvatarError, setEditAvatarError] = useState(false);
+
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editContent, setEditContent] = useState(post.content);
     const [editMediaFile, setEditMediaFile] = useState<File | null>(null);
@@ -81,6 +88,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
 
     const authorName = getAuthorName(post.author);
     const isOwnPost = currentUserId === String(post.author?.id);
+    const initials = getInitials(authorName);
 
     useEffect(() => {
         setLocalContent(post.content);
@@ -89,6 +97,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         setLocalLikeCount(post.likeCount);
         setLocalReplies(post.replies || []);
         setReplyCount((post.replies || []).length);
+        setAvatarError(false);
+        setMediaError(false);
     }, [post]);
 
     useEffect(() => {
@@ -145,6 +155,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         setEditMediaFile(null);
         setEditPreviewUrl(localMediaUrl ? `${baseUrl}${localMediaUrl}` : null);
         setRemoveMedia(false);
+        setEditAvatarError(false);
         setIsEditModalOpen(true);
     };
 
@@ -225,69 +236,119 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         }
     };
 
+    const MotionArticle = motion.create("article");
+    const MotionSection = motion.create("section");
+
     return (
-        <motion.div ref={isLastElement ? lastPostElementRef : undefined} initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-50px" }} transition={{ duration: 0.4, delay: animDelay }}>
-            <Card className="border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] rounded-[35px] bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
+        <MotionArticle
+            ref={isLastElement ? lastPostElementRef : undefined}
+            initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-50px" }}
+            transition={{ duration: 0.4, delay: animDelay }}
+        >
+            <Card className="border-none shadow-lg rounded-3xl bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
                 <CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 px-6 pb-2">
-                    <div className="flex items-center gap-4">
+                    <header className="flex items-center gap-4">
                         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15 }}>
-                            <Avatar className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10" onClick={(e) => goToProfile(post.author?.id, e)}>
-                                {post.author?.avatar && <AvatarImage src={post.author.avatar} />}
-                                <AvatarFallback className="bg-brand text-white font-bold text-sm">{getInitials(authorName)}</AvatarFallback>
+                            <Avatar className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10 relative">
+                                {post.author?.avatar && !avatarError ? (
+                                    <AvatarImage
+                                        src={post.author.avatar}
+                                        alt={`Avatar de ${authorName}`}
+                                        onError={() => setAvatarError(true)}
+                                    />
+                                ) : (
+                                    <AvatarFallback className="bg-brand text-white font-bold text-sm">{initials}</AvatarFallback>
+                                )}
+                                {avatarError && (
+                                    <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm">
+                                        <AlertCircle size={10} className="text-red-500" />
+                                    </div>
+                                )}
                             </Avatar>
                         </motion.div>
                         <div className="flex flex-col">
                             <span className="font-bold text-gray-700 text-base cursor-pointer hover:underline z-10 w-fit" onClick={(e) => goToProfile(post.author?.id, e)}>{authorName}</span>
-                            <span className="text-gray-400 text-xs">{new Date(post.createdAt).toLocaleString('fr-FR')}</span>
+                            <time dateTime={post.createdAt} className="text-gray-400 text-xs">
+                                {new Date(post.createdAt).toLocaleString('fr-FR')}
+                            </time>
                         </div>
-                    </div>
+                    </header>
 
-                    <div className="flex items-center gap-1">
-                        <motion.button whileTap={{ scale: 0.85 }} onClick={handleLikeClick} className={`flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full ${localIsLiked ? 'text-brand' : 'text-gray-400 hover:text-brand'}`}>
+                    <nav className="flex items-center gap-1" aria-label="Actions sur la publication">
+                        <motion.button whileTap={{ scale: 0.85 }} onClick={handleLikeClick} className={`flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full ${localIsLiked ? 'text-brand' : 'text-gray-400 hover:text-brand'}`} aria-pressed={localIsLiked} aria-label={localIsLiked ? "Je n'aime plus" : "J'aime"}>
                             <div className={`p-1.5 rounded-full transition-colors ${localIsLiked ? 'bg-brand-light text-brand' : 'bg-transparent group-hover:bg-brand-light group-hover:text-brand'}`}>
-                                <Heart size={20} className="transition-all duration-300" fill={localIsLiked ? 'currentColor' : 'transparent'} />
+                                <Heart size={20} className="transition-all duration-300" fill={localIsLiked ? 'currentColor' : 'transparent'} aria-hidden="true" />
                             </div>
                             <span className={`text-sm font-semibold pr-1 ${localIsLiked ? 'text-brand' : 'text-gray-500 group-hover:text-brand'}`}>{localLikeCount > 0 ? localLikeCount : ''}</span>
                         </motion.button>
 
                         {!isReply && (
-                            <motion.button whileTap={{ scale: 0.85 }} onClick={(e) => { e.stopPropagation(); setShowReplies(!showReplies); }} className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-brand">
-                                <div className="p-1.5 rounded-full transition-colors bg-transparent group-hover:bg-brand-light group-hover:text-brand"><MessageCircle size={20} className="transition-all duration-300" /></div>
+                            <motion.button whileTap={{ scale: 0.85 }} onClick={(e) => { e.stopPropagation(); setShowReplies(!showReplies); }} className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-brand" aria-expanded={showReplies} aria-controls={`replies-${post.id}`} aria-label="Voir les commentaires">
+                                <div className="p-1.5 rounded-full transition-colors bg-transparent group-hover:bg-brand-light group-hover:text-brand"><MessageCircle size={20} className="transition-all duration-300" aria-hidden="true" /></div>
                                 <span className="text-sm font-semibold pr-1 text-gray-500 group-hover:text-brand">{replyCount > 0 ? replyCount : ''}</span>
                             </motion.button>
                         )}
 
                         {isOwnPost && (
                             <div className="relative">
-                                <button onClick={(e) => { e.stopPropagation(); setIsMenuOpen(!isMenuOpen); }} className="p-2 text-gray-400 hover:text-brand hover:bg-brand-light rounded-full transition-all"><MoreHorizontal size={20} /></button>
+                                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsMenuOpen(!isMenuOpen); }} className="rounded-full text-gray-400 hover:text-brand hover:bg-brand-light" aria-haspopup="menu" aria-expanded={isMenuOpen} aria-label="Options du post">
+                                    <MoreHorizontal size={20} aria-hidden="true" />
+                                </Button>
                                 <AnimatePresence>
                                     {isMenuOpen && (
-                                        <motion.div initial={{ opacity: 0, scale: 0.95, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: -10 }} transition={{ duration: 0.15 }} onClick={(e) => e.stopPropagation()} className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden">
-                                            <button onClick={handleOpenEdit} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"><Edit2 size={18} /><span className="font-medium">Modifier</span></button>
-                                            <button onClick={handleDeleteClick} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors text-left"><Trash2 size={18} /><span className="font-medium">Supprimer</span></button>
+                                        <motion.div initial={{ opacity: 0, scale: 0.95, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: -10 }} transition={{ duration: 0.15 }} onClick={(e) => e.stopPropagation()} className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden" role="menu" aria-label="Menu des actions">
+                                            <Button variant="ghost" onClick={handleOpenEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700" role="menuitem">
+                                                <Edit2 size={18} aria-hidden="true" /><span className="font-medium">Modifier</span>
+                                            </Button>
+                                            <Button variant="ghost" onClick={handleDeleteClick} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 hover:bg-red-50 hover:text-red-700" role="menuitem">
+                                                <Trash2 size={18} aria-hidden="true" /><span className="font-medium">Supprimer</span>
+                                            </Button>
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
                             </div>
                         )}
-                    </div>
+                    </nav>
                 </CardHeader>
 
-                <div className="mx-6 border-b border-brand/10 mt-1 mb-4"></div>
+                <hr className="mx-6 border-brand/10 mt-1 mb-4 border-t" />
 
                 <CardContent className="px-6 pb-6">
-                    {localContent && <p className="text-gray-600 leading-relaxed text-[15px] whitespace-pre-wrap">{localContent}</p>}
+                    {localContent && <p className="text-gray-600 leading-relaxed text-sm whitespace-pre-wrap">{localContent}</p>}
                     {localMediaUrl && (
-                        <div className="mt-4 rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 flex justify-center items-center">
-                            {localMediaUrl.match(/\.(mp4|webm|ogg)$/i) ? <video controls className="w-full max-h-[500px] object-contain"><source src={`${baseUrl}${localMediaUrl}`} /></video> : <img src={`${baseUrl}${localMediaUrl}`} alt="Média" className="w-full max-h-[500px] object-contain" />}
-                        </div>
+                        <figure className="mt-4 rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 flex justify-center items-center m-0 relative">
+                            {mediaError ? (
+                                <div className="flex flex-col items-center justify-center py-8 px-4 text-center bg-gray-100 w-full">
+                                    <AlertCircle size={32} className="text-red-400 mb-2" />
+                                    <p className="text-xs text-gray-500 font-medium">Lien média expiré ou invalide</p>
+                                </div>
+                            ) : (
+                                <>
+                                    {localMediaUrl.match(/\.(mp4|webm|ogg)$/i) ? (
+                                        <video controls className="w-full max-h-96 object-contain">
+                                            <source src={`${baseUrl}${localMediaUrl}`} />
+                                        </video>
+                                    ) : (
+                                        <img
+                                            src={`${baseUrl}${localMediaUrl}`}
+                                            alt="Média attaché au post"
+                                            className="w-full max-h-96 object-contain"
+                                            loading="lazy"
+                                            onError={() => setMediaError(true)}
+                                        />
+                                    )}
+                                </>
+                            )}
+                        </figure>
                     )}
                 </CardContent>
 
                 <AnimatePresence>
                     {actionError && (
                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="px-6 pb-4">
-                            <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl font-medium border border-red-100 flex items-center gap-2"><AlertCircle size={18} className="shrink-0" />{actionError}</div>
+                            <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl font-medium border border-red-100 flex items-center gap-2" role="alert"><AlertCircle size={18} className="shrink-0" aria-hidden="true" />{actionError}</div>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -295,21 +356,22 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
                 {!isReply && (
                     <AnimatePresence>
                         {showReplies && (
-                            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-brand/5 bg-gray-50/30">
+                            <MotionSection id={`replies-${post.id}`} aria-label="Commentaires" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-brand/5 bg-gray-50/30">
                                 <div className="p-6 pt-4 space-y-4">
                                     {localReplies.map((reply, index) => (
                                         <PostItem key={`reply-${reply.id}-${index}`} post={reply} isLastElement={false} lastPostElementRef={() => {}} animDelay={0} currentUserId={currentUserId} onDeleteRequest={onDeleteRequest} onLike={() => {}} isReply={true} />
                                     ))}
                                     <form onSubmit={handleReplySubmit} className="pt-2">
-                                        <div className="relative">
-                                            <input type="text" placeholder="Écrivez une réponse..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} className="w-full bg-white border border-gray-200 rounded-full pl-5 pr-14 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all shadow-sm" />
-                                            <button type="submit" disabled={!replyContent.trim() || isSubmittingReply} className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 bg-brand text-white rounded-full flex items-center justify-center hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-colors">
-                                                {isSubmittingReply ? <Loader2 size={16} className="animate-spin" /> : <Send size={14} className="mr-0.5" />}
-                                            </button>
-                                        </div>
+                                        <fieldset className="relative flex items-center border-none p-0 m-0">
+                                            <legend className="sr-only">Écrire une réponse</legend>
+                                            <Input type="text" placeholder="Écrivez une réponse..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} className="w-full rounded-full pl-5 pr-14 py-5" aria-label="Votre réponse" />
+                                            <Button type="submit" size="icon" disabled={!replyContent.trim() || isSubmittingReply} className="absolute right-1.5 h-8 w-8 rounded-full shadow-sm" aria-label="Envoyer la réponse">
+                                                {isSubmittingReply ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={14} className="mr-0.5" aria-hidden="true" />}
+                                            </Button>
+                                        </fieldset>
                                     </form>
                                 </div>
-                            </motion.div>
+                            </MotionSection>
                         )}
                     </AnimatePresence>
                 )}
@@ -317,46 +379,62 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
 
             <AnimatePresence>
                 {isEditModalOpen && (
-                    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4" onClick={() => setIsEditModalOpen(false)}>
-                        <motion.div initial={{ opacity: 0, y: "100%" }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-lg rounded-[32px] p-6 shadow-2xl flex flex-col max-h-[90vh]">
-                            <div className="flex justify-between items-center mb-6">
-                                <button type="button" onClick={() => setIsEditModalOpen(false)} className="text-gray-400 hover:text-gray-700 font-medium">Annuler</button>
-                                <span className="font-bold text-lg text-gray-900 tracking-tight">Modifier post</span>
+                    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4" onClick={() => setIsEditModalOpen(false)} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+                        <motion.div initial={{ opacity: 0, y: "100%" }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl flex flex-col max-h-[90vh]">
+                            <header className="flex justify-between items-center mb-6">
+                                <Button variant="ghost" onClick={() => setIsEditModalOpen(false)} className="text-gray-500">Annuler</Button>
+                                <h3 id="modal-title" className="font-bold text-lg text-gray-900 tracking-tight m-0">Modifier post</h3>
                                 <div className="w-16"></div>
-                            </div>
+                            </header>
 
                             <div className="flex gap-4 flex-1 overflow-y-auto pb-4">
-                                <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm">
-                                    {post.author?.avatar && <AvatarImage src={post.author.avatar} />}
-                                    <AvatarFallback className="bg-brand text-white font-bold text-xs">{getInitials(authorName)}</AvatarFallback>
+                                <Avatar className="shadow-sm relative">
+                                    {post.author?.avatar && !editAvatarError ? (
+                                        <AvatarImage
+                                            src={post.author.avatar}
+                                            alt=""
+                                            onError={() => setEditAvatarError(true)}
+                                        />
+                                    ) : (
+                                        <AvatarFallback className="bg-brand text-white">{initials}</AvatarFallback>
+                                    )}
+                                    {editAvatarError && (
+                                        <div className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full p-0.5">
+                                            <AlertCircle size={10} className="text-red-500" />
+                                        </div>
+                                    )}
                                 </Avatar>
 
                                 <div className="w-full flex flex-col">
-                                    <textarea autoFocus className="w-full pt-2 text-lg text-gray-700 placeholder:text-gray-300 border-none focus:ring-0 resize-none bg-transparent outline-none min-h-[100px]" placeholder="Modifiez vos pensées..." value={editContent} onChange={(e) => setEditContent(e.target.value)} />
+                                    <textarea autoFocus className="w-full pt-2 text-lg text-gray-700 placeholder:text-gray-300 border-none focus:ring-0 resize-none bg-transparent outline-none min-h-32" placeholder="Modifiez vos pensées..." value={editContent} onChange={(e) => setEditContent(e.target.value)} aria-label="Contenu du post" />
 
                                     {editPreviewUrl && (
-                                        <div className="relative mt-2 mb-2 rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 flex justify-center items-center">
-                                            <button type="button" onClick={handleRemoveEditMedia} className="absolute top-2 right-2 p-1.5 bg-black/60 text-white rounded-full hover:bg-black/80 transition-colors z-10"><X size={16} /></button>
-                                            {editPreviewUrl.match(/\.(mp4|webm|ogg)$/i) || editMediaFile?.type.startsWith('video/') ? <video src={editPreviewUrl} className="max-h-60 w-full object-contain" controls /> : <img src={editPreviewUrl} className="max-h-60 w-full object-contain" alt="Preview" />}
-                                        </div>
+                                        <figure className="relative mt-2 mb-2 rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 flex justify-center items-center m-0">
+                                            <Button variant="secondary" size="icon" type="button" onClick={handleRemoveEditMedia} className="absolute top-2 right-2 rounded-full h-8 w-8 opacity-80 hover:opacity-100 z-10" aria-label="Supprimer le média">
+                                                <X size={16} aria-hidden="true" />
+                                            </Button>
+                                            {editPreviewUrl.match(/\.(mp4|webm|ogg)$/i) || editMediaFile?.type.startsWith('video/') ? <video src={editPreviewUrl} className="max-h-60 w-full object-contain" controls /> : <img src={editPreviewUrl} className="max-h-60 w-full object-contain" alt="Aperçu avant modification" />}
+                                        </figure>
                                     )}
                                 </div>
                             </div>
 
                             <div className="flex justify-between items-center px-2 mb-6 border-t border-gray-100 pt-4">
-                                <input type="file" accept="image/*,video/*" className="hidden" ref={editFileInputRef} onChange={handleEditFileChange} />
-                                <button type="button" onClick={() => editFileInputRef.current?.click()} className="text-brand hover:bg-brand-light p-2.5 rounded-full transition-colors flex items-center justify-center"><ImageIcon size={22} /></button>
-                                <span className={`text-sm ${editContent.length > 280 ? 'text-red-500 font-bold' : 'text-gray-400'}`}>{`${editContent.length} / 280`}</span>
+                                <input type="file" accept="image/*,video/*" className="hidden" ref={editFileInputRef} onChange={handleEditFileChange} aria-hidden="true" />
+                                <Button variant="ghost" size="icon" type="button" onClick={() => editFileInputRef.current?.click()} className="text-brand hover:text-brand hover:bg-brand-light rounded-full" title="Ajouter un média" aria-label="Ajouter une image ou une vidéo">
+                                    <ImageIcon size={22} aria-hidden="true" />
+                                </Button>
+                                <span className={`text-sm ${editContent.length > 280 ? 'text-red-500 font-bold' : 'text-gray-400'}`} aria-live="polite">{`${editContent.length} / 280`}</span>
                             </div>
 
-                            <button onClick={handleEditSubmit} disabled={isSubmittingEdit || (!editContent.trim() && !editMediaFile && !editPreviewUrl) || editContent.length > 280} type="button" className="w-full h-14 rounded-2xl flex items-center justify-center bg-brand hover:bg-brand/90 text-white text-lg font-bold shadow-lg shadow-brand/20 transition-all active:scale-95 disabled:opacity-50 disabled:active:scale-100">
-                                {isSubmittingEdit ? <Loader2 className="w-6 h-6 animate-spin" /> : "Enregistrer"}
-                            </button>
+                            <Button size="lg" onClick={handleEditSubmit} disabled={isSubmittingEdit || (!editContent.trim() && !editMediaFile && !editPreviewUrl) || editContent.length > 280} type="button" className="w-full h-14 rounded-2xl text-lg font-bold shadow-lg shadow-brand/20">
+                                {isSubmittingEdit ? <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" /> : "Enregistrer"}
+                            </Button>
                         </motion.div>
                     </div>
                 )}
             </AnimatePresence>
-        </motion.div>
+        </MotionArticle>
     );
 });
 
