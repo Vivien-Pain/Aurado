@@ -17,28 +17,57 @@ const getPasswordStrength = (pass: string) => {
     return PASSWORD_RULES.filter(rule => rule.regex.test(pass)).length;
 };
 
-const PasswordStrengthBar = ({ score }: { score: number }) => {
-    return (
-        <div className="mt-3 px-2">
-            <div className="flex gap-1 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                {[1, 2, 3, 4, 5].map((level) => {
-                    let bgColor = 'bg-transparent';
-                    if (score >= level) {
-                        if (score === 5) bgColor = 'bg-emerald-500';
-                        else if (score >= 3) bgColor = 'bg-yellow-400';
-                        else bgColor = 'bg-red-400';
-                    }
-                    return (
-                        <div
-                            key={level}
-                            className={`h-full flex-1 transition-all duration-300 ${bgColor}`}
-                        />
-                    );
-                })}
-            </div>
-        </div>
-    );
-};
+const PasswordStrengthBar = ({ score }: { score: number }) => (
+    <div className="mt-3 px-2 flex gap-1 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+        {[1, 2, 3, 4, 5].map((level) => {
+            let bgColor = 'bg-transparent';
+            if (score >= level) {
+                if (score === 5) bgColor = 'bg-emerald-500';
+                else if (score >= 3) bgColor = 'bg-yellow-400';
+                else bgColor = 'bg-red-400';
+            }
+            return <div key={level} className={`h-full flex-1 transition-all duration-300 ${bgColor}`} />;
+        })}
+    </div>
+);
+
+interface FormFieldProps {
+    label: string;
+    icon: React.ReactNode;
+    type?: string;
+    placeholder: string;
+    value: string;
+    onChange: (value: string) => void;
+    showPassword?: boolean;
+    onTogglePassword?: () => void;
+    children?: React.ReactNode;
+}
+
+const FormField = ({ label, icon, type = 'text', placeholder, value, onChange, showPassword, onTogglePassword, children }: FormFieldProps) => (
+    <label className="relative block">
+        <span className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">{label}</span>
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">{icon}</span>
+        <Input
+            required
+            type={type}
+            placeholder={placeholder}
+            className="pl-11 h-12 rounded-2xl border-gray-200 focus:border-brand focus:ring-0 placeholder:text-gray-300 shadow-none"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+        />
+        {onTogglePassword && (
+            <button
+                type="button"
+                onClick={onTogglePassword}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            >
+                <Eye className="w-4 h-4" />
+            </button>
+        )}
+        {children}
+    </label>
+);
 
 export default function RegisterPage() {
     const navigate = useNavigate();
@@ -98,8 +127,6 @@ export default function RegisterPage() {
         }
     };
 
-    const baseInputClass = "h-12 rounded-2xl border-gray-200 focus:border-brand " +
-        "focus:ring-0 placeholder:text-gray-300 shadow-none";
 
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
@@ -116,121 +143,55 @@ export default function RegisterPage() {
                     animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}
                     transition={{ duration: 0.4 }}
                 >
-                    {error && (
-                        <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">
-                            {error}
-                        </div>
-                    )}
-                    <div className="relative">
-                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
-                            Nom d'utilisateur
-                        </label>
-                        <div className="relative flex items-center">
-                            <User className="absolute left-4 w-4 h-4 text-gray-400" />
-                            <Input
-                                required
-                                type="text"
-                                placeholder="@johndoe"
-                                className={`pl-11 ${baseInputClass}`}
-                                value={formData.username}
-                                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                            />
-                        </div>
-                    </div>
-                    <div className="relative">
-                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
-                            Email
-                        </label>
-                        <div className="relative flex items-center">
-                            <Mail className="absolute left-4 w-4 h-4 text-gray-400" />
-                            <Input
-                                required
-                                type="email"
-                                placeholder="exemple@mail.com"
-                                className={`pl-11 ${baseInputClass}`}
-                                value={formData.email}
-                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            />
-                        </div>
-                    </div>
-                    <div className="relative">
-                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
-                            Mot de passe
-                        </label>
-                        <div className="relative flex items-center">
-                            <Lock className="absolute left-4 w-4 h-4 text-gray-400" />
-                            <Input
-                                required
-                                type={showPass ? "text" : "password"}
-                                placeholder="••••••••"
-                                className={`px-11 ${baseInputClass}`}
-                                value={formData.password}
-                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPass(!showPass)}
-                                className="absolute right-4 text-gray-400 hover:text-gray-600"
-                            >
-                                <Eye className="w-4 h-4" />
-                            </button>
-                        </div>
+                    {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
+                    <FormField
+                        label="Nom d'utilisateur"
+                        icon={<User className="w-4 h-4" />}
+                        placeholder="@johndoe"
+                        value={formData.username}
+                        onChange={(username) => setFormData({ ...formData, username })}
+                    />
+                    <FormField
+                        label="Email"
+                        icon={<Mail className="w-4 h-4" />}
+                        type="email"
+                        placeholder="exemple@mail.com"
+                        value={formData.email}
+                        onChange={(email) => setFormData({ ...formData, email })}
+                    />
+                    <FormField
+                        label="Mot de passe"
+                        icon={<Lock className="w-4 h-4" />}
+                        type={showPass ? "text" : "password"}
+                        placeholder="••••••••"
+                        value={formData.password}
+                        onChange={(password) => setFormData({ ...formData, password })}
+                        showPassword={showPass}
+                        onTogglePassword={() => setShowPass(!showPass)}
+                    >
                         {formData.password && <PasswordStrengthBar score={strengthScore} />}
-                    </div>
-                    <div className="relative">
-                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">
-                            Confirmer Mot de passe
-                        </label>
-                        <div className="relative flex items-center">
-                            <Lock className="absolute left-4 w-4 h-4 text-gray-400" />
-                            <Input
-                                required
-                                type={showConfirm ? "text" : "password"}
-                                placeholder="••••••••"
-                                className={`px-11 ${baseInputClass}`}
-                                value={formData.confirmPassword}
-                                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowConfirm(!showConfirm)}
-                                className="absolute right-4 text-gray-400 hover:text-gray-600"
-                            >
-                                <Eye className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
+                    </FormField>
+                    <FormField
+                        label="Confirmer Mot de passe"
+                        icon={<Lock className="w-4 h-4" />}
+                        type={showConfirm ? "text" : "password"}
+                        placeholder="••••••••"
+                        value={formData.confirmPassword}
+                        onChange={(confirmPassword) => setFormData({ ...formData, confirmPassword })}
+                        showPassword={showConfirm}
+                        onTogglePassword={() => setShowConfirm(!showConfirm)}
+                    />
 
                     <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.95 }}
                         disabled={loading || !isPasswordValid}
                         type="submit"
-                        className={
-                            "w-full h-14 rounded-full flex items-center justify-center bg-brand " +
-                            "hover:bg-brand-hover disabled:bg-gray-300 disabled:opacity-50 text-white " +
-                            "text-lg font-medium shadow-lg shadow-gray-200 transition-all"
-                        }
+                        className="w-full h-14 rounded-full flex items-center justify-center bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:opacity-50 text-white text-lg font-medium shadow-lg shadow-gray-200 transition-all"
                     >
                         {loading ? "Création..." : "Créer un compte"}
                     </motion.button>
-
-                    <div className="flex flex-col items-center space-y-4 pt-4">
-                        <span className="text-sm text-gray-400">Déjà membre ?</span>
-                        <Link to="/login" className="w-full">
-                            <motion.button
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.95 }}
-                                type="button"
-                                className={
-                                    "w-full h-14 rounded-full flex items-center justify-center border " +
-                                    "border-gray-300 text-gray-500 hover:bg-gray-50 bg-white"
-                                }
-                            >
-                                Se Connecter
-                            </motion.button>
-                        </Link>
-                    </div>
+                    <p className="text-center text-sm text-gray-400">Déjà membre ? <Link to="/login" className="text-brand font-medium hover:underline">Se Connecter</Link></p>
                 </motion.form>
             </motion.div>
         </div>
