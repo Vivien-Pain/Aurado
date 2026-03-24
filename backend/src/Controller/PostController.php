@@ -3,121 +3,100 @@
 namespace App\Controller;
 
 use App\Entity\Post;
-use App\Repository\PostRepository;
 use App\Service\PostFormatter;
 use App\Service\PostManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Exception;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/api/posts', name: 'api_posts_')]
+#[Route('/api/posts')]
 class PostController extends AbstractController
 {
     public function __construct(
-        private PostRepository $postRepository,
-        private PostFormatter $postFormatter,
-        private PostManager $postManager
+        private readonly PostManager $postManager,
+        private readonly PostFormatter $postFormatter
     ) {}
 
-    #[Route('', name: 'index', methods: ['GET'])]
-    #[IsGranted('ROLE_USER')]
+    #[Route('', name: 'api_posts_index', methods: ['GET'])]
     public function index(Request $request): JsonResponse
     {
-        $userId = $request->query->get('user');
-        $feedType = $request->query->get('feedType', 'global');
         $limit = $request->query->getInt('limit', 10);
         $offset = $request->query->getInt('offset', 0);
+        $feedType = $request->query->get('feedType', 'global');
+        $userId = $request->query->get('user');
+        $posts = $this->postManager->getPosts($limit, $offset, $feedType, $userId, $this->getUser());
 
-        $posts = $this->postRepository->getPaginatedPosts($limit, $offset, $userId, $this->getUser(), $feedType);
-        $formattedPosts = array_map([$this->postFormatter, 'format'], $posts);
-
-        return new JsonResponse($formattedPosts, 200);
+        return $this->json($this->postFormatter->formatPosts($posts));
     }
 
-    #[Route('', name: 'create', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
+    #[Route('', name: 'api_posts_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
         try {
             $user = $this->getUser();
-
-            if (method_exists($user, 'isBanned') && $user->isBanned()) {
-                return $this->json(['error' => 'Action impossible. Compte bloqué.'], 403);
+            if (!$user) {
+                return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
             }
 
-            $isMultipart = str_contains($request->headers->get('Content-Type', ''), 'multipart/form-data');
-            $contentStr = $isMultipart ? $request->request->get('content') : (json_decode($request->getContent(), true)['content'] ?? null);
-            $parentId = $isMultipart ? $request->request->get('parentId') : (json_decode($request->getContent(), true)['parentId'] ?? null);
+            $content = $request->request->get('content') ?? json_decode($request->getContent(), true)['content'] ?? '';
+            $parentId = $request->request->get('parentId') ?? json_decode($request->getContent(), true)['parentId'] ?? null;
+            $files = $request->files->get('media') ?? [];
 
-            $fileData = $request->files->all();
-            $files = $fileData['media'] ?? [];
-            if (!is_array($files)) {
-                $files = $files ? [$files] : [];
-            }
+            $post = $this->postManager->createPost($user, $content, $parentId, $files);
 
-            if (empty($contentStr) && empty($files)) {
-                return $this->json(['error' => 'Le contenu ou un média est requis'], 400);
-            }
-
-            $post = $this->postManager->createPost($user, $contentStr, $parentId, $files);
-
-            return new JsonResponse($this->postFormatter->format($post), 201);
-        } catch (Exception $e) {
-            return $this->json(['error' => $e->getMessage()], $e->getCode() ?: 500);
+            return $this->json($this->postFormatter->formatPost($post), Response::HTTP_CREATED);
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }
 
-    #[Route('/{id}/edit', name: 'edit', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
+    #[Route('/{id}/edit', name: 'api_posts_edit', methods: ['POST'])]
     public function edit(Post $post, Request $request): JsonResponse
     {
+        if ($post->getAuthor() !== $this->getUser()) {
+            return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
+        }
+
         try {
-            $isMultipart = str_contains($request->headers->get('Content-Type', ''), 'multipart/form-data');
-            $contentStr = $isMultipart ? $request->request->get('content') : (json_decode($request->getContent(), true)['content'] ?? null);
+            $content = $request->request->get('content', $post->getContent());
+            $newFiles = $request->files->get('newMedia', []);
+            $removedMedia = $request->request->all('removedMedia') ?? [];
 
-            $requestData = $request->request->all();
-            $removedMedia = $requestData['removedMedia'] ?? [];
-            if (!is_array($removedMedia)) {
-                $removedMedia = $removedMedia ? [$removedMedia] : [];
-            }
+            $updatedPost = $this->postManager->updatePost($post, $content, $newFiles, $removedMedia);
 
-            $fileData = $request->files->all();
-            $newFiles = $fileData['newMedia'] ?? [];
-            if (!is_array($newFiles)) {
-                $newFiles = $newFiles ? [$newFiles] : [];
-            }
-
-            $updatedPost = $this->postManager->editPost($post, $this->getUser(), $this->isGranted('ROLE_ADMIN'), $contentStr, $removedMedia, $newFiles);
-
-            return new JsonResponse($this->postFormatter->format($updatedPost), 200);
-        } catch (Exception $e) {
-            return $this->json(['error' => $e->getMessage()], $e->getCode() ?: 500);
+            return $this->json($this->postFormatter->formatPost($updatedPost));
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }
 
-    #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
-    #[IsGranted('ROLE_USER')]
+    #[Route('/{id}', name: 'api_posts_delete', methods: ['DELETE'])]
     public function delete(Post $post): JsonResponse
     {
-        try {
-            $this->postManager->deletePost($post, $this->getUser(), $this->isGranted('ROLE_ADMIN'));
-            return $this->json(null, 204);
-        } catch (Exception $e) {
-            return $this->json(['error' => $e->getMessage()], $e->getCode() ?: 500);
+        if ($post->getAuthor() !== $this->getUser()) {
+            return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
         }
+
+        $this->postManager->deletePost($post);
+
+        return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/{id}/like', name: 'like', methods: ['POST'])]
-    #[IsGranted('ROLE_USER')]
-    public function like(Post $post): JsonResponse
+    #[Route('/{id}/like', name: 'api_posts_like', methods: ['POST'])]
+    public function toggleLike(Post $post): JsonResponse
     {
+        $user = $this->getUser();
+        if (!$user) {
+            return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
+
         try {
-            return $this->json($this->postManager->toggleLike($post, $this->getUser()), 200);
-        } catch (Exception $e) {
-            return $this->json(['error' => $e->getMessage()], $e->getCode() ?: 500);
+            $result = $this->postManager->toggleLike($post, $user);
+            return $this->json($result);
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
     }
 }

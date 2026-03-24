@@ -7,9 +7,6 @@ use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/**
- * @extends ServiceEntityRepository<Post>
- */
 class PostRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
@@ -18,15 +15,11 @@ class PostRepository extends ServiceEntityRepository
     }
 
     /**
-     * Récupère les posts avec leur auteur pré-chargé pour éviter le problème N+1,
-     * et intègre la gestion des fils d'abonnements.
+     * @return Post[]
      */
-    public function getPaginatedPosts(int $limit, int $offset, ?string $userId, ?User $currentUser = null, string $feedType = 'global'): array
+    public function findWithFilters(int $limit, int $offset, string $feedType, ?string $userId, ?User $currentUser = null): array
     {
         $qb = $this->createQueryBuilder('p')
-            ->select('p', 'a')
-            ->leftJoin('p.author', 'a')
-            ->where('p.parent IS NULL')
             ->orderBy('p.createdAt', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
@@ -34,10 +27,14 @@ class PostRepository extends ServiceEntityRepository
         if ($userId) {
             $qb->andWhere('p.author = :userId')
                 ->setParameter('userId', $userId);
-        } elseif ($feedType === 'following' && $currentUser) {
-            $qb->innerJoin('a.followers', 'f')
-                ->andWhere('f.id = :currentUserId')
-                ->setParameter('currentUserId', $currentUser->getId());
+        } else {
+            $qb->andWhere('p.parent IS NULL');
+            if ($feedType === 'following' && $currentUser) {
+                $qb->join('p.author', 'a')
+                    ->join('a.followers', 'f')
+                    ->andWhere('f = :currentUser')
+                    ->setParameter('currentUser', $currentUser);
+            }
         }
 
         return $qb->getQuery()->getResult();

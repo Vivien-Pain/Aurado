@@ -7,31 +7,35 @@ use Symfony\Bundle\SecurityBundle\Security;
 
 class PostFormatter
 {
-    public function __construct(private Security $security) {}
+    public function __construct(private readonly Security $security) {}
 
-    public function format(Post $post): array
+    public function formatPosts(array $posts): array
+    {
+        return array_map(function (Post $post) {
+            return $this->formatPost($post);
+        }, $posts);
+    }
+
+    public function formatPost(Post $post): array
     {
         $currentUser = $this->security->getUser();
         $author = $post->getAuthor();
         $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
 
-        // On formate récursivement les réponses
-        $formattedReplies = array_map([$this, 'format'], $post->getReplies()->toArray());
-
         return [
             'id' => $post->getId(),
             'content' => $isBanned ? 'Ce compte a été bloqué pour non respect des conditions d\'utilisation.' : $post->getContent(),
-            'createdAt' => $post->getCreatedAt()->format('Y-m-d\TH:i:s\Z'),
+            'createdAt' => $post->getCreatedAt()->format('c'),
+            'likeCount' => $isBanned ? 0 : $post->getLikedBy()->count(),
+            'isLiked' => $isBanned ? false : ($currentUser ? $post->getLikedBy()->contains($currentUser) : false),
+            'mediaUrls' => $post->getMediaUrls(),
             'author' => [
                 'id' => $author->getId(),
-                'displayName' => $author->getDisplayName(),
-                'avatar' => $author->getAvatar()
+                'displayName' => $author->getDisplayName() ?? $author->getEmail(),
+                'avatar' => $author->getAvatar(),
             ],
-            'likeCount' => $isBanned ? 0 : $post->getLikes()->count(),
-            'isLiked' => $isBanned ? false : ($currentUser ? $post->getLikes()->contains($currentUser) : false),
+            'replies' => $this->formatPosts($post->getReplies()->toArray()),
             'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
-            'replies' => $formattedReplies,
-            'mediaUrls' => $post->getMediaUrls(),
         ];
     }
 }

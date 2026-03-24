@@ -6,113 +6,101 @@ use App\Entity\Post;
 use App\Entity\User;
 use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Exception;
 
 class PostManager
 {
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private PostRepository $postRepository,
-        private ValidatorInterface $validator,
-        private FileUploader $fileUploader
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PostRepository $postRepository,
+        private readonly FileUploader $fileUploader
     ) {}
 
-    public function createPost(User $user, ?string $content, ?string $parentId, array $files = []): Post
+    public function getPosts(int $limit, int $offset, string $feedType, ?string $userId, ?User $currentUser = null): array
+    {
+        return $this->postRepository->findWithFilters($limit, $offset, $feedType, $userId, $currentUser);
+    }
+
+    public function createPost(User $author, string $content, ?int $parentId, array $files): Post
     {
         $post = new Post();
-        $post->setContent($content ?? '');
-        $post->setAuthor($user);
+        $post->setAuthor($author);
+        $post->setContent($content);
+        $post->setCreatedAt(new \DateTimeImmutable());
 
         if ($parentId) {
-            $parent = $this->postRepository->find($parentId);
+            $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
             if ($parent) {
-                $this->validateInteraction($user, $parent->getAuthor());
+                $parentAuthor = $parent->getAuthor();
+
+                if ($parentAuthor->isBanned()) {
+                    throw new \Exception('Impossible de répondre à ce contenu. L\'auteur est banni.');
+                }
+
+                if ($parentAuthor->getBlockedUsers()->contains($author)) {
+                    throw new \Exception('Impossible de répondre : cet utilisateur vous a bloqué.');
+                }
+
                 $post->setParent($parent);
             }
         }
 
         foreach ($files as $file) {
-            $post->addMediaUrl($this->fileUploader->uploadFile($file, 'posts'));
+            $fileUrl = $this->fileUploader->uploadFile($file, 'media');
+            $post->addMediaUrl($fileUrl);
         }
 
-        $this->validatePost($post);
         $this->entityManager->persist($post);
         $this->entityManager->flush();
 
         return $post;
     }
 
-    // C'EST CETTE LIGNE QUI POSAIT PROBLÈME (Argument #5 est maintenant un array)
-    public function editPost(Post $post, User $currentUser, bool $isAdmin, ?string $content, array $removedMediaUrls = [], array $newFiles = []): Post
+    public function updatePost(Post $post, string $content, array $newFiles, array $removedMedia): Post
     {
-        $this->checkAuthorization($post, $currentUser, $isAdmin);
+        $post->setContent($content);
 
-        if ($content !== null) {
-            $post->setContent($content);
-        }
-
-        foreach ($removedMediaUrls as $url) {
-            $post->removeMediaUrl($url);
-        }
+        $currentMedia = $post->getMediaUrls() ?? [];
+        $post->setMediaUrls(array_values(array_diff($currentMedia, $removedMedia)));
 
         foreach ($newFiles as $file) {
-            $post->addMediaUrl($this->fileUploader->uploadFile($file, 'posts'));
+            $fileUrl = $this->fileUploader->uploadFile($file, 'media');
+            $post->addMediaUrl($fileUrl);
         }
 
-        $this->validatePost($post);
         $this->entityManager->flush();
 
         return $post;
     }
 
-    public function deletePost(Post $post, User $currentUser, bool $isAdmin): void
+    public function deletePost(Post $post): void
     {
-        $this->checkAuthorization($post, $currentUser, $isAdmin);
         $this->entityManager->remove($post);
         $this->entityManager->flush();
     }
 
     public function toggleLike(Post $post, User $user): array
     {
-        if (method_exists($post->getAuthor(), 'isBanned') && $post->getAuthor()->isBanned()) {
-            throw new Exception('Impossible de liker ce contenu.', 403);
+        if ($post->getAuthor()->isBanned()) {
+            throw new \Exception('Impossible de liker ce contenu. L\'auteur est banni.');
         }
 
-        $this->validateInteraction($user, $post->getAuthor());
+        if ($post->getAuthor()->getBlockedUsers()->contains($user)) {
+            throw new \Exception('Impossible de liker : cet utilisateur vous a bloqué.');
+        }
 
-        if ($post->getLikes()->contains($user)) {
-            $post->removeLike($user);
+        if ($post->getLikedBy()->contains($user)) {
+            $post->removeLikedBy($user);
             $isLiked = false;
         } else {
-            $post->addLike($user);
+            $post->addLikedBy($user);
             $isLiked = true;
         }
 
         $this->entityManager->flush();
 
-        return ['isLiked' => $isLiked, 'likeCount' => $post->getLikes()->count()];
-    }
-
-    private function validateInteraction(User $currentUser, User $targetUser): void
-    {
-        if ($targetUser->getBlockedUsers()->contains($currentUser) || $currentUser->getBlockedUsers()->contains($targetUser)) {
-            throw new Exception('Vous ne pouvez pas interagir avec ce contenu.', 403);
-        }
-    }
-
-    private function checkAuthorization(Post $post, User $currentUser, bool $isAdmin): void
-    {
-        if ($post->getAuthor() !== $currentUser && !$isAdmin) {
-            throw new Exception('Non autorisé', 403);
-        }
-    }
-
-    private function validatePost(Post $post): void
-    {
-        $errors = $this->validator->validate($post);
-        if (count($errors) > 0) {
-            throw new Exception((string) $errors, 400);
-        }
+        return [
+            'isLiked' => $isLiked,
+            'likeCount' => $post->getLikedBy()->count()
+        ];
     }
 }

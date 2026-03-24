@@ -32,9 +32,10 @@ class Post
     #[Groups(['post:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
+    // CORRECTION : Renommé 'likes' en 'likedBy'
     #[ORM\ManyToMany(targetEntity: User::class)]
     #[ORM\JoinTable(name: 'post_likes')]
-    private Collection $likes;
+    private Collection $likedBy;
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'replies')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
@@ -51,7 +52,7 @@ class Post
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
-        $this->likes = new ArrayCollection();
+        $this->likedBy = new ArrayCollection(); // CORRECTION
         $this->replies = new ArrayCollection();
     }
 
@@ -104,23 +105,24 @@ class Post
         return $this;
     }
 
-    public function getLikes(): Collection
+    // CORRECTION DES MÉTHODES CI-DESSOUS
+    public function getLikedBy(): Collection
     {
-        return $this->likes;
+        return $this->likedBy;
     }
 
-    public function addLike(User $user): static
+    public function addLikedBy(User $user): static
     {
-        if (!$this->likes->contains($user)) {
-            $this->likes->add($user);
+        if (!$this->likedBy->contains($user)) {
+            $this->likedBy->add($user);
         }
 
         return $this;
     }
 
-    public function removeLike(User $user): static
+    public function removeLikedBy(User $user): static
     {
-        $this->likes->removeElement($user);
+        $this->likedBy->removeElement($user);
 
         return $this;
     }
@@ -128,9 +130,10 @@ class Post
     #[Groups(['post:read'])]
     public function getLikeCount(): int
     {
-        return $this->likes->count();
+        return $this->likedBy->count();
     }
 
+    // LE RESTE NE CHANGE PAS
     public function getParent(): ?self
     {
         return $this->parent;
@@ -171,7 +174,6 @@ class Post
 
     public function getMediaUrls(): array
     {
-        // Sécurité si la donnée en DB est null
         return $this->mediaUrls ?? [];
     }
 
@@ -184,7 +186,6 @@ class Post
 
     public function addMediaUrl(string $mediaUrl): static
     {
-        // On s'assure d'avoir un tableau avant de faire in_array()
         $mediaUrls = $this->mediaUrls ?? [];
 
         if (!in_array($mediaUrl, $mediaUrls, true)) {

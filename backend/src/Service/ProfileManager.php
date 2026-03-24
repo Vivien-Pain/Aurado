@@ -3,45 +3,54 @@
 namespace App\Service;
 
 use App\Entity\User;
+use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 
 class ProfileManager
 {
-    public function __construct(private EntityManagerInterface $entityManager) {}
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PostRepository $postRepository
+    ) {}
+
+    public function formatProfile(User $user, ?User $currentUser): array
+    {
+        return [
+            'id' => $user->getId(),
+            'email' => $user->getEmail(),
+            'displayName' => $user->getDisplayName() ?? $user->getEmail(),
+            'avatar' => $user->getAvatar(),
+            'banner' => $user->getBanner(),
+            'bio' => $user->getBio(),
+            'location' => $user->getLocation(),
+            'website' => $user->getWebsite(),
+            'followersCount' => $user->getFollowers()->count(),
+            'followingCount' => $user->getFollowing()->count(),
+            'postsCount' => $this->postRepository->count(['author' => $user]), // <-- CORRECTION ICI
+            'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
+            'isBlocked' => $currentUser ? $currentUser->getBlockedUsers()->contains($user) : false,
+        ];
+    }
 
     public function updateProfile(User $user, array $data): void
     {
-        if (array_key_exists('bio', $data)) $user->setBio($data['bio']);
-        if (array_key_exists('avatar', $data)) $user->setAvatar($data['avatar']);
-        if (array_key_exists('banner', $data)) $user->setBanner($data['banner']);
-        if (array_key_exists('location', $data)) $user->setLocation($data['location']);
-        if (array_key_exists('website', $data)) $user->setWebsite($data['website']);
+        if (isset($data['bio'])) $user->setBio($data['bio']);
+        if (isset($data['displayName'])) $user->setDisplayName($data['displayName']);
+        if (isset($data['location'])) $user->setLocation($data['location']);
+        if (isset($data['website'])) $user->setWebsite($data['website']);
+        if (isset($data['avatar'])) $user->setAvatar($data['avatar']);
+        if (isset($data['banner'])) $user->setBanner($data['banner']);
 
         $this->entityManager->flush();
     }
 
-    public function toggleFollow(User $currentUser, User $targetUser): array
+    public function toggleFollow(User $currentUser, User $userToFollow): array
     {
-        if ($currentUser === $targetUser) {
-            throw new Exception('Vous ne pouvez pas vous suivre vous-même.', 400);
-        }
-
-        if ($targetUser->getBlockedUsers()->contains($currentUser)) {
-            throw new Exception('Vous ne pouvez pas suivre un utilisateur qui vous a bloqué.', 403);
-        }
-
-        if ($currentUser->getBlockedUsers()->contains($targetUser)) {
-            throw new Exception('Veuillez débloquer cet utilisateur pour le suivre.', 403);
-        }
-
-        $isFollowing = false;
-        if ($currentUser->getFollowing() && $currentUser->getFollowing()->contains($targetUser)) {
-            $currentUser->removeFollowing($targetUser);
+        if ($currentUser->getFollowing()->contains($userToFollow)) {
+            $currentUser->removeFollowing($userToFollow);
+            $isFollowing = false;
         } else {
-            if ($currentUser->getFollowing()) {
-                $currentUser->addFollowing($targetUser);
-            }
+            $currentUser->addFollowing($userToFollow);
             $isFollowing = true;
         }
 
@@ -49,38 +58,38 @@ class ProfileManager
 
         return [
             'isFollowing' => $isFollowing,
-            'followersCount' => $targetUser->getFollowers() ? $targetUser->getFollowers()->count() : 0
+            'followersCount' => $userToFollow->getFollowers()->count()
         ];
     }
 
-    public function toggleBlock(User $currentUser, User $targetUser): array
+    public function toggleBlock(User $currentUser, User $userToBlock): array
     {
-        if ($currentUser === $targetUser) {
-            throw new Exception('Vous ne pouvez pas vous bloquer vous-même.', 400);
-        }
-
-        $isBlocked = false;
-
-        if ($currentUser->getBlockedUsers() && $currentUser->getBlockedUsers()->contains($targetUser)) {
-            $currentUser->removeBlockedUser($targetUser);
+        if ($currentUser->getBlockedUsers()->contains($userToBlock)) {
+            $currentUser->removeBlockedUser($userToBlock);
+            $isBlocked = false;
         } else {
-            $currentUser->addBlockedUser($targetUser);
+            $currentUser->addBlockedUser($userToBlock);
             $isBlocked = true;
-
-            if ($currentUser->getFollowing()->contains($targetUser)) {
-                $currentUser->removeFollowing($targetUser);
-            }
-            if ($targetUser->getFollowing()->contains($currentUser)) {
-                $targetUser->removeFollowing($currentUser);
-            }
+            $currentUser->removeFollowing($userToBlock);
         }
 
         $this->entityManager->flush();
 
         return [
             'isBlocked' => $isBlocked,
-            'isFollowing' => $currentUser->getFollowing()->contains($targetUser),
-            'followersCount' => $targetUser->getFollowers() ? $targetUser->getFollowers()->count() : 0
+            'isFollowing' => false,
+            'followersCount' => $userToBlock->getFollowers()->count()
         ];
+    }
+
+    public function getBlockedUsersData(User $user): array
+    {
+        return array_map(function(User $blocked) {
+            return [
+                'id' => $blocked->getId(),
+                'displayName' => $blocked->getDisplayName() ?? $blocked->getEmail(),
+                'avatar' => $blocked->getAvatar()
+            ];
+        }, $user->getBlockedUsers()->toArray());
     }
 }
