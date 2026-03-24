@@ -21,20 +21,28 @@ class PostFormatter
         $currentUser = $this->security->getUser();
         $author = $post->getAuthor();
         $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
+        $isCensored = $post->getIsCensored();
+
+        $content = $post->getContent();
+        if ($isBanned) {
+            $content = 'Ce compte a été bloqué pour non respect des conditions d\'utilisation.';
+        } elseif ($isCensored) {
+            $content = 'Ce message enfreint les conditions d\'utilisation de la plateforme';
+        }
 
         return [
             'id' => $post->getId(),
-            'content' => $isBanned ? 'Ce compte a été bloqué pour non respect des conditions d\'utilisation.' : $post->getContent(),
+            'content' => $content,
             'createdAt' => $post->getCreatedAt()->format('c'),
-            'likeCount' => $isBanned ? 0 : $post->getLikedBy()->count(),
-            'isLiked' => $isBanned ? false : ($currentUser ? $post->getLikedBy()->contains($currentUser) : false),
-            'mediaUrls' => $post->getMediaUrls(),
+            'likeCount' => ($isBanned || $isCensored) ? 0 : $post->getLikedBy()->count(),
+            'isLiked' => ($isBanned || $isCensored) ? false : ($currentUser ? $post->getLikedBy()->contains($currentUser) : false),
+            'mediaUrls' => $isCensored ? [] : $post->getMediaUrls(),
             'author' => [
                 'id' => $author->getId(),
                 'displayName' => $author->getDisplayName() ?? $author->getEmail(),
                 'avatar' => $author->getAvatar(),
             ],
-            'replies' => $this->formatPosts($post->getReplies()->toArray()),
+            'replies' => $isCensored ? [] : $this->formatPosts($post->getReplies()->toArray()),
             'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
         ];
     }

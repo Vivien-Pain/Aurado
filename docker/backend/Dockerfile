@@ -11,10 +11,12 @@ RUN apt-get update && \
     unzip \
     libzip-dev \
     libpq-dev \
-    libonig-dev
+    libonig-dev \
+    libicu-dev
 
-# Install PDO MySQL extension
-RUN docker-php-ext-install pdo_mysql
+# Configure and Install PHP extensions (PDO MySQL + intl)
+RUN docker-php-ext-configure intl && \
+    docker-php-ext-install pdo_mysql intl
 
 # Install Composer globally
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer

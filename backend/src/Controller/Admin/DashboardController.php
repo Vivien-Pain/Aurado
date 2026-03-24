@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Post;
 use App\Entity\User;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
@@ -19,11 +20,11 @@ class DashboardController extends AbstractDashboardController
     {
         $adminUrlGenerator = $this->container->get(AdminUrlGenerator::class);
 
-        if ($this->container->get('request_stack')->getCurrentRequest()->query->get('crudAction')) {
-            return parent::index();
-        }
-
-        return $this->redirect($adminUrlGenerator->setController(UserCrudController::class)->generateUrl());
+        // On supprime le `parent::index()` qui cassait le contexte CRUD.
+        // On redirige proprement vers l'index des utilisateurs par défaut.
+        return $this->redirect(
+            $adminUrlGenerator->setController(UserCrudController::class)->generateUrl()
+        );
     }
 
     public function configureDashboard(): Dashboard
@@ -34,10 +35,13 @@ class DashboardController extends AbstractDashboardController
     public function configureMenuItems(): iterable
     {
         yield MenuItem::linkToDashboard('Accueil', 'fa fa-home');
-        yield MenuItem::linkToRoute('Utilisateurs', 'fas fa-users', 'admin', [
-            'crudAction' => 'index',
-            'crudControllerFqcn' => UserCrudController::class,
-        ]);
+
+        // SOLUTION : linkToCrud prend l'Entité en 3ème paramètre, et on sécurise en forçant le contrôleur cible.
+        yield MenuItem::linkToCrud('Utilisateurs', 'fas fa-users', User::class)
+            ->setController(UserCrudController::class);
+
+        yield MenuItem::linkToCrud('Messages', 'fas fa-comments', Post::class)
+            ->setController(PostCrudController::class);
 
         yield MenuItem::section('Action');
         yield MenuItem::linkToLogout('Déconnexion', 'fas fa-sign-out-alt');

@@ -32,7 +32,6 @@ class Post
     #[Groups(['post:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
-    // CORRECTION : Renommé 'likes' en 'likedBy'
     #[ORM\ManyToMany(targetEntity: User::class)]
     #[ORM\JoinTable(name: 'post_likes')]
     private Collection $likedBy;
@@ -49,10 +48,14 @@ class Post
     #[Groups(['post:read'])]
     private ?array $mediaUrls = [];
 
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[Groups(['post:read'])]
+    private bool $isCensored = false;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
-        $this->likedBy = new ArrayCollection(); // CORRECTION
+        $this->likedBy = new ArrayCollection();
         $this->replies = new ArrayCollection();
     }
 
@@ -105,7 +108,6 @@ class Post
         return $this;
     }
 
-    // CORRECTION DES MÉTHODES CI-DESSOUS
     public function getLikedBy(): Collection
     {
         return $this->likedBy;
@@ -133,7 +135,6 @@ class Post
         return $this->likedBy->count();
     }
 
-    // LE RESTE NE CHANGE PAS
     public function getParent(): ?self
     {
         return $this->parent;
@@ -205,6 +206,18 @@ class Post
             unset($mediaUrls[$key]);
             $this->mediaUrls = array_values($mediaUrls);
         }
+
+        return $this;
+    }
+
+    public function getIsCensored(): bool
+    {
+        return $this->isCensored;
+    }
+
+    public function setIsCensored(bool $isCensored): static
+    {
+        $this->isCensored = $isCensored;
 
         return $this;
     }
