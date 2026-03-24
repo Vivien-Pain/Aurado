@@ -16,7 +16,7 @@ interface EditPostModalProps {
     isSubmittingEdit: boolean;
     onClose: () => void;
     baseUrl: string;
-    editFileInputRef: RefObject<HTMLInputElement>;
+    editFileInputRef: RefObject<HTMLInputElement | null>;
 }
 
 export function EditPostModal(props: EditPostModalProps) {

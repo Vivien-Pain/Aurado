@@ -57,6 +57,7 @@ class Post
         $this->createdAt = new \DateTimeImmutable();
         $this->likedBy = new ArrayCollection();
         $this->replies = new ArrayCollection();
+        $this->mediaUrls = []; // Initialisation forcée
     }
 
     #[ORM\PrePersist]
@@ -80,7 +81,6 @@ class Post
     public function setContent(string $content): static
     {
         $this->content = $content;
-
         return $this;
     }
 
@@ -92,7 +92,6 @@ class Post
     public function setAuthor(?User $author): static
     {
         $this->author = $author;
-
         return $this;
     }
 
@@ -104,7 +103,6 @@ class Post
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
-
         return $this;
     }
 
@@ -118,14 +116,12 @@ class Post
         if (!$this->likedBy->contains($user)) {
             $this->likedBy->add($user);
         }
-
         return $this;
     }
 
     public function removeLikedBy(User $user): static
     {
         $this->likedBy->removeElement($user);
-
         return $this;
     }
 
@@ -143,7 +139,6 @@ class Post
     public function setParent(?self $parent): static
     {
         $this->parent = $parent;
-
         return $this;
     }
 
@@ -158,7 +153,6 @@ class Post
             $this->replies->add($reply);
             $reply->setParent($this);
         }
-
         return $this;
     }
 
@@ -169,10 +163,12 @@ class Post
                 $reply->setParent(null);
             }
         }
-
         return $this;
     }
 
+    /**
+     * Correction ici : On force le retour d'un tableau vide si NULL
+     */
     public function getMediaUrls(): array
     {
         return $this->mediaUrls ?? [];
@@ -180,33 +176,28 @@ class Post
 
     public function setMediaUrls(?array $mediaUrls): static
     {
-        $this->mediaUrls = $mediaUrls;
-
+        $this->mediaUrls = $mediaUrls ?? [];
         return $this;
     }
 
     public function addMediaUrl(string $mediaUrl): static
     {
-        $mediaUrls = $this->mediaUrls ?? [];
-
+        $mediaUrls = $this->getMediaUrls();
         if (!in_array($mediaUrl, $mediaUrls, true)) {
             $mediaUrls[] = $mediaUrl;
             $this->mediaUrls = $mediaUrls;
         }
-
         return $this;
     }
 
     public function removeMediaUrl(string $mediaUrl): static
     {
-        $mediaUrls = $this->mediaUrls ?? [];
-
+        $mediaUrls = $this->getMediaUrls();
         $key = array_search($mediaUrl, $mediaUrls, true);
         if ($key !== false) {
             unset($mediaUrls[$key]);
             $this->mediaUrls = array_values($mediaUrls);
         }
-
         return $this;
     }
 
@@ -218,7 +209,6 @@ class Post
     public function setIsCensored(bool $isCensored): static
     {
         $this->isCensored = $isCensored;
-
         return $this;
     }
 }

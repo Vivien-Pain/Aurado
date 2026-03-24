@@ -9,17 +9,21 @@ class PostFormatter
 {
     public function __construct(private readonly Security $security) {}
 
-    public function formatPosts(array $posts): array
+    public function formatPosts(iterable $posts): array
     {
-        return array_map(function (Post $post) {
-            return $this->formatPost($post);
-        }, $posts);
+        $result = [];
+        foreach ($posts as $post) {
+            $result[] = $this->formatPost($post);
+        }
+        return $result;
     }
 
     public function formatPost(Post $post): array
     {
         $currentUser = $this->security->getUser();
         $author = $post->getAuthor();
+
+        // Sécurité si l'auteur est banni
         $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
         $isCensored = $post->getIsCensored();
 
@@ -33,10 +37,11 @@ class PostFormatter
         return [
             'id' => $post->getId(),
             'content' => $content,
-            'createdAt' => $post->getCreatedAt()->format('c'),
+            'createdAt' => $post->getCreatedAt() ? $post->getCreatedAt()->format('c') : null,
             'likeCount' => ($isBanned || $isCensored) ? 0 : $post->getLikedBy()->count(),
             'isLiked' => ($isBanned || $isCensored) ? false : ($currentUser ? $post->getLikedBy()->contains($currentUser) : false),
-            'mediaUrls' => $isCensored ? [] : $post->getMediaUrls(),
+            // Sécurisation ici : on s'assure d'avoir un tableau
+            'mediaUrls' => $isCensored ? [] : ($post->getMediaUrls() ?? []),
             'author' => [
                 'id' => $author->getId(),
                 'displayName' => $author->getDisplayName() ?? $author->getEmail(),
