@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle } from "lucide-react";
+import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle, Unlock } from "lucide-react";
 import { motion } from "motion/react";
 
 const ANIMATION_Y = 20;
@@ -83,23 +83,18 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
             <motion.div initial={{ opacity: 0, y: ANIMATION_Y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex flex-col items-center px-4 sm:px-6 py-6">
                 <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }} className="relative">
                     <Avatar size="profile" className="border-4 border-white -mt-12 sm:-mt-16 bg-white shadow-lg">
+                        {/* On ne rend AvatarImage QUE si on a une URL ET pas d'erreur, sinon on laisse le Fallback */}
                         {profile.avatar && !avatarError ? (
                             <AvatarImage
                                 src={profile.avatar}
                                 alt={`Avatar de ${displayName}`}
                                 onError={() => setAvatarError(true)}
                             />
-                        ) : (
-                            <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold">
-                                {initials}
-                            </AvatarFallback>
-                        )}
+                        ) : null}
+                        <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold">
+                            {initials}
+                        </AvatarFallback>
                     </Avatar>
-                    {avatarError && (
-                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-red-50 text-red-600 text-[10px] px-2 py-0.5 rounded-full border border-red-100 flex items-center gap-1 shadow-sm">
-                            <AlertCircle size={10}/> Image invalide
-                        </div>
-                    )}
                 </motion.div>
 
                 <div className="mt-4 text-center">
@@ -112,27 +107,40 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                     </div>
                 )}
 
-                <div className="mt-4 flex gap-3 justify-center items-center">
+                <div className="mt-4 flex gap-3 justify-center items-center w-full">
                     {!isOwnProfile ? (
                         <>
-                            <Button
-                                onClick={onToggleFollow}
-                                variant={profile.isFollowing ? "secondary" : "default"}
-                                className="rounded-full px-5"
-                                aria-pressed={profile.isFollowing}
-                            >
-                                {profile.isFollowing ? <UserMinus size={18} aria-hidden="true" /> : <UserPlus size={18} aria-hidden="true" />}
-                                {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
-                            </Button>
+                            {profile.isBlocked ? (
+                                <Button
+                                    onClick={onToggleBlock}
+                                    variant="destructive"
+                                    className="rounded-full px-8 animate-in fade-in zoom-in duration-300"
+                                >
+                                    <Unlock size={18} className="mr-2" />
+                                    Débloquer pour suivre
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button
+                                        onClick={onToggleFollow}
+                                        variant={profile.isFollowing ? "default" : "default"}
+                                        className="rounded-full px-5"
+                                        aria-pressed={profile.isFollowing}
+                                    >
+                                        {profile.isFollowing ? <UserMinus size={18} className="mr-2" /> : <UserPlus size={18} className="mr-2" />}
+                                        {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
+                                    </Button>
 
-                            <Button
-                                onClick={onToggleBlock}
-                                variant="outline"
-                                className="rounded-full px-5 text-rose-500 border-rose-500 hover:bg-rose-50"
-                            >
-                                <Ban size={18} aria-hidden="true" />
-                                {profile.isBlocked ? 'Débloquer' : 'Bloquer'}
-                            </Button>
+                                    <Button
+                                        onClick={onToggleBlock}
+                                        variant="outline"
+                                        className="rounded-full px-5 text-rose-500 border-rose-500 hover:bg-rose-50"
+                                    >
+                                        <Ban size={18} className="mr-2" />
+                                        Bloquer
+                                    </Button>
+                                </>
+                            )}
                         </>
                     ) : (
                         <Button

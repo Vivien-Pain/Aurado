@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Loader2, ShieldBan, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -11,31 +12,71 @@ interface BlockedUsersModalProps {
     onUnblock: (id: number) => void;
 }
 
+const getInitials = (name: string): string => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase() || '?';
+};
+
 export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }: BlockedUsersModalProps) {
+    // État pour suivre les images en erreur individuellement
+    const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
+
+    const handleImageError = (id: number) => {
+        setFailedImages(prev => ({ ...prev, [id]: true }));
+    };
+
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+            >
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2"><ShieldBan size={20} /> Comptes bloqués</h3>
-                    <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full"><X size={20} /></Button>
+                    <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                        <ShieldBan size={20} /> Comptes bloqués
+                    </h3>
+                    <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full">
+                        <X size={20} />
+                    </Button>
                 </div>
+
                 <div className="overflow-y-auto p-2">
                     {loading ? (
-                        <div className="flex justify-center p-8"><Loader2 className="animate-spin text-brand" /></div>
+                        <div className="flex justify-center p-8">
+                            <Loader2 className="animate-spin text-brand" />
+                        </div>
                     ) : blockedUsers.length === 0 ? (
-                        <div className="text-center p-8 text-gray-500">Vous n'avez bloqué personne.</div>
+                        <div className="text-center p-8 text-gray-500">
+                            Vous n'avez bloqué personne.
+                        </div>
                     ) : (
                         <div className="flex flex-col divide-y divide-gray-50">
                             {blockedUsers.map(u => (
                                 <div key={u.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
                                     <div className="flex items-center gap-3">
                                         <Avatar>
-                                            <AvatarImage src={u.avatar} />
-                                            <AvatarFallback>{u.displayName.charAt(0).toUpperCase()}</AvatarFallback>
+                                            {u.avatar && !failedImages[u.id] ? (
+                                                <AvatarImage
+                                                    src={u.avatar}
+                                                    onError={() => handleImageError(u.id)}
+                                                    alt={u.displayName}
+                                                />
+                                            ) : null}
+                                            <AvatarFallback className="bg-brand text-white font-medium">
+                                                {getInitials(u.displayName)}
+                                            </AvatarFallback>
                                         </Avatar>
                                         <span className="font-semibold text-gray-900">{u.displayName}</span>
                                     </div>
-                                    <Button variant="outline" size="sm" onClick={() => onUnblock(u.id)} className="rounded-full">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => onUnblock(u.id)}
+                                        className="rounded-full"
+                                    >
                                         Débloquer
                                     </Button>
                                 </div>

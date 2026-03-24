@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
+
 interface AuthContextType {
     token: string | null;
     userId: string | null;
@@ -10,8 +11,22 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
-    const [userId, setUserId] = useState<string | null>(localStorage.getItem('userId'));
+    // Initialisation sécurisée : on vérifie que le token n'est pas la chaîne de texte "null" ou "undefined"
+    const [token, setToken] = useState<string | null>(() => {
+        const storedToken = localStorage.getItem('token');
+        if (!storedToken || storedToken === 'null' || storedToken === 'undefined') {
+            return null;
+        }
+        return storedToken;
+    });
+
+    const [userId, setUserId] = useState<string | null>(() => {
+        const storedUserId = localStorage.getItem('userId');
+        if (!storedUserId || storedUserId === 'null' || storedUserId === 'undefined') {
+            return null;
+        }
+        return storedUserId;
+    });
 
     const login = (newToken: string, newUserId: string, newUserName?: string) => {
         localStorage.setItem('token', newToken);
@@ -33,9 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return (
         <AuthContext.Provider value={{ token, userId, login, logout, isAuthenticated: !!token }}>
-    {children}
-    </AuthContext.Provider>
-);
+            {children}
+        </AuthContext.Provider>
+    );
 }
 
 export function useAuth() {
