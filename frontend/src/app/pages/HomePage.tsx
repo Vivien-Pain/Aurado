@@ -37,7 +37,6 @@ export function HomePage() {
                 setCurrentUserAvatar(null);
             }
         } catch (error) {
-            // Silence is golden
         }
     }, [currentUserId]);
 

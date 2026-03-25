@@ -132,7 +132,7 @@ export function ProfilePage() {
     const handleOpenEditModal = () => {
         setEditForm({
             bio: profile?.bio || '',
-            avatar: profile?.avatar && profile.avatar !== 'https://github.com/shadcn.png' ? profile.avatar : '',
+            avatar: profile?.avatar && profile.avatar !== '' ? profile.avatar : '',
             banner: profile?.banner && profile.banner !== 'https://images.unsplash.com/photo-1614850523459-c2f4c699c52e' ? profile.banner : '',
             location: profile?.location || '',
             website: profile?.website || ''

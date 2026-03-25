@@ -18,7 +18,7 @@ interface PostListProps {
 }
 
 export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostListProps) {
-    const { userId: currentUserId } = useAuth(); // <-- UTILISATION DU STORE (Plus de localStorage !)
+    const { userId: currentUserId } = useAuth();
 
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);

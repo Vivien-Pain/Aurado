@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect, type ChangeEvent, type FormEv
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { createPost } from '../../../lib/api';
-import { getDisplayName, getInitials } from '../../../lib/formatters'; // <-- IMPORT
+import { getDisplayName, getInitials } from '../../../lib/formatters';
 import { motion } from 'motion/react';
 import { Loader2, Image as ImageIcon, X } from 'lucide-react';
 

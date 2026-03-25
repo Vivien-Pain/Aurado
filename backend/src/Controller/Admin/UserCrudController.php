@@ -31,8 +31,6 @@ class UserCrudController extends AbstractCrudController
             IdField::new('id', 'ID')->hideOnForm(),
             EmailField::new('email', 'Adresse Email'),
             TextField::new('displayName', 'Pseudo'),
-
-            // Utilisation de ChoiceField pour restreindre les options
             ChoiceField::new('roles', 'Rôles')
                 ->setChoices([
                     'Utilisateur' => 'ROLE_USER',

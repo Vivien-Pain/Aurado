@@ -8,7 +8,6 @@ export const getAuthHeaders = (): HeadersInit => {
     return headers;
 };
 
-
 const checkAuthError = (response: Response) => {
     if (response.status === 401) {
         localStorage.removeItem('token');

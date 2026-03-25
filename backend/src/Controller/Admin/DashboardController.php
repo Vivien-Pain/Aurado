@@ -20,8 +20,6 @@ class DashboardController extends AbstractDashboardController
     {
         $adminUrlGenerator = $this->container->get(AdminUrlGenerator::class);
 
-        // On supprime le `parent::index()` qui cassait le contexte CRUD.
-        // On redirige proprement vers l'index des utilisateurs par défaut.
         return $this->redirect(
             $adminUrlGenerator->setController(UserCrudController::class)->generateUrl()
         );
@@ -36,7 +34,6 @@ class DashboardController extends AbstractDashboardController
     {
         yield MenuItem::linkToDashboard('Accueil', 'fa fa-home');
 
-        // SOLUTION : linkToCrud prend l'Entité en 3ème paramètre, et on sécurise en forçant le contrôleur cible.
         yield MenuItem::linkToCrud('Utilisateurs', 'fas fa-users', User::class)
             ->setController(UserCrudController::class);
 

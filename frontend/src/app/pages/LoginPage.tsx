@@ -9,7 +9,7 @@ import { motion } from 'motion/react';
 
 export default function LoginPage() {
     const navigate = useNavigate();
-    const { login } = useAuth(); // Import du store !
+    const { login } = useAuth();
 
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [error, setError] = useState<string | null>(null);

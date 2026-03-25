@@ -29,8 +29,6 @@ class PostCrudController extends AbstractCrudController
             ->setDefaultSort(['createdAt' => 'DESC']);
     }
 
-    // BONUS SÉCURITÉ : On empêche l'admin de créer des faux messages,
-    // et on ajoute le bouton "Détail" pour lire un long message en plein écran.
     public function configureActions(Actions $actions): Actions
     {
         return $actions
@@ -43,7 +41,6 @@ class PostCrudController extends AbstractCrudController
         return [
             IdField::new('id')->hideOnForm(),
 
-            // SOLUTION : On désactive l'édition HTML de ce champ (il sera grisé)
             TextareaField::new('content', 'Contenu')
                 ->setFormTypeOption('disabled', true),
 

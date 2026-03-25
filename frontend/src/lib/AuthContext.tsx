@@ -11,7 +11,6 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    // Initialisation sécurisée : on vérifie que le token n'est pas la chaîne de texte "null" ou "undefined"
     const [token, setToken] = useState<string | null>(() => {
         const storedToken = localStorage.getItem('token');
         if (!storedToken || storedToken === 'null' || storedToken === 'undefined') {

@@ -26,7 +26,7 @@ class ProfileManager
             'website' => $user->getWebsite(),
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
-            'postsCount' => $this->postRepository->count(['author' => $user]), // <-- CORRECTION ICI
+            'postsCount' => $this->postRepository->count(['author' => $user]),
             'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
             'isBlocked' => $currentUser ? $currentUser->getBlockedUsers()->contains($user) : false,
         ];
