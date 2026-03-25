@@ -11,21 +11,14 @@ class PostManager
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly PostRepository $postRepository,
         private readonly FileUploader $fileUploader
     ) {}
-
-    public function getPosts(int $limit, int $offset, string $feedType, ?string $userId, ?User $currentUser = null): array
-    {
-        return $this->postRepository->findWithFilters($limit, $offset, $feedType, $userId, $currentUser);
-    }
 
     public function createPost(User $author, string $content, ?int $parentId, array $files): Post
     {
         $post = new Post();
         $post->setAuthor($author);
         $post->setContent($content);
-        $post->setCreatedAt(new \DateTimeImmutable());
 
         if ($parentId) {
             $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
@@ -59,7 +52,7 @@ class PostManager
     {
         $post->setContent($content);
 
-        $currentMedia = $post->getMediaUrls() ?? [];
+        $currentMedia = $post->getMediaUrls();
         $post->setMediaUrls(array_values(array_diff($currentMedia, $removedMedia)));
 
         foreach ($newFiles as $file) {

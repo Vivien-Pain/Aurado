@@ -10,7 +10,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
-#[ORM\HasLifecycleCallbacks]
 class Post
 {
     #[ORM\Id]
@@ -57,15 +56,6 @@ class Post
         $this->createdAt = new \DateTimeImmutable();
         $this->likedBy = new ArrayCollection();
         $this->replies = new ArrayCollection();
-        $this->mediaUrls = []; // Initialisation forcée
-    }
-
-    #[ORM\PrePersist]
-    public function setCreatedAtValue(): void
-    {
-        if ($this->createdAt === null) {
-            $this->createdAt = new \DateTimeImmutable();
-        }
     }
 
     public function getId(): ?int
@@ -166,9 +156,6 @@ class Post
         return $this;
     }
 
-    /**
-     * Correction ici : On force le retour d'un tableau vide si NULL
-     */
     public function getMediaUrls(): array
     {
         return $this->mediaUrls ?? [];

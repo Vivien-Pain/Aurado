@@ -3,28 +3,23 @@
 namespace App\Service;
 
 use App\Entity\Post;
-use Symfony\Bundle\SecurityBundle\Security;
+use App\Entity\User;
 
 class PostFormatter
 {
-    public function __construct(private readonly Security $security) {}
-
-    public function formatPosts(iterable $posts): array
+    public function formatPosts(iterable $posts, ?User $currentUser = null): array
     {
         $result = [];
         foreach ($posts as $post) {
-            $result[] = $this->formatPost($post);
+            $result[] = $this->formatPost($post, $currentUser);
         }
         return $result;
     }
 
-    public function formatPost(Post $post): array
+    public function formatPost(Post $post, ?User $currentUser = null): array
     {
-        $currentUser = $this->security->getUser();
         $author = $post->getAuthor();
-
-        // Sécurité si l'auteur est banni
-        $isBanned = method_exists($author, 'isBanned') ? $author->isBanned() : false;
+        $isBanned = $author->isBanned();
         $isCensored = $post->getIsCensored();
 
         $content = $post->getContent();
@@ -37,18 +32,17 @@ class PostFormatter
         return [
             'id' => $post->getId(),
             'content' => $content,
-            'createdAt' => $post->getCreatedAt() ? $post->getCreatedAt()->format('c') : null,
+            'createdAt' => $post->getCreatedAt()?->format('c'),
             'likeCount' => ($isBanned || $isCensored) ? 0 : $post->getLikedBy()->count(),
             'isLiked' => ($isBanned || $isCensored) ? false : ($currentUser ? $post->getLikedBy()->contains($currentUser) : false),
-            // Sécurisation ici : on s'assure d'avoir un tableau
-            'mediaUrls' => $isCensored ? [] : ($post->getMediaUrls() ?? []),
+            'mediaUrls' => $isCensored ? [] : $post->getMediaUrls(),
             'author' => [
                 'id' => $author->getId(),
                 'displayName' => $author->getDisplayName() ?? $author->getEmail(),
                 'avatar' => $author->getAvatar(),
             ],
-            'replies' => $isCensored ? [] : $this->formatPosts($post->getReplies()->toArray()),
-            'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
+            'replies' => $isCensored ? [] : $this->formatPosts($post->getReplies()->toArray(), $currentUser),
+            'parentId' => $post->getParent()?->getId(),
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 use Exception;
 
 class RegistrationManager
@@ -25,7 +26,7 @@ class RegistrationManager
         $this->validateUserEntity($user);
         $this->validatePassword($data['password'] ?? '', $data['username'] ?? '');
 
-        $user->setPassword($this->passwordHasher->hashPassword($user, $data['password'] ?? ''));
+        $user->setPassword($this->passwordHasher->hashPassword($user, $data['password']));
 
         if (method_exists($user, 'setIsVerified')) {
             $user->setIsVerified(true);
@@ -39,26 +40,49 @@ class RegistrationManager
     {
         $errors = $this->validator->validate($user);
         if (count($errors) > 0) {
-            $errorMessages = [];
+            $messages = [];
             foreach ($errors as $error) {
-                $errorMessages[] = $error->getMessage();
+                $messages[] = $error->getMessage();
             }
-            throw new Exception(implode(', ', $errorMessages), 400);
+            throw new Exception(implode(', ', $messages), 400);
         }
     }
 
     private function validatePassword(string $password, string $username): void
     {
-        $passwordErrors = [];
-        if (strlen($password) < 8) $passwordErrors[] = "Le mot de passe doit faire au moins 8 caracteres.";
-        if (!preg_match('/[A-Z]/', $password)) $passwordErrors[] = "Le mot de passe doit contenir au moins une majuscule.";
-        if (!preg_match('/[a-z]/', $password)) $passwordErrors[] = "Le mot de passe doit contenir au moins une minuscule.";
-        if (!preg_match('/[0-9]/', $password)) $passwordErrors[] = "Le mot de passe doit contenir au moins un chiffre.";
-        if (!preg_match('/[@$!%*?&_#-]/', $password)) $passwordErrors[] = "Le mot de passe doit contenir au moins un caractere special (@$!%*?&_#-).";
-        if (!empty($username) && stripos($password, $username) !== false) $passwordErrors[] = "Le mot de passe ne doit pas contenir votre nom d'utilisateur.";
+        $constraints = [
+            new Assert\NotBlank(['message' => 'Le mot de passe est obligatoire.']),
+            new Assert\Length(['min' => 8, 'minMessage' => 'Le mot de passe doit faire au moins 8 caractères.']),
+            new Assert\Regex([
+                'pattern' => '/[A-Z]/',
+                'message' => 'Le mot de passe doit contenir au moins une majuscule.'
+            ]),
+            new Assert\Regex([
+                'pattern' => '/[a-z]/',
+                'message' => 'Le mot de passe doit contenir au moins une minuscule.'
+            ]),
+            new Assert\Regex([
+                'pattern' => '/[0-9]/',
+                'message' => 'Le mot de passe doit contenir au moins un chiffre.'
+            ]),
+            new Assert\Regex([
+                'pattern' => '/[@$!%*?&_#-]/',
+                'message' => 'Le mot de passe doit contenir au moins un caractère spécial.'
+            ]),
+        ];
 
-        if (!empty($passwordErrors)) {
-            throw new Exception(implode(', ', $passwordErrors), 400);
+        $errors = $this->validator->validate($password, $constraints);
+
+        if (count($errors) > 0) {
+            $messages = [];
+            foreach ($errors as $error) {
+                $messages[] = $error->getMessage();
+            }
+            throw new Exception(implode(', ', $messages), 400);
+        }
+
+        if (!empty($username) && stripos($password, $username) !== false) {
+            throw new Exception("Le mot de passe ne doit pas contenir votre nom d'utilisateur.", 400);
         }
     }
 }

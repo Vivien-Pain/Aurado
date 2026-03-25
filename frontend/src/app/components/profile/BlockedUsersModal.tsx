@@ -4,6 +4,7 @@ import { Loader2, ShieldBan, X } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { type BlockedUser } from '../../../lib/api';
+import { getInitials } from '../../../lib/formatters';
 
 interface BlockedUsersModalProps {
     blockedUsers: BlockedUser[];
@@ -12,14 +13,7 @@ interface BlockedUsersModalProps {
     onUnblock: (id: number) => void;
 }
 
-const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase() || '?';
-};
-
 export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }: BlockedUsersModalProps) {
-    // État pour suivre les images en erreur individuellement
     const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
     const handleImageError = (id: number) => {

@@ -33,8 +33,8 @@ export interface Post {
     author: User;
     createdAt: string;
     replies?: Post[];
-    isLiked?: boolean;
-    likeCount?: number;
+    isLiked: boolean;
+    likeCount: number;
     mediaUrls?: string[];
     parentId?: number | null;
 }
@@ -48,10 +48,10 @@ export interface ProfileData {
     bio?: string;
     location?: string;
     website?: string;
-    isFollowing?: boolean;
-    isBlocked?: boolean;
-    followersCount?: number;
-    followingCount?: number;
+    isFollowing: boolean;
+    isBlocked: boolean;
+    followersCount: number;
+    followingCount: number;
 }
 
 export interface BlockedUser {
@@ -100,7 +100,7 @@ export const editPost = async (id: number, formData: FormData): Promise<Post> =>
     const headers = getAuthHeaders() as Record<string, string>;
     delete headers['Content-Type'];
 
-    const response = await fetch(`${API_URL}/posts/${id}/edit`, {
+    const response = await fetch(`${API_URL}/posts/${id}`, {
         method: 'POST',
         headers: headers,
         body: formData

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Post;
+use App\Repository\PostRepository;
 use App\Service\PostFormatter;
 use App\Service\PostManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,7 +17,8 @@ class PostController extends AbstractController
 {
     public function __construct(
         private readonly PostManager $postManager,
-        private readonly PostFormatter $postFormatter
+        private readonly PostFormatter $postFormatter,
+        private readonly PostRepository $postRepository
     ) {}
 
     #[Route('', name: 'api_posts_index', methods: ['GET'])]
@@ -26,9 +28,11 @@ class PostController extends AbstractController
         $offset = $request->query->getInt('offset', 0);
         $feedType = $request->query->get('feedType', 'global');
         $userId = $request->query->get('user');
-        $posts = $this->postManager->getPosts($limit, $offset, $feedType, $userId, $this->getUser());
 
-        return $this->json($this->postFormatter->formatPosts($posts));
+        $currentUser = $this->getUser();
+        $posts = $this->postRepository->findWithFilters($limit, $offset, $feedType, $userId, $currentUser);
+
+        return $this->json($this->postFormatter->formatPosts($posts, $currentUser));
     }
 
     #[Route('', name: 'api_posts_create', methods: ['POST'])]
@@ -40,22 +44,28 @@ class PostController extends AbstractController
                 return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
             }
 
-            $content = $request->request->get('content') ?? json_decode($request->getContent(), true)['content'] ?? '';
-            $parentId = $request->request->get('parentId') ?? json_decode($request->getContent(), true)['parentId'] ?? null;
+            $data = $request->request->all();
+            if (empty($data)) {
+                $data = json_decode($request->getContent(), true) ?? [];
+            }
+
+            $content = $data['content'] ?? '';
+            $parentId = $data['parentId'] ?? null;
             $files = $request->files->get('media') ?? [];
 
             $post = $this->postManager->createPost($user, $content, $parentId, $files);
 
-            return $this->json($this->postFormatter->formatPost($post), Response::HTTP_CREATED);
+            return $this->json($this->postFormatter->formatPost($post, $user), Response::HTTP_CREATED);
         } catch (\Exception $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }
 
-    #[Route('/{id}/edit', name: 'api_posts_edit', methods: ['POST'])]
-    public function edit(Post $post, Request $request): JsonResponse
+    #[Route('/{id}', name: 'api_posts_update', methods: ['POST'])]
+    public function update(Post $post, Request $request): JsonResponse
     {
-        if ($post->getAuthor() !== $this->getUser()) {
+        $user = $this->getUser();
+        if ($post->getAuthor() !== $user) {
             return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
         }
 
@@ -66,7 +76,7 @@ class PostController extends AbstractController
 
             $updatedPost = $this->postManager->updatePost($post, $content, $newFiles, $removedMedia);
 
-            return $this->json($this->postFormatter->formatPost($updatedPost));
+            return $this->json($this->postFormatter->formatPost($updatedPost, $user));
         } catch (\Exception $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }

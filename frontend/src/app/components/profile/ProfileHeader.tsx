@@ -3,6 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
 import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle, Unlock } from "lucide-react";
 import { motion } from "motion/react";
+import { getInitials } from "../../../lib/formatters";
 
 const ANIMATION_Y = 20;
 
@@ -46,12 +47,6 @@ const getDisplayName = (profile: UserProfile) => {
     return 'Utilisateur';
 };
 
-const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.substring(0, 2).toUpperCase() || '?';
-};
-
 export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleBlock, onOpenEdit }: ProfileHeaderProps) {
     const [avatarError, setAvatarError] = useState(false);
     const [bannerError, setBannerError] = useState(false);
@@ -83,7 +78,6 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
             <motion.div initial={{ opacity: 0, y: ANIMATION_Y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex flex-col items-center px-4 sm:px-6 py-6">
                 <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }} className="relative">
                     <Avatar size="profile" className="border-4 border-white -mt-12 sm:-mt-16 bg-white shadow-lg">
-                        {/* On ne rend AvatarImage QUE si on a une URL ET pas d'erreur, sinon on laisse le Fallback */}
                         {profile.avatar && !avatarError ? (
                             <AvatarImage
                                 src={profile.avatar}
