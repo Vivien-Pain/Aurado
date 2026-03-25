@@ -4,7 +4,6 @@ namespace App\Service;
 
 use App\Entity\Post;
 use App\Entity\User;
-use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 class PostManager
@@ -14,33 +13,24 @@ class PostManager
         private readonly FileUploader $fileUploader
     ) {}
 
-    public function createPost(User $author, string $content, ?int $parentId, array $files): Post
+    public function createPost(User $user, string $content, ?int $parentId = null, array $files = []): Post
     {
         $post = new Post();
-        $post->setAuthor($author);
+        $post->setAuthor($user);
         $post->setContent($content);
 
         if ($parentId) {
             $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
             if ($parent) {
-                $parentAuthor = $parent->getAuthor();
-
-                if ($parentAuthor->isBanned()) {
-                    throw new \Exception('Impossible de répondre à ce contenu. L\'auteur est banni.');
-                }
-
-                if ($parentAuthor->getBlockedUsers()->contains($author)) {
-                    throw new \Exception('Impossible de répondre : cet utilisateur vous a bloqué.');
-                }
-
                 $post->setParent($parent);
             }
         }
 
+        $mediaUrls = [];
         foreach ($files as $file) {
-            $fileUrl = $this->fileUploader->uploadFile($file, 'media');
-            $post->addMediaUrl($fileUrl);
+            $mediaUrls[] = $this->fileUploader->upload($file);
         }
+        $post->setMediaUrls($mediaUrls);
 
         $this->entityManager->persist($post);
         $this->entityManager->flush();
@@ -48,17 +38,22 @@ class PostManager
         return $post;
     }
 
-    public function updatePost(Post $post, string $content, array $newFiles, array $removedMedia): Post
+    public function updatePost(Post $post, string $content, array $newFiles = [], array $removedMedia = []): Post
     {
         $post->setContent($content);
 
         $currentMedia = $post->getMediaUrls();
-        $post->setMediaUrls(array_values(array_diff($currentMedia, $removedMedia)));
+
+        foreach ($removedMedia as $urlToRemove) {
+            $currentMedia = array_filter($currentMedia, fn($url) => $url !== $urlToRemove);
+            $this->fileUploader->remove($urlToRemove);
+        }
 
         foreach ($newFiles as $file) {
-            $fileUrl = $this->fileUploader->uploadFile($file, 'media');
-            $post->addMediaUrl($fileUrl);
+            $currentMedia[] = $this->fileUploader->upload($file);
         }
+
+        $post->setMediaUrls(array_values($currentMedia));
 
         $this->entityManager->flush();
 
@@ -67,25 +62,21 @@ class PostManager
 
     public function deletePost(Post $post): void
     {
+        foreach ($post->getMediaUrls() as $mediaUrl) {
+            $this->fileUploader->remove($mediaUrl);
+        }
+
         $this->entityManager->remove($post);
         $this->entityManager->flush();
     }
 
     public function toggleLike(Post $post, User $user): array
     {
-        if ($post->getAuthor()->isBanned()) {
-            throw new \Exception('Impossible de liker ce contenu. L\'auteur est banni.');
-        }
-
-        if ($post->getAuthor()->getBlockedUsers()->contains($user)) {
-            throw new \Exception('Impossible de liker : cet utilisateur vous a bloqué.');
-        }
-
-        if ($post->getLikedBy()->contains($user)) {
-            $post->removeLikedBy($user);
+        if ($post->getLikes()->contains($user)) {
+            $post->getLikes()->removeElement($user);
             $isLiked = false;
         } else {
-            $post->addLikedBy($user);
+            $post->getLikes()->add($user);
             $isLiked = true;
         }
 
@@ -93,7 +84,32 @@ class PostManager
 
         return [
             'isLiked' => $isLiked,
-            'likeCount' => $post->getLikedBy()->count()
+            'likeCount' => $post->getLikes()->count(),
         ];
+    }
+
+    public function togglePin(Post $post, User $user): array
+    {
+        if ($post->getAuthor() !== $user) {
+            throw new \Exception("Vous ne pouvez épingler que vos propres posts.");
+        }
+
+        if ($post->isPinned()) {
+            $post->setIsPinned(false);
+            $isPinned = false;
+        } else {
+            $this->entityManager->createQuery(
+                'UPDATE App\Entity\Post p SET p.isPinned = false WHERE p.author = :author'
+            )
+                ->setParameter('author', $user)
+                ->execute();
+
+            $post->setIsPinned(true);
+            $isPinned = true;
+        }
+
+        $this->entityManager->flush();
+
+        return ['isPinned' => $isPinned];
     }
 }

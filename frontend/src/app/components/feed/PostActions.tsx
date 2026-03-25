@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2, Pin } from 'lucide-react';
 import { Button } from '../ui/button';
 
 interface PostActionsProps {
@@ -15,11 +15,14 @@ interface PostActionsProps {
     onEdit: (e: React.MouseEvent) => void;
     onDelete: (e: React.MouseEvent) => void;
     hideRepliesBtn?: boolean;
+    isPinned?: boolean;
+    onPin?: (e: React.MouseEvent) => void;
 }
 
 export const PostActions = ({
                                 isLiked, likeCount, onLike, showReplies, onToggleReplies,
-                                replyCount, isOwnPost, isMenuOpen, setIsMenuOpen, onEdit, onDelete, hideRepliesBtn
+                                replyCount, isOwnPost, isMenuOpen, setIsMenuOpen, onEdit, onDelete, hideRepliesBtn,
+                                isPinned = false, onPin
                             }: PostActionsProps) => {
     return (
         <nav className="flex items-center gap-1">
@@ -50,14 +53,20 @@ export const PostActions = ({
                     </Button>
                     <AnimatePresence>
                         {isMenuOpen && (
-                            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 overflow-hidden">
-                                <Button variant="ghost" onClick={onEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium"><Edit2 size={18} />Modifier</Button>
-                                <Button variant="ghost" onClick={onDelete} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 font-medium"><Trash2 size={18} />Supprimer</Button>
-                            </motion.div>
+                            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute right-8 top-0 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[100] overflow-hidden">
+                        {onPin && (
+                            <Button variant="ghost" onClick={onPin} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium">
+                                <Pin size={18} className={isPinned ? "text-brand" : ""} />
+                                {isPinned ? 'Désépingler' : 'Épingler au profil'}
+                            </Button>
                         )}
-                    </AnimatePresence>
+                        <Button variant="ghost" onClick={onEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium"><Edit2 size={18} />Modifier</Button>
+                        <Button variant="ghost" onClick={onDelete} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 font-medium"><Trash2 size={18} />Supprimer</Button>
+                    </motion.div>
+                    )}
+                </AnimatePresence>
                 </div>
-            )}
+                )}
         </nav>
     );
 };

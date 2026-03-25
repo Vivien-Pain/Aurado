@@ -87,11 +87,54 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
         }
     };
 
+    const handlePinToggle = useCallback((toggledPostId: number, isPinned: boolean) => {
+        setPosts(prevPosts => {
+            const targetPost = prevPosts.find(p => p.id === toggledPostId);
+            if (!targetPost) return prevPosts;
+
+            const updatedPosts = prevPosts.map(p => {
+                if (p.id === toggledPostId) {
+                    return { ...p, isPinned };
+                }
+                if (isPinned && p.author.id === targetPost.author.id) {
+                    return { ...p, isPinned: false };
+                }
+                return p;
+            });
+
+            return updatedPosts.sort((a, b) => {
+                if (a.isPinned && !b.isPinned) return -1;
+                if (!a.isPinned && b.isPinned) return 1;
+                return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            });
+        });
+    }, []);
+
     return (
         <section className="space-y-8 relative" aria-label="Liste des publications">
-            {posts.map((post, index) => (
-                <PostItem key={`post-${post.id}`} post={post} isLastElement={posts.length === index + 1} lastPostElementRef={lastPostElementRef} animDelay={index < FETCH_LIMIT ? index * 0.1 : 0} currentUserId={currentUserId} onDeleteRequest={setPostToDelete} onLike={() => {}} />
-            ))}
+            <AnimatePresence>
+                {posts.map((post, index) => (
+                    <motion.div
+                        key={`post-${post.id}`}
+                        layout
+                        initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                    >
+                        <PostItem
+                            post={post}
+                            isLastElement={posts.length === index + 1}
+                            lastPostElementRef={lastPostElementRef}
+                            animDelay={0}
+                            currentUserId={currentUserId}
+                            onDeleteRequest={setPostToDelete}
+                            onLike={() => {}}
+                            onPinToggle={handlePinToggle}
+                        />
+                    </motion.div>
+                ))}
+            </AnimatePresence>
 
             {loading && <div className="flex justify-center items-center py-4" aria-live="polite"><Loader2 className="w-6 h-6 animate-spin text-brand" /></div>}
             {!hasMore && posts.length > 0 && <p className="text-center text-gray-400 text-sm pb-4" aria-live="polite">Vous avez vu toutes les publications.</p>}

@@ -8,6 +8,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
 class Post
@@ -19,10 +20,11 @@ class Post
     private ?int $id = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Assert\NotBlank]
     #[Groups(['post:read'])]
     private ?string $content = null;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\ManyToOne(inversedBy: 'posts')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['post:read'])]
     private ?User $author = null;
@@ -31,31 +33,33 @@ class Post
     #[Groups(['post:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
-    #[ORM\ManyToMany(targetEntity: User::class)]
-    #[ORM\JoinTable(name: 'post_likes')]
-    private Collection $likedBy;
-
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'replies')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?self $parent = null;
 
-    #[ORM\OneToMany(mappedBy: 'parent', targetEntity: self::class, cascade: ['remove'])]
-    #[Groups(['post:read'])]
+    #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent', cascade: ['remove'])]
     private Collection $replies;
 
-    #[ORM\Column(type: Types::JSON, nullable: true)]
-    #[Groups(['post:read'])]
-    private ?array $mediaUrls = [];
+    #[ORM\ManyToMany(targetEntity: User::class)]
+    #[ORM\JoinTable(name: 'post_likes')]
+    private Collection $likes;
 
-    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[ORM\Column(type: Types::JSON)]
     #[Groups(['post:read'])]
+    private array $mediaUrls = [];
+
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $isCensored = false;
+
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    #[Groups(['post:read'])]
+    private bool $isPinned = false;
 
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
-        $this->likedBy = new ArrayCollection();
         $this->replies = new ArrayCollection();
+        $this->likes = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -96,31 +100,6 @@ class Post
         return $this;
     }
 
-    public function getLikedBy(): Collection
-    {
-        return $this->likedBy;
-    }
-
-    public function addLikedBy(User $user): static
-    {
-        if (!$this->likedBy->contains($user)) {
-            $this->likedBy->add($user);
-        }
-        return $this;
-    }
-
-    public function removeLikedBy(User $user): static
-    {
-        $this->likedBy->removeElement($user);
-        return $this;
-    }
-
-    #[Groups(['post:read'])]
-    public function getLikeCount(): int
-    {
-        return $this->likedBy->count();
-    }
-
     public function getParent(): ?self
     {
         return $this->parent;
@@ -137,58 +116,23 @@ class Post
         return $this->replies;
     }
 
-    public function addReply(self $reply): static
+    public function getLikes(): Collection
     {
-        if (!$this->replies->contains($reply)) {
-            $this->replies->add($reply);
-            $reply->setParent($this);
-        }
-        return $this;
-    }
-
-    public function removeReply(self $reply): static
-    {
-        if ($this->replies->removeElement($reply)) {
-            if ($reply->getParent() === $this) {
-                $reply->setParent(null);
-            }
-        }
-        return $this;
+        return $this->likes;
     }
 
     public function getMediaUrls(): array
     {
-        return $this->mediaUrls ?? [];
+        return $this->mediaUrls;
     }
 
-    public function setMediaUrls(?array $mediaUrls): static
+    public function setMediaUrls(array $mediaUrls): static
     {
-        $this->mediaUrls = $mediaUrls ?? [];
+        $this->mediaUrls = $mediaUrls;
         return $this;
     }
 
-    public function addMediaUrl(string $mediaUrl): static
-    {
-        $mediaUrls = $this->getMediaUrls();
-        if (!in_array($mediaUrl, $mediaUrls, true)) {
-            $mediaUrls[] = $mediaUrl;
-            $this->mediaUrls = $mediaUrls;
-        }
-        return $this;
-    }
-
-    public function removeMediaUrl(string $mediaUrl): static
-    {
-        $mediaUrls = $this->getMediaUrls();
-        $key = array_search($mediaUrl, $mediaUrls, true);
-        if ($key !== false) {
-            unset($mediaUrls[$key]);
-            $this->mediaUrls = array_values($mediaUrls);
-        }
-        return $this;
-    }
-
-    public function getIsCensored(): bool
+    public function isCensored(): bool
     {
         return $this->isCensored;
     }
@@ -196,6 +140,17 @@ class Post
     public function setIsCensored(bool $isCensored): static
     {
         $this->isCensored = $isCensored;
+        return $this;
+    }
+
+    public function isPinned(): bool
+    {
+        return $this->isPinned;
+    }
+
+    public function setIsPinned(bool $isPinned): static
+    {
+        $this->isPinned = $isPinned;
         return $this;
     }
 }

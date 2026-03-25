@@ -7,6 +7,9 @@ use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
+/**
+ * @extends ServiceEntityRepository<Post>
+ */
 class PostRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
@@ -14,26 +17,30 @@ class PostRepository extends ServiceEntityRepository
         parent::__construct($registry, Post::class);
     }
 
-    /**
-     * @return Post[]
-     */
-    public function findWithFilters(int $limit, int $offset, string $feedType, ?string $userId, ?User $currentUser = null): array
+    public function findWithFilters(int $limit, int $offset, string $feedType, ?string $userId = null, ?User $currentUser = null): array
     {
         $qb = $this->createQueryBuilder('p')
-            ->orderBy('p.createdAt', 'DESC')
+            ->leftJoin('p.author', 'a')
+            ->addSelect('a')
+            ->andWhere('p.parent IS NULL')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
         if ($userId) {
-            $qb->andWhere('p.author = :userId')
-                ->setParameter('userId', $userId);
+            $qb->andWhere('a.id = :userId')
+                ->setParameter('userId', $userId)
+                ->orderBy('p.isPinned', 'DESC')
+                ->addOrderBy('p.createdAt', 'DESC');
         } else {
-            $qb->andWhere('p.parent IS NULL');
+            $qb->orderBy('p.createdAt', 'DESC');
+
             if ($feedType === 'following' && $currentUser) {
-                $qb->join('p.author', 'a')
-                    ->join('a.followers', 'f')
-                    ->andWhere('f = :currentUser')
-                    ->setParameter('currentUser', $currentUser);
+                $followingIds = $currentUser->getFollowing()->map(fn($u) => $u->getId())->toArray();
+                if (empty($followingIds)) {
+                    return [];
+                }
+                $qb->andWhere('a.id IN (:followingIds)')
+                    ->setParameter('followingIds', $followingIds);
             }
         }
 

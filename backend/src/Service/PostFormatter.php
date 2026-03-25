@@ -7,42 +7,39 @@ use App\Entity\User;
 
 class PostFormatter
 {
-    public function formatPosts(iterable $posts, ?User $currentUser = null): array
+    public function formatPosts(array $posts, ?User $currentUser = null): array
     {
-        $result = [];
-        foreach ($posts as $post) {
-            $result[] = $this->formatPost($post, $currentUser);
-        }
-        return $result;
+        return array_map(fn($post) => $this->formatPost($post, $currentUser), $posts);
     }
 
     public function formatPost(Post $post, ?User $currentUser = null): array
     {
         $author = $post->getAuthor();
-        $isBanned = $author->isBanned();
-        $isCensored = $post->getIsCensored();
 
-        $content = $post->getContent();
-        if ($isBanned) {
-            $content = 'Ce compte a été bloqué pour non respect des conditions d\'utilisation.';
-        } elseif ($isCensored) {
-            $content = 'Ce message enfreint les conditions d\'utilisation de la plateforme';
-        }
-
-        return [
+        $data = [
             'id' => $post->getId(),
-            'content' => $content,
-            'createdAt' => $post->getCreatedAt()?->format('c'),
-            'likeCount' => ($isBanned || $isCensored) ? 0 : $post->getLikedBy()->count(),
-            'isLiked' => ($isBanned || $isCensored) ? false : ($currentUser ? $post->getLikedBy()->contains($currentUser) : false),
-            'mediaUrls' => $isCensored ? [] : $post->getMediaUrls(),
+            'content' => $post->getContent(),
+            'createdAt' => $post->getCreatedAt()->format('c'),
+            'likeCount' => $post->getLikes()->count(),
+            'isLiked' => $currentUser ? $post->getLikes()->contains($currentUser) : false,
+            'mediaUrls' => $post->getMediaUrls(),
+            'isPinned' => $post->isPinned(),
             'author' => [
                 'id' => $author->getId(),
+                'email' => $author->getEmail(),
                 'displayName' => $author->getDisplayName() ?? $author->getEmail(),
                 'avatar' => $author->getAvatar(),
+                'isReadOnly' => $author->isReadOnly(),
             ],
-            'replies' => $isCensored ? [] : $this->formatPosts($post->getReplies()->toArray(), $currentUser),
-            'parentId' => $post->getParent()?->getId(),
+            'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
         ];
+
+        if ($post->getReplies()->count() > 0) {
+            $data['replies'] = $this->formatPosts($post->getReplies()->toArray(), $currentUser);
+        } else {
+            $data['replies'] = [];
+        }
+
+        return $data;
     }
 }

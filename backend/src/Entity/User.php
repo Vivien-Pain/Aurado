@@ -85,6 +85,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'blockedUsers')]
     private Collection $blockedBy;
 
+    // LA PROPRIÉTÉ MANQUANTE QUI CAUSAIT L'ERREUR
+    #[ORM\OneToMany(targetEntity: Post::class, mappedBy: 'author', orphanRemoval: true)]
+    private Collection $posts;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -92,6 +96,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->followers = new ArrayCollection();
         $this->blockedUsers = new ArrayCollection();
         $this->blockedBy = new ArrayCollection();
+        $this->posts = new ArrayCollection(); // Initialisation de la collection
     }
 
     public function getId(): ?int
@@ -107,7 +112,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmail(string $email): static
     {
         $this->email = $email;
-
         return $this;
     }
 
@@ -131,14 +135,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $roles = $this->roles;
         $roles[] = 'ROLE_USER';
-
         return array_unique($roles);
     }
 
     public function setRoles(array $roles): static
     {
         $this->roles = $roles;
-
         return $this;
     }
 
@@ -150,7 +152,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
-
         return $this;
     }
 
@@ -166,7 +167,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setIsVerified(bool $isVerified): static
     {
         $this->isVerified = $isVerified;
-
         return $this;
     }
 
@@ -178,7 +178,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setIsBanned(bool $isBanned): static
     {
         $this->isBanned = $isBanned;
-
         return $this;
     }
 
@@ -190,7 +189,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setIsReadOnly(bool $isReadOnly): static
     {
         $this->isReadOnly = $isReadOnly;
-
         return $this;
     }
 
@@ -202,7 +200,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setBio(?string $bio): static
     {
         $this->bio = $bio;
-
         return $this;
     }
 
@@ -214,7 +211,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setAvatar(?string $avatar): static
     {
         $this->avatar = $avatar;
-
         return $this;
     }
 
@@ -226,7 +222,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setBanner(?string $banner): static
     {
         $this->banner = $banner;
-
         return $this;
     }
 
@@ -238,7 +233,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLocation(?string $location): static
     {
         $this->location = $location;
-
         return $this;
     }
 
@@ -250,7 +244,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setWebsite(?string $website): static
     {
         $this->website = $website;
-
         return $this;
     }
 
@@ -262,7 +255,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
-
         return $this;
     }
 
@@ -312,5 +304,32 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getBlockedBy(): Collection
     {
         return $this->blockedBy;
+    }
+
+    /**
+     * @return Collection<int, Post>
+     */
+    public function getPosts(): Collection
+    {
+        return $this->posts;
+    }
+
+    public function addPost(Post $post): static
+    {
+        if (!$this->posts->contains($post)) {
+            $this->posts->add($post);
+            $post->setAuthor($this);
+        }
+        return $this;
+    }
+
+    public function removePost(Post $post): static
+    {
+        if ($this->posts->removeElement($post)) {
+            if ($post->getAuthor() === $this) {
+                $post->setAuthor(null);
+            }
+        }
+        return $this;
     }
 }

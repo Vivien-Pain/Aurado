@@ -37,6 +37,7 @@ export interface Post {
     likeCount: number;
     mediaUrls?: string[];
     parentId?: number | null;
+    isPinned?: boolean;
 }
 
 export interface ProfileData {
@@ -125,11 +126,19 @@ export const deletePost = async (id: number): Promise<void> => {
 export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, likeCount: number}> => {
     const response = await fetch(`${API_URL}/posts/${id}/like`, { method: 'POST', headers: getAuthHeaders() });
     checkAuthError(response);
-
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
-        // Récupère explicitement le message d'erreur du backend au lieu d'un générique
         throw new Error(errData.error || 'Erreur lors de l\'action like');
+    }
+    return response.json();
+};
+
+export const togglePinPost = async (id: number): Promise<{isPinned: boolean}> => {
+    const response = await fetch(`${API_URL}/posts/${id}/pin`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Erreur lors de l\'épinglage');
     }
     return response.json();
 };

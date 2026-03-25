@@ -1,16 +1,14 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
-import { AlertCircle, Lock } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { API_URL, toggleLikePost, editPost, type Post } from '../../../lib/api';
+import { AlertCircle, Lock, Pin } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { API_URL, toggleLikePost, togglePinPost, editPost, type Post } from '../../../lib/api';
 import { EditPostModal } from './EditPostModal';
 import { PostHeader } from './PostHeader';
 import { PostMedia } from './PostMedia';
 import { PostActions } from './PostActions';
 import { PostReplyList } from './PostReplyList';
-
-const ANIMATION_OFFSET_Y = 20;
 
 interface PostItemProps {
     post: Post;
@@ -21,9 +19,10 @@ interface PostItemProps {
     onDeleteRequest: (postId: number) => void;
     onLike: (postId: number) => void;
     isReply?: boolean;
+    onPinToggle?: (postId: number, isPinned: boolean) => void;
 }
 
-const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDelay, currentUserId, onDeleteRequest, isReply = false }: PostItemProps) => {
+const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, onPinToggle }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
 
@@ -34,6 +33,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
     const [showReplies, setShowReplies] = useState(false);
     const [localReplies, setLocalReplies] = useState<Post[]>(post.replies || []);
+    const [localIsPinned, setLocalIsPinned] = useState<boolean>(!!post.isPinned);
     const [actionError, setActionError] = useState<string | null>(null);
 
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -53,6 +53,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         setLocalIsLiked(!!post.isLiked);
         setLocalLikeCount(post.likeCount || 0);
         setLocalReplies(post.replies || []);
+        setLocalIsPinned(!!post.isPinned);
     }, [post]);
 
     const displayError = (msg: string) => {
@@ -63,7 +64,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     const handleLikeClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
 
-        // Sécurité frontend immédiate : bloque le bouton si l'auteur est en lecture seule (et que ce n'est pas nous-même)
         if (isAuthorReadOnly && !isOwnPost) {
             displayError("Cet utilisateur est en mode lecture seule.");
             return;
@@ -80,8 +80,22 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
         } catch (err: any) {
             setLocalIsLiked(prevState.liked);
             setLocalLikeCount(prevState.count);
-            // On affiche le message provenant du backend ("Cet utilisateur est en mode lecture seule.")
             displayError(err.message || "Erreur lors du like");
+        }
+    };
+
+    const handlePinClick = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsMenuOpen(false);
+        try {
+            const result = await togglePinPost(post.id);
+            setLocalIsPinned(result.isPinned);
+            // Remonte l'info au parent (PostList) pour qu'il réordonne l'affichage sans recharger la page
+            if (onPinToggle) {
+                onPinToggle(post.id, result.isPinned);
+            }
+        } catch (err: any) {
+            displayError(err.message || "Erreur lors de l'épinglage");
         }
     };
 
@@ -105,14 +119,16 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     };
 
     return (
-        <motion.article
-            ref={isLastElement ? lastPostElementRef : undefined}
-            initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: isReply ? 0 : animDelay }}
-        >
-            <Card className="border-none shadow-lg rounded-3xl bg-white overflow-hidden hover:bg-gray-50/50 transition-colors">
-                <CardHeader className="flex flex-row items-start justify-between gap-4 pt-6 px-6 pb-2">
+        <article ref={isLastElement ? lastPostElementRef : undefined}>
+            <Card className={`relative border-none shadow-lg rounded-3xl bg-white hover:bg-gray-50/50 transition-colors ${localIsPinned && !isReply ? 'border-t-4 border-t-brand rounded-t-xl' : ''}`}>
+
+                {localIsPinned && !isReply && (
+                    <div className="px-6 pt-4 pb-0 flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                        <Pin size={14} className="text-brand" /> Post épinglé
+                    </div>
+                )}
+
+                <CardHeader className={`flex flex-row items-start justify-between gap-4 px-6 pb-2 ${localIsPinned && !isReply ? 'pt-2' : 'pt-6'}`}>
                     <PostHeader
                         author={post.author}
                         createdAt={post.createdAt}
@@ -131,6 +147,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
                         onEdit={(e) => { e.stopPropagation(); setIsEditModalOpen(true); setIsMenuOpen(false); }}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
                         hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost)}
+                        isPinned={localIsPinned}
+                        onPin={handlePinClick}
                     />
                 </CardHeader>
 
@@ -189,14 +207,14 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
 
             <AnimatePresence>
                 {actionError && (
-                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }} className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50">
+                    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50">
                         <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl font-medium border border-red-100 flex items-center gap-2 shadow-lg">
                             <AlertCircle size={18} />{actionError}
                         </div>
-                    </motion.div>
+                    </div>
                 )}
             </AnimatePresence>
-        </motion.article>
+        </article>
     );
 });
 

@@ -40,9 +40,7 @@ class PostController extends AbstractController
     {
         try {
             $user = $this->getUser();
-            if (!$user) {
-                return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
-            }
+            if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
 
             $data = $request->request->all();
             if (empty($data)) {
@@ -53,7 +51,6 @@ class PostController extends AbstractController
             $parentId = $data['parentId'] ?? null;
             $files = $request->files->get('media') ?? [];
 
-            // US 2.3 : Vérifier si le parent est en lecture seule
             if ($parentId) {
                 $parentPost = $this->postRepository->find($parentId);
                 if ($parentPost && $parentPost->getAuthor()->isReadOnly()) {
@@ -98,7 +95,6 @@ class PostController extends AbstractController
         }
 
         $this->postManager->deletePost($post);
-
         return $this->json(null, Response::HTTP_NO_CONTENT);
     }
 
@@ -106,9 +102,7 @@ class PostController extends AbstractController
     public function toggleLike(Post $post): JsonResponse
     {
         $user = $this->getUser();
-        if (!$user) {
-            return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
-        }
+        if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
 
         if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
             return $this->json(['error' => 'Cet utilisateur est en mode lecture seule.'], Response::HTTP_FORBIDDEN);
@@ -116,6 +110,20 @@ class PostController extends AbstractController
 
         try {
             $result = $this->postManager->toggleLike($post, $user);
+            return $this->json($result);
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
+        }
+    }
+
+    #[Route('/{id}/pin', name: 'api_posts_pin', methods: ['POST'])]
+    public function togglePin(Post $post): JsonResponse
+    {
+        $user = $this->getUser();
+        if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+
+        try {
+            $result = $this->postManager->togglePin($post, $user);
             return $this->json($result);
         } catch (\Exception $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
