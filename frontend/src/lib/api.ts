@@ -1,10 +1,22 @@
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+const BASE_PATH = "";
 
 export const getAuthHeaders = (): HeadersInit => {
     const token = localStorage.getItem('token');
     const headers: HeadersInit = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
     return headers;
+};
+
+
+const checkAuthError = (response: Response) => {
+    if (response.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('userId');
+        localStorage.removeItem('userName');
+        window.location.href = `${BASE_PATH}/login`;
+        throw new Error('Session expirée, veuillez vous reconnecter.');
+    }
 };
 
 export interface User {
@@ -53,6 +65,8 @@ export const fetchPosts = async (limit = 10, offset = 0, feedType = 'global', us
     if (userId) url += `&user=${userId}`;
 
     const response = await fetch(url, { method: 'GET', headers: getAuthHeaders() });
+    checkAuthError(response);
+
     if (!response.ok) throw new Error('Erreur de récupération des posts');
     return response.json();
 };
@@ -76,6 +90,8 @@ export const createPost = async (contentOrFormData: string | FormData, parentId?
         body,
     });
 
+    checkAuthError(response);
+
     if (!response.ok) throw new Error('Erreur de création');
     return response.json();
 };
@@ -89,29 +105,36 @@ export const editPost = async (id: number, formData: FormData): Promise<Post> =>
         headers: headers,
         body: formData
     });
+
+    checkAuthError(response);
+
     if (!response.ok) throw new Error('Erreur lors de la modification');
     return response.json();
 };
 
 export const deletePost = async (id: number): Promise<void> => {
     const response = await fetch(`${API_URL}/posts/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+    checkAuthError(response);
     if (!response.ok && response.status !== 204) throw new Error('Erreur de suppression');
 };
 
 export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, likeCount: number}> => {
     const response = await fetch(`${API_URL}/posts/${id}/like`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
     if (!response.ok) throw new Error('Erreur action like');
     return response.json();
 };
 
 export const getUserProfile = async (id: string | number): Promise<ProfileData> => {
     const response = await fetch(`${API_URL}/profiles/${id}`, { headers: getAuthHeaders() });
+    checkAuthError(response);
     if (!response.ok) throw new Error('Profil introuvable');
     return response.json();
 };
 
 export const toggleFollowUser = async (id: string | number) => {
     const response = await fetch(`${API_URL}/profiles/${id}/follow`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de l\'action follow');
@@ -121,6 +144,7 @@ export const toggleFollowUser = async (id: string | number) => {
 
 export const toggleBlockUser = async (id: string | number) => {
     const response = await fetch(`${API_URL}/profiles/${id}/block`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de l\'action block');
@@ -130,6 +154,7 @@ export const toggleBlockUser = async (id: string | number) => {
 
 export const getBlockedUsers = async (id: string | number): Promise<BlockedUser[]> => {
     const response = await fetch(`${API_URL}/profiles/${id}/blocked`, { headers: getAuthHeaders() });
+    checkAuthError(response);
     if (!response.ok) throw new Error('Erreur de récupération des utilisateurs bloqués');
     return response.json();
 };
@@ -140,6 +165,7 @@ export const updateUserProfile = async (id: string | number, data: Partial<Profi
         headers: getAuthHeaders(),
         body: JSON.stringify(data)
     });
+    checkAuthError(response);
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de la mise à jour du profil');
