@@ -95,6 +95,26 @@ export function ProfilePage() {
         }
     };
 
+    const handleToggleReadOnly = async () => {
+        if (!id || !profile) return;
+        try {
+            const newReadOnlyState = !profile.isReadOnly;
+
+            // On enregistre en base et on attend le retour du serveur
+            const response = await updateUserProfile(id, { isReadOnly: newReadOnlyState });
+
+            // On met à jour l'UI avec la VRAIE valeur renvoyée par le backend
+            if (response && response.user) {
+                setProfile(prev => prev ? { ...prev, isReadOnly: response.user.isReadOnly } : null);
+                setSuccessMessage(`Mode lecture seule ${response.user.isReadOnly ? 'activé' : 'désactivé'}`);
+            }
+            setTimeout(() => setSuccessMessage(null), 4000);
+        } catch (err: any) {
+            setActionError(err.message || "Erreur lors du changement de mode.");
+            setTimeout(() => setActionError(null), 4000);
+        }
+    };
+
     const handleOpenBlockedModal = async () => {
         if (!id) return;
         setIsBlockedModalOpen(true);
@@ -196,7 +216,16 @@ export function ProfilePage() {
                         </Button>
                         <AnimatePresence>
                             {isSettingsMenuOpen && (
-                                <SettingsMenu autoRefresh={autoRefresh} onToggleRefresh={toggleAutoRefresh} onLogout={handleLogout} onClose={() => setIsSettingsMenuOpen(false)} onOpenEdit={handleOpenEditModal} onOpenBlocked={handleOpenBlockedModal} />
+                                <SettingsMenu
+                                    autoRefresh={autoRefresh}
+                                    onToggleRefresh={toggleAutoRefresh}
+                                    onLogout={handleLogout}
+                                    onClose={() => setIsSettingsMenuOpen(false)}
+                                    onOpenEdit={handleOpenEditModal}
+                                    onOpenBlocked={handleOpenBlockedModal}
+                                    isReadOnly={!!profile.isReadOnly}
+                                    onToggleReadOnly={handleToggleReadOnly}
+                                />
                             )}
                         </AnimatePresence>
                     </div>

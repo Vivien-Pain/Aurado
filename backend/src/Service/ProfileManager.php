@@ -24,6 +24,7 @@ class ProfileManager
             'bio' => $user->getBio(),
             'location' => $user->getLocation(),
             'website' => $user->getWebsite(),
+            'isReadOnly' => $user->isReadOnly(),
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
             'postsCount' => $this->postRepository->count(['author' => $user]),
@@ -34,13 +35,21 @@ class ProfileManager
 
     public function updateProfile(User $user, array $data): void
     {
-        if (isset($data['bio'])) $user->setBio($data['bio']);
-        if (isset($data['displayName'])) $user->setDisplayName($data['displayName']);
-        if (isset($data['location'])) $user->setLocation($data['location']);
-        if (isset($data['website'])) $user->setWebsite($data['website']);
-        if (isset($data['avatar'])) $user->setAvatar($data['avatar']);
-        if (isset($data['banner'])) $user->setBanner($data['banner']);
+        if (array_key_exists('bio', $data)) $user->setBio($data['bio']);
+        if (array_key_exists('displayName', $data)) $user->setDisplayName($data['displayName']);
+        if (array_key_exists('location', $data)) $user->setLocation($data['location']);
+        if (array_key_exists('website', $data)) $user->setWebsite($data['website']);
+        if (array_key_exists('avatar', $data)) $user->setAvatar($data['avatar']);
+        if (array_key_exists('banner', $data)) $user->setBanner($data['banner']);
 
+        // On sécurise le typage du booléen
+        if (array_key_exists('isReadOnly', $data)) {
+            $isReadOnly = filter_var($data['isReadOnly'], FILTER_VALIDATE_BOOLEAN);
+            $user->setIsReadOnly($isReadOnly);
+        }
+
+        // Obligatoire pour forcer Doctrine à comprendre que l'objet a été modifié
+        $this->entityManager->persist($user);
         $this->entityManager->flush();
     }
 

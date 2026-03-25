@@ -1,31 +1,13 @@
-<?php
-
-declare(strict_types=1);
-
-namespace DoctrineMigrations;
-
-use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
-
-/**
- * Auto-generated Migration: Please modify to your needs!
- */
-final class Version20260309180255 extends AbstractMigration
+public function up(Schema $schema): void
 {
-    public function getDescription(): string
-    {
-        return '';
-    }
+// 1. On remplace d'abord tous les NULL existants par un tableau JSON vide
+$this->addSql("UPDATE post SET media_urls = '[]' WHERE media_urls IS NULL");
 
-    public function up(Schema $schema): void
-    {
-        // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('CREATE TABLE post (id INT AUTO_INCREMENT NOT NULL, content LONGTEXT NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4');
-    }
+// 2. On modifie la colonne pour qu'elle soit JSON et NOT NULL
+$this->addSql('ALTER TABLE post CHANGE media_urls media_urls JSON NOT NULL');
+}
 
-    public function down(Schema $schema): void
-    {
-        // this down() migration is auto-generated, please modify it to your needs
-        $this->addSql('DROP TABLE post');
-    }
+public function down(Schema $schema): void
+{
+$this->addSql('ALTER TABLE post CHANGE media_urls media_urls JSON DEFAULT NULL');
 }

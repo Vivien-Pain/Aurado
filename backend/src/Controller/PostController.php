@@ -53,6 +53,14 @@ class PostController extends AbstractController
             $parentId = $data['parentId'] ?? null;
             $files = $request->files->get('media') ?? [];
 
+            // US 2.3 : Vérifier si le parent est en lecture seule
+            if ($parentId) {
+                $parentPost = $this->postRepository->find($parentId);
+                if ($parentPost && $parentPost->getAuthor()->isReadOnly()) {
+                    return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
+                }
+            }
+
             $post = $this->postManager->createPost($user, $content, $parentId, $files);
 
             return $this->json($this->postFormatter->formatPost($post, $user), Response::HTTP_CREATED);
@@ -100,6 +108,10 @@ class PostController extends AbstractController
         $user = $this->getUser();
         if (!$user) {
             return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
+            return $this->json(['error' => 'Cet utilisateur est en mode lecture seule.'], Response::HTTP_FORBIDDEN);
         }
 
         try {

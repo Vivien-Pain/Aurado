@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { API_URL, toggleLikePost, editPost, type Post } from '../../../lib/api';
 import { EditPostModal } from './EditPostModal';
@@ -45,6 +45,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     const editFileInputRef = useRef<HTMLInputElement>(null);
 
     const isOwnPost = currentUserId === String(post.author?.id);
+    const isAuthorReadOnly = !!post.author?.isReadOnly;
 
     useEffect(() => {
         setLocalContent(post.content);
@@ -61,6 +62,13 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
 
     const handleLikeClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
+
+        // Sécurité frontend immédiate : bloque le bouton si l'auteur est en lecture seule (et que ce n'est pas nous-même)
+        if (isAuthorReadOnly && !isOwnPost) {
+            displayError("Cet utilisateur est en mode lecture seule.");
+            return;
+        }
+
         const prevState = { liked: localIsLiked, count: localLikeCount };
         setLocalIsLiked(!localIsLiked);
         setLocalLikeCount(prev => !localIsLiked ? prev + 1 : Math.max(0, prev - 1));
@@ -69,10 +77,11 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
             const result = await toggleLikePost(post.id);
             setLocalIsLiked(!!result.isLiked);
             setLocalLikeCount(result.likeCount);
-        } catch {
+        } catch (err: any) {
             setLocalIsLiked(prevState.liked);
             setLocalLikeCount(prevState.count);
-            displayError("Erreur lors du like");
+            // On affiche le message provenant du backend ("Cet utilisateur est en mode lecture seule.")
+            displayError(err.message || "Erreur lors du like");
         }
     };
 
@@ -121,7 +130,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
                         setIsMenuOpen={setIsMenuOpen}
                         onEdit={(e) => { e.stopPropagation(); setIsEditModalOpen(true); setIsMenuOpen(false); }}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
-                        hideRepliesBtn={isReply}
+                        hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost)}
                     />
                 </CardHeader>
 
@@ -130,6 +139,13 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
                 <CardContent className="px-6 pb-6">
                     {localContent && <p className="text-gray-600 leading-relaxed text-sm whitespace-pre-wrap">{localContent}</p>}
                     <PostMedia mediaUrls={localMediaUrls} baseUrl={baseUrl} />
+
+                    {isAuthorReadOnly && !isReply && (
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-xl w-fit">
+                            <Lock size={14} />
+                            Interactions désactivées (Lecture seule)
+                        </div>
+                    )}
                 </CardContent>
 
                 <AnimatePresence>

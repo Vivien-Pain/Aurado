@@ -24,6 +24,7 @@ export interface User {
     displayName?: string;
     avatar?: string;
     roles?: string[];
+    isReadOnly?: boolean;
 }
 
 export interface Post {
@@ -49,6 +50,7 @@ export interface ProfileData {
     website?: string;
     isFollowing: boolean;
     isBlocked: boolean;
+    isReadOnly: boolean;
     followersCount: number;
     followingCount: number;
 }
@@ -91,7 +93,10 @@ export const createPost = async (contentOrFormData: string | FormData, parentId?
 
     checkAuthError(response);
 
-    if (!response.ok) throw new Error('Erreur de création');
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Erreur de création');
+    }
     return response.json();
 };
 
@@ -120,7 +125,12 @@ export const deletePost = async (id: number): Promise<void> => {
 export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, likeCount: number}> => {
     const response = await fetch(`${API_URL}/posts/${id}/like`, { method: 'POST', headers: getAuthHeaders() });
     checkAuthError(response);
-    if (!response.ok) throw new Error('Erreur action like');
+
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        // Récupère explicitement le message d'erreur du backend au lieu d'un générique
+        throw new Error(errData.error || 'Erreur lors de l\'action like');
+    }
     return response.json();
 };
 

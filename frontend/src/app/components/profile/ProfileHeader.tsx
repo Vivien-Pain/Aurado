@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle, Unlock } from "lucide-react";
+import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle, Unlock, Lock } from "lucide-react";
 import { motion } from "motion/react";
 import { getInitials } from "../../../lib/formatters";
 
@@ -18,6 +18,7 @@ interface UserProfile {
     banner?: string;
     isFollowing?: boolean;
     isBlocked?: boolean;
+    isReadOnly?: boolean;
     postsCount?: number;
     followingCount?: number;
     followersCount?: number;
@@ -92,7 +93,14 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                 </motion.div>
 
                 <div className="mt-4 text-center">
-                    <h1 id="profile-name" className="text-2xl font-bold text-gray-900">{displayName}</h1>
+                    <h1 id="profile-name" className="text-2xl font-bold text-gray-900 flex items-center justify-center gap-2">
+                        {displayName}
+                    </h1>
+                    {profile.isReadOnly && (
+                        <span className="inline-flex items-center gap-1 mt-1 bg-amber-100 text-amber-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                            <Lock size={12} /> Lecture seule
+                        </span>
+                    )}
                 </div>
 
                 {profile.bio && (

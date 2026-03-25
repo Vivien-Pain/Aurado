@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20260325123255 extends AbstractMigration
+final class Version20260325142316 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -20,12 +20,12 @@ final class Version20260325123255 extends AbstractMigration
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE post CHANGE media_urls media_urls JSON DEFAULT \'[]\' NOT NULL');
+        $this->addSql('ALTER TABLE user ADD is_read_only TINYINT DEFAULT 0 NOT NULL');
     }
 
     public function down(Schema $schema): void
     {
         // this down() migration is auto-generated, please modify it to your needs
-        $this->addSql('ALTER TABLE post CHANGE media_urls media_urls JSON DEFAULT NULL');
+        $this->addSql('ALTER TABLE user DROP is_read_only');
     }
 }
