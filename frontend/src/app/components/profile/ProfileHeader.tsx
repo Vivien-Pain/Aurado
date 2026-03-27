@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, AlertCircle, Unlock, Lock } from "lucide-react";
+import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, Unlock, Lock } from "lucide-react";
 import { motion } from "motion/react";
 import { getInitials } from "../../../lib/formatters";
+import { API_URL } from "../../../lib/api";
 
 const ANIMATION_Y = 20;
 
@@ -20,7 +21,7 @@ interface UserProfile {
     isBlocked?: boolean;
     isReadOnly?: boolean;
     postsCount?: number;
-    retweetsCount?: number; // Ajouté ici
+    retweetsCount?: number;
     followingCount?: number;
     followersCount?: number;
 }
@@ -52,6 +53,7 @@ const getDisplayName = (profile: UserProfile) => {
 export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleBlock, onOpenEdit }: ProfileHeaderProps) {
     const [avatarError, setAvatarError] = useState(false);
     const [bannerError, setBannerError] = useState(false);
+    const baseUrl = API_URL.replace(/\/api$/, '');
 
     const joinedDate = getJoinedDate(profile.createdAt);
     const displayName = getDisplayName(profile);
@@ -65,14 +67,13 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
             <motion.figure initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className={bannerClass}>
                 {profile.banner && !bannerError ? (
                     <img
-                        src={profile.banner}
+                        src={`${baseUrl}${profile.banner}`}
                         alt="Bannière du profil"
                         className="w-full h-full object-cover"
                         onError={() => setBannerError(true)}
                     />
                 ) : (
                     <div className="w-full h-full bg-gradient-to-r from-brand-sand to-brand-peach opacity-40 flex items-center justify-center">
-                        {bannerError && <span className="text-xs font-medium text-gray-600 bg-white/50 px-2 py-1 rounded-full flex items-center gap-1"><AlertCircle size={12}/> Bannière indisponible</span>}
                     </div>
                 )}
             </motion.figure>
@@ -82,13 +83,13 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                     <Avatar size="profile" className="border-4 border-white -mt-12 sm:-mt-16 bg-white shadow-lg">
                         {profile.avatar && !avatarError ? (
                             <AvatarImage
-                                src={profile.avatar}
+                                src={`${baseUrl}${profile.avatar}`}
                                 alt={`Avatar de ${displayName}`}
                                 onError={() => setAvatarError(true)}
                             />
                         ) : null}
-                        <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold">
-                            {initials}
+                        <AvatarFallback className="text-4xl sm:text-5xl bg-brand text-white font-bold flex flex-col items-center justify-center p-1 text-center">
+                            <span>{initials}</span>
                         </AvatarFallback>
                     </Avatar>
                 </motion.div>
@@ -114,49 +115,29 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                     {!isOwnProfile ? (
                         <>
                             {profile.isBlocked ? (
-                                <Button
-                                    onClick={onToggleBlock}
-                                    variant="destructive"
-                                    className="rounded-full px-8 animate-in fade-in zoom-in duration-300"
-                                >
-                                    <Unlock size={18} className="mr-2" />
-                                    Débloquer pour suivre
+                                <Button onClick={onToggleBlock} variant="destructive" className="rounded-full px-8 animate-in fade-in zoom-in duration-300">
+                                    <Unlock size={18} className="mr-2" /> Débloquer pour suivre
                                 </Button>
                             ) : (
                                 <>
-                                    <Button
-                                        onClick={onToggleFollow}
-                                        variant={profile.isFollowing ? "default" : "default"}
-                                        className="rounded-full px-5"
-                                        aria-pressed={profile.isFollowing}
-                                    >
+                                    <Button onClick={onToggleFollow} variant={profile.isFollowing ? "default" : "default"} className="rounded-full px-5" aria-pressed={profile.isFollowing}>
                                         {profile.isFollowing ? <UserMinus size={18} className="mr-2" /> : <UserPlus size={18} className="mr-2" />}
                                         {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
                                     </Button>
 
-                                    <Button
-                                        onClick={onToggleBlock}
-                                        variant="outline"
-                                        className="rounded-full px-5 text-rose-500 border-rose-500 hover:bg-rose-50"
-                                    >
-                                        <Ban size={18} className="mr-2" />
-                                        Bloquer
+                                    <Button onClick={onToggleBlock} variant="outline" className="rounded-full px-5 text-rose-500 border-rose-500 hover:bg-rose-50">
+                                        <Ban size={18} className="mr-2" /> Bloquer
                                     </Button>
                                 </>
                             )}
                         </>
                     ) : (
-                        <Button
-                            onClick={onOpenEdit}
-                            variant="secondary"
-                            className="rounded-full px-8 hover:scale-105 active:scale-95 transition-transform"
-                        >
+                        <Button onClick={onOpenEdit} variant="secondary" className="rounded-full px-8 hover:scale-105 active:scale-95 transition-transform">
                             Modifier le profil
                         </Button>
                     )}
                 </div>
 
-                {/* Ajout de la section Retweets à côté des Posts */}
                 <div className="mt-4 flex justify-center gap-8">
                     <div className="text-center">
                         <p className="text-2xl font-bold text-gray-900">{profile.postsCount ?? 0}</p>

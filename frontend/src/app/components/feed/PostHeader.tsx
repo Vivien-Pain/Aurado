@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { getAuthorName, getInitials } from '../../../lib/formatters';
+import { API_URL } from '../../../lib/api';
 
 interface PostHeaderProps {
     author: any;
@@ -12,14 +13,21 @@ export const PostHeader = ({ author, createdAt, onProfileClick }: PostHeaderProp
     const [avatarError, setAvatarError] = useState(false);
     const authorName = getAuthorName(author);
     const initials = getInitials(authorName);
+    const baseUrl = API_URL.replace(/\/api$/, '');
 
     return (
         <header className="flex items-center gap-4">
             <Avatar className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10" onClick={onProfileClick}>
                 {author?.avatar && !avatarError ? (
-                    <AvatarImage src={author.avatar} alt={authorName} onError={() => setAvatarError(true)} />
+                    <AvatarImage
+                        src={author.avatar.startsWith('http') ? author.avatar : `${baseUrl}${author.avatar}`}
+                        alt={authorName}
+                        onError={() => setAvatarError(true)}
+                    />
                 ) : (
-                    <AvatarFallback className="bg-brand text-white font-bold text-sm">{initials}</AvatarFallback>
+                    <AvatarFallback className="bg-brand text-white font-bold text-sm">
+                        {initials}
+                    </AvatarFallback>
                 )}
             </Avatar>
             <div className="flex flex-col">

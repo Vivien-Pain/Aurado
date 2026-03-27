@@ -46,8 +46,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     // État Modal Edition
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [editContent, setEditContent] = useState(post.content);
-    const [nonEditableContent, setNonEditableContent] = useState(''); // Contenu d'origine verrouillé
+    const [editContent, setEditContent] = useState('');
+    const [nonEditableContent, setNonEditableContent] = useState('');
     const [editRemovedMedia, setEditRemovedMedia] = useState<string[]>([]);
     const [editNewFiles, setEditNewFiles] = useState<File[]>([]);
     const [editNewPreviews, setEditNewPreviews] = useState<string[]>([]);
@@ -74,7 +74,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const handleLikeClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
-
         if (isAuthorReadOnly && !isOwnPost) {
             displayError("Cet utilisateur est en mode lecture seule.");
             return;
@@ -98,12 +97,10 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const handleRetweetClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsMenuOpen(false);
-
         if (isAuthorReadOnly && !isOwnPost) {
             displayError("Cet utilisateur est en mode lecture seule.");
             return;
         }
-
         setIsRetweetModalOpen(true);
     };
 
@@ -139,30 +136,33 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         }
     };
 
-    // NOUVEAU: Séparation du contenu lors de l'ouverture de l'édition
+    // Modification : Découpage correct basé sur le marqueur RT
     const handleOpenEdit = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsMenuOpen(false);
 
-        // Si c'est un retweet (il a un originalPostId)
-        if (post.originalPostId) {
-            const rtMarker = "🔄 RT @";
-            const markerIndex = localContent.indexOf(rtMarker);
+        // Si c'est un retweet (il possède un originalPostId ou contient le texte RT)
+        const rtMarker = "🔄 RT @";
+        const markerIndex = localContent.indexOf(rtMarker);
 
-            if (markerIndex !== -1) {
-                // On isole ton commentaire (la partie avant le marqueur)
-                setEditContent(localContent.substring(0, markerIndex).trim());
-                // On verrouille la partie du post original
-                setNonEditableContent(localContent.substring(markerIndex));
-            } else {
-                setEditContent(localContent);
-                setNonEditableContent('');
-            }
+        if (markerIndex !== -1) {
+            // Le commentaire de l'utilisateur est ce qui précède "🔄 RT @"
+            const userComment = localContent.substring(0, markerIndex).trim();
+            // Le post d'origine verrouillé est ce qui commence à partir de "🔄 RT @"
+            const lockedOriginal = localContent.substring(markerIndex).trim();
+
+            setEditContent(userComment);
+            setNonEditableContent(lockedOriginal);
         } else {
+            // Ce n'est pas un retweet
             setEditContent(localContent);
             setNonEditableContent('');
         }
 
+        // Réinitialisation des médias pour l'édition
+        setEditRemovedMedia([]);
+        setEditNewFiles([]);
+        setEditNewPreviews([]);
         setIsEditModalOpen(true);
     };
 
@@ -171,21 +171,23 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         try {
             const formData = new FormData();
 
-            // On recolle ton commentaire avec la partie originale
+            // Reconstitution du texte: Si c'est un retweet, on assure le retour à la ligne
             let finalContent = editContent.trim();
             if (nonEditableContent) {
                 finalContent = finalContent ? `${finalContent}\n\n${nonEditableContent}` : nonEditableContent;
             }
 
             formData.append('content', finalContent);
+
             editNewFiles.forEach(file => formData.append('newMedia[]', file));
             editRemovedMedia.forEach(url => formData.append('removedMedia[]', url));
 
             const updatedPost = await editPost(post.id, formData);
+
             setLocalContent(updatedPost.content);
             setLocalMediaUrls(updatedPost.mediaUrls || []);
             setIsEditModalOpen(false);
-        } catch {
+        } catch (err: any) {
             displayError("Erreur lors de la modification");
         } finally {
             setIsSubmittingEdit(false);
@@ -220,7 +222,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         isOwnPost={isOwnPost}
                         isMenuOpen={isMenuOpen}
                         setIsMenuOpen={setIsMenuOpen}
-                        onEdit={handleOpenEdit} // Changement ici !
+                        onEdit={handleOpenEdit}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
                         hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost)}
                         isPinned={localIsPinned}
@@ -260,7 +262,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                     <EditPostModal
                         editContent={editContent}
                         setEditContent={setEditContent}
-                        nonEditableContent={nonEditableContent} // Passage de la prop ici
+                        nonEditableContent={nonEditableContent}
                         editExistingMedia={localMediaUrls}
                         editNewPreviews={editNewPreviews}
                         editNewFiles={editNewFiles}

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Button } from '../ui/button';
-import { LogOut, RefreshCw, AlertCircle } from 'lucide-react';
+import { LogOut, RefreshCw } from 'lucide-react';
 import { motion } from 'motion/react';
 import { getDisplayName, getInitials } from '../../../lib/formatters';
+import { API_URL } from '../../../lib/api';
 
 const ANIM_Y_HEADER = -20;
 
@@ -18,6 +19,7 @@ interface HomeHeaderProps {
 export function HomeHeader({ onRefresh, isRefreshing, onLogout, onGoToProfile, avatar, displayName }: HomeHeaderProps) {
     const [imgError, setImgError] = useState(false);
     const initials = getInitials(getDisplayName(displayName));
+    const baseUrl = API_URL.replace(/\/api$/, '');
 
     return (
         <motion.header initial={{ opacity: 0, y: ANIM_Y_HEADER }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="px-6 pt-10 pb-4 flex justify-between items-end border-b border-gray-100 mx-4">
@@ -39,12 +41,14 @@ export function HomeHeader({ onRefresh, isRefreshing, onLogout, onGoToProfile, a
                     aria-label={`Profil de ${displayName}`}
                 >
                     {avatar && !imgError ? (
-                        <img src={avatar} alt={displayName || 'Profil'} className="w-full h-full object-cover" onError={() => setImgError(true)} />
+                        <img
+                            src={avatar.startsWith('http') ? avatar : `${baseUrl}${avatar}`}
+                            alt={displayName || 'Profil'}
+                            className="w-full h-full object-cover"
+                            onError={() => setImgError(true)}
+                        />
                     ) : (
-                        <div className="flex flex-col items-center justify-center">
-                            <span className="text-sm font-bold">{initials}</span>
-                            {imgError && <AlertCircle size={10} className="absolute bottom-0.5 text-red-200" />}
-                        </div>
+                        <span className="text-sm font-bold">{initials}</span>
                     )}
                 </button>
             </div>

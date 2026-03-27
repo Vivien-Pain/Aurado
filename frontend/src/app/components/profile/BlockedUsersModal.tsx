@@ -3,8 +3,7 @@ import { motion } from 'motion/react';
 import { Loader2, ShieldBan, X } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { type BlockedUser } from '../../../lib/api';
-import { getInitials } from '../../../lib/formatters';
+import { type BlockedUser, API_URL } from '../../../lib/api';
 
 interface BlockedUsersModalProps {
     blockedUsers: BlockedUser[];
@@ -13,8 +12,15 @@ interface BlockedUsersModalProps {
     onUnblock: (id: number) => void;
 }
 
+const getInitials = (name: string): string => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase() || '?';
+};
+
 export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }: BlockedUsersModalProps) {
     const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
+    const baseUrl = API_URL.replace(/\/api$/, '');
 
     const handleImageError = (id: number) => {
         setFailedImages(prev => ({ ...prev, [id]: true }));
@@ -54,7 +60,7 @@ export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }:
                                         <Avatar>
                                             {u.avatar && !failedImages[u.id] ? (
                                                 <AvatarImage
-                                                    src={u.avatar}
+                                                    src={u.avatar.startsWith('http') ? u.avatar : `${baseUrl}${u.avatar}`}
                                                     onError={() => handleImageError(u.id)}
                                                     alt={u.displayName}
                                                 />

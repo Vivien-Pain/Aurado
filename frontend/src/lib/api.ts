@@ -193,12 +193,20 @@ export const getBlockedUsers = async (id: string | number): Promise<BlockedUser[
     return response.json();
 };
 
-export const updateUserProfile = async (id: string | number, data: Partial<ProfileData>) => {
+export const updateUserProfile = async (id: string | number, data: Partial<ProfileData> | FormData) => {
+    const isFormData = data instanceof FormData;
+    const headers = getAuthHeaders() as Record<string, string>;
+
+    if (isFormData) {
+        delete headers['Content-Type'];
+    }
+
     const response = await fetch(`${API_URL}/profiles/${id}/edit`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(data)
+        method: 'POST',
+        headers,
+        body: isFormData ? data : JSON.stringify(data)
     });
+
     checkAuthError(response);
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));

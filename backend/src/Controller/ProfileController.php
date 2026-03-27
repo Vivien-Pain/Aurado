@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Service\ProfileManager;
+use App\Service\FileUploader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,14 +24,37 @@ class ProfileController extends AbstractController
         return $this->json($this->profileManager->formatProfile($user, $this->getUser()));
     }
 
-    #[Route('/{id}/edit', name: 'api_profile_edit', methods: ['PUT'])]
-    public function edit(User $user, Request $request): JsonResponse
+    #[Route('/{id}/edit', name: 'api_profile_edit', methods: ['POST', 'PUT'])]
+    public function edit(User $user, Request $request, FileUploader $fileUploader): JsonResponse
     {
         if ($user !== $this->getUser()) {
             return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
         }
 
-        $data = json_decode($request->getContent(), true);
+        $contentType = $request->headers->get('Content-Type') ?? '';
+
+        if (str_starts_with($contentType, 'application/json')) {
+            $data = json_decode($request->getContent(), true) ?? [];
+        } else {
+            $data = $request->request->all();
+
+            // Gestion de l'Avatar (Priorité au fichier, sinon URL)
+            $avatarFile = $request->files->get('avatar');
+            if ($avatarFile) {
+                $data['avatar'] = $fileUploader->uploadFile($avatarFile, 'avatars');
+            } elseif ($request->request->has('avatarUrl') && $request->request->get('avatarUrl') !== '') {
+                $data['avatar'] = $request->request->get('avatarUrl');
+            }
+
+            // Gestion de la Bannière (Priorité au fichier, sinon URL)
+            $bannerFile = $request->files->get('banner');
+            if ($bannerFile) {
+                $data['banner'] = $fileUploader->uploadFile($bannerFile, 'banners');
+            } elseif ($request->request->has('bannerUrl') && $request->request->get('bannerUrl') !== '') {
+                $data['banner'] = $request->request->get('bannerUrl');
+            }
+        }
+
         $this->profileManager->updateProfile($user, $data);
 
         return $this->json([

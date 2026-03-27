@@ -8,6 +8,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -31,6 +32,8 @@ class UserCrudController extends AbstractCrudController
             IdField::new('id', 'ID')->hideOnForm(),
             EmailField::new('email', 'Adresse Email'),
             TextField::new('displayName', 'Pseudo'),
+            BooleanField::new('isBanned', 'Banni(e)')->setHelp('Bloquer l\'accès au compte pour cet utilisateur.'),
+            BooleanField::new('isReadOnly', 'Lecture Seule')->setHelp('Empêcher cet utilisateur d\'interagir.'),
             ChoiceField::new('roles', 'Rôles')
                 ->setChoices([
                     'Utilisateur' => 'ROLE_USER',

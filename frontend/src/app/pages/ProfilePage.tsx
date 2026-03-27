@@ -11,6 +11,7 @@ import {
     toggleBlockUser,
     getBlockedUsers,
     updateUserProfile,
+    API_URL,
     type ProfileData,
     type BlockedUser
 } from '../../lib/api';
@@ -26,6 +27,7 @@ export function ProfilePage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { userId: currentUserId, logout } = useAuth();
+    const baseUrl = API_URL.replace(/\/api$/, '');
 
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -37,7 +39,12 @@ export function ProfilePage() {
 
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [editForm, setEditForm] = useState({ bio: '', avatar: '', banner: '', location: '', website: '' });
+
+    const [editForm, setEditForm] = useState({ bio: '', location: '', website: '', avatarUrl: '', bannerUrl: '' });
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
+    const [bannerFile, setBannerFile] = useState<File | null>(null);
+    const [avatarPreview, setAvatarPreview] = useState<string>('');
+    const [bannerPreview, setBannerPreview] = useState<string>('');
 
     const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
     const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
@@ -99,11 +106,8 @@ export function ProfilePage() {
         if (!id || !profile) return;
         try {
             const newReadOnlyState = !profile.isReadOnly;
-
-            // On enregistre en base et on attend le retour du serveur
             const response = await updateUserProfile(id, { isReadOnly: newReadOnlyState });
 
-            // On met à jour l'UI avec la VRAIE valeur renvoyée par le backend
             if (response && response.user) {
                 setProfile(prev => prev ? { ...prev, isReadOnly: response.user.isReadOnly } : null);
                 setSuccessMessage(`Mode lecture seule ${response.user.isReadOnly ? 'activé' : 'désactivé'}`);
@@ -152,12 +156,38 @@ export function ProfilePage() {
     const handleOpenEditModal = () => {
         setEditForm({
             bio: profile?.bio || '',
-            avatar: profile?.avatar && profile.avatar !== '' ? profile.avatar : '',
-            banner: profile?.banner && profile.banner !== 'https://images.unsplash.com/photo-1614850523459-c2f4c699c52e' ? profile.banner : '',
             location: profile?.location || '',
-            website: profile?.website || ''
+            website: profile?.website || '',
+            avatarUrl: profile?.avatar && profile.avatar.startsWith('http') ? profile.avatar : '',
+            bannerUrl: profile?.banner && profile.banner.startsWith('http') ? profile.banner : '',
         });
+
+        setAvatarFile(null);
+        setBannerFile(null);
+
+        const existingAvatarPreview = profile?.avatar ? (profile.avatar.startsWith('http') ? profile.avatar : `${baseUrl}${profile.avatar}`) : '';
+        const existingBannerPreview = profile?.banner ? (profile.banner.startsWith('http') ? profile.banner : `${baseUrl}${profile.banner}`) : '';
+
+        setAvatarPreview(existingAvatarPreview);
+        setBannerPreview(existingBannerPreview);
+
         setIsEditModalOpen(true);
+    };
+
+    const handleAvatarChange = (file: File | null) => {
+        setAvatarFile(file);
+        if (file) {
+            setAvatarPreview(URL.createObjectURL(file));
+            setEditForm(prev => ({ ...prev, avatarUrl: '' })); // On vide l'URL si on met un fichier
+        }
+    };
+
+    const handleBannerChange = (file: File | null) => {
+        setBannerFile(file);
+        if (file) {
+            setBannerPreview(URL.createObjectURL(file));
+            setEditForm(prev => ({ ...prev, bannerUrl: '' })); // On vide l'URL si on met un fichier
+        }
     };
 
     const handleEditSubmit = async (e: FormEvent) => {
@@ -165,7 +195,17 @@ export function ProfilePage() {
         if (!id) return;
         setIsSubmitting(true);
         try {
-            const data = await updateUserProfile(id, editForm);
+            const formData = new FormData();
+            formData.append('bio', editForm.bio);
+            formData.append('location', editForm.location);
+            formData.append('website', editForm.website);
+            formData.append('avatarUrl', editForm.avatarUrl);
+            formData.append('bannerUrl', editForm.bannerUrl);
+
+            if (avatarFile) formData.append('avatar', avatarFile);
+            if (bannerFile) formData.append('banner', bannerFile);
+
+            const data = await updateUserProfile(id, formData);
             setProfile(prev => prev ? { ...prev, ...data.user } : null);
             setIsEditModalOpen(false);
             setSuccessMessage('Profil mis à jour avec succès');
@@ -246,7 +286,17 @@ export function ProfilePage() {
 
             <AnimatePresence>
                 {isEditModalOpen && (
-                    <EditProfileModal editForm={editForm} setEditForm={setEditForm} isSubmitting={isSubmitting} onSubmit={handleEditSubmit} onClose={() => setIsEditModalOpen(false)} />
+                    <EditProfileModal
+                        editForm={editForm}
+                        setEditForm={setEditForm}
+                        onAvatarChange={handleAvatarChange}
+                        onBannerChange={handleBannerChange}
+                        avatarPreview={avatarPreview}
+                        bannerPreview={bannerPreview}
+                        isSubmitting={isSubmitting}
+                        onSubmit={handleEditSubmit}
+                        onClose={() => setIsEditModalOpen(false)}
+                    />
                 )}
             </AnimatePresence>
 
