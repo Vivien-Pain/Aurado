@@ -35,6 +35,8 @@ export interface Post {
     replies?: Post[];
     isLiked: boolean;
     likeCount: number;
+    retweetCount?: number;
+    originalPostId?: number | null;
     mediaUrls?: string[];
     parentId?: number | null;
     isPinned?: boolean;
@@ -139,6 +141,20 @@ export const togglePinPost = async (id: number): Promise<{isPinned: boolean}> =>
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de l\'épinglage');
+    }
+    return response.json();
+};
+
+export const retweetPost = async (id: number, comment?: string): Promise<Post> => {
+    const response = await fetch(`${API_URL}/posts/${id}/retweet`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ comment })
+    });
+    checkAuthError(response);
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Erreur lors du retweet');
     }
     return response.json();
 };

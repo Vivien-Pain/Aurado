@@ -131,6 +131,8 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
                             onDeleteRequest={setPostToDelete}
                             onLike={() => {}}
                             onPinToggle={handlePinToggle}
+                            // 👇 C'EST ICI QUE LE RETWEET S'AJOUTE INSTANTANÉMENT
+                            onRetweetSuccess={(newPost) => setPosts(prev => [newPost, ...prev])}
                         />
                     </motion.div>
                 ))}

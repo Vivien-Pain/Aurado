@@ -15,6 +15,13 @@ class ProfileManager
 
     public function formatProfile(User $user, ?User $currentUser): array
     {
+        // Compter spécifiquement le nombre de retweets de l'utilisateur
+        $retweetsCount = $this->entityManager->createQuery(
+            'SELECT COUNT(p.id) FROM App\Entity\Post p WHERE p.author = :user AND p.originalPost IS NOT NULL'
+        )
+            ->setParameter('user', $user)
+            ->getSingleScalarResult();
+
         return [
             'id' => $user->getId(),
             'email' => $user->getEmail(),
@@ -28,6 +35,7 @@ class ProfileManager
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
             'postsCount' => $this->postRepository->count(['author' => $user]),
+            'retweetsCount' => (int) $retweetsCount, // Nouvel attribut
             'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
             'isBlocked' => $currentUser ? $currentUser->getBlockedUsers()->contains($user) : false,
         ];
@@ -42,13 +50,11 @@ class ProfileManager
         if (array_key_exists('avatar', $data)) $user->setAvatar($data['avatar']);
         if (array_key_exists('banner', $data)) $user->setBanner($data['banner']);
 
-        // On sécurise le typage du booléen
         if (array_key_exists('isReadOnly', $data)) {
             $isReadOnly = filter_var($data['isReadOnly'], FILTER_VALIDATE_BOOLEAN);
             $user->setIsReadOnly($isReadOnly);
         }
 
-        // Obligatoire pour forcer Doctrine à comprendre que l'objet a été modifié
         $this->entityManager->persist($user);
         $this->entityManager->flush();
     }

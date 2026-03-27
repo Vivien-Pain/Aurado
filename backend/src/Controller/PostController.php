@@ -129,4 +129,25 @@ class PostController extends AbstractController
             return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
     }
+
+    #[Route('/{id}/retweet', name: 'api_posts_retweet', methods: ['POST'])]
+    public function retweet(Post $post, Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+        if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+
+        if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
+            return $this->json(['error' => 'Impossible de retweeter, cet utilisateur est en mode lecture seule.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $data = json_decode($request->getContent(), true) ?? [];
+        $comment = $data['comment'] ?? null;
+
+        try {
+            $newPost = $this->postManager->retweetPost($post, $user, $comment);
+            return $this->json($this->postFormatter->formatPost($newPost, $user), Response::HTTP_CREATED);
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
+        }
+    }
 }

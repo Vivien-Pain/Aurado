@@ -20,6 +20,7 @@ interface UserProfile {
     isBlocked?: boolean;
     isReadOnly?: boolean;
     postsCount?: number;
+    retweetsCount?: number; // Ajouté ici
     followingCount?: number;
     followersCount?: number;
 }
@@ -155,9 +156,16 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                     )}
                 </div>
 
-                <div className="mt-4 text-center">
-                    <p className="text-2xl font-bold text-gray-900">{profile.postsCount ?? 0}</p>
-                    <p className="text-gray-500 text-sm">Posts</p>
+                {/* Ajout de la section Retweets à côté des Posts */}
+                <div className="mt-4 flex justify-center gap-8">
+                    <div className="text-center">
+                        <p className="text-2xl font-bold text-gray-900">{profile.postsCount ?? 0}</p>
+                        <p className="text-gray-500 text-sm">Posts</p>
+                    </div>
+                    <div className="text-center">
+                        <p className="text-2xl font-bold text-gray-900">{profile.retweetsCount ?? 0}</p>
+                        <p className="text-gray-500 text-sm">Retweets</p>
+                    </div>
                 </div>
 
                 {(profile.location || profile.website || joinedDate) && (

@@ -55,6 +55,14 @@ class Post
     #[Groups(['post:read'])]
     private bool $isPinned = false;
 
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    #[Groups(['post:read'])]
+    private int $retweetCount = 0;
+
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?self $originalPost = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -151,6 +159,28 @@ class Post
     public function setIsPinned(bool $isPinned): static
     {
         $this->isPinned = $isPinned;
+        return $this;
+    }
+
+    public function getRetweetCount(): int
+    {
+        return $this->retweetCount;
+    }
+
+    public function setRetweetCount(int $retweetCount): static
+    {
+        $this->retweetCount = $retweetCount;
+        return $this;
+    }
+
+    public function getOriginalPost(): ?self
+    {
+        return $this->originalPost;
+    }
+
+    public function setOriginalPost(?self $originalPost): static
+    {
+        $this->originalPost = $originalPost;
         return $this;
     }
 }

@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { AlertCircle, Lock, Pin } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
-import { API_URL, toggleLikePost, togglePinPost, editPost, type Post } from '../../../lib/api';
+import { API_URL, toggleLikePost, togglePinPost, editPost, retweetPost, type Post } from '../../../lib/api';
 import { EditPostModal } from './EditPostModal';
+import { RetweetModal } from './RetweetModal';
 import { PostHeader } from './PostHeader';
 import { PostMedia } from './PostMedia';
 import { PostActions } from './PostActions';
@@ -20,9 +21,10 @@ interface PostItemProps {
     onLike: (postId: number) => void;
     isReply?: boolean;
     onPinToggle?: (postId: number, isPinned: boolean) => void;
+    onRetweetSuccess?: (newPost: Post) => void;
 }
 
-const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, onPinToggle }: PostItemProps) => {
+const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
 
@@ -31,13 +33,21 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const [localMediaUrls, setLocalMediaUrls] = useState<string[]>(post.mediaUrls || []);
     const [localIsLiked, setLocalIsLiked] = useState<boolean>(!!post.isLiked);
     const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
+    const [localRetweetCount, setLocalRetweetCount] = useState(post.retweetCount || 0);
     const [showReplies, setShowReplies] = useState(false);
     const [localReplies, setLocalReplies] = useState<Post[]>(post.replies || []);
     const [localIsPinned, setLocalIsPinned] = useState<boolean>(!!post.isPinned);
     const [actionError, setActionError] = useState<string | null>(null);
 
+    // État Modal Retweet
+    const [isRetweetModalOpen, setIsRetweetModalOpen] = useState(false);
+    const [retweetComment, setRetweetComment] = useState('');
+    const [isSubmittingRetweet, setIsSubmittingRetweet] = useState(false);
+
+    // État Modal Edition
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editContent, setEditContent] = useState(post.content);
+    const [nonEditableContent, setNonEditableContent] = useState(''); // Contenu d'origine verrouillé
     const [editRemovedMedia, setEditRemovedMedia] = useState<string[]>([]);
     const [editNewFiles, setEditNewFiles] = useState<File[]>([]);
     const [editNewPreviews, setEditNewPreviews] = useState<string[]>([]);
@@ -52,6 +62,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         setLocalMediaUrls(post.mediaUrls || []);
         setLocalIsLiked(!!post.isLiked);
         setLocalLikeCount(post.likeCount || 0);
+        setLocalRetweetCount(post.retweetCount || 0);
         setLocalReplies(post.replies || []);
         setLocalIsPinned(!!post.isPinned);
     }, [post]);
@@ -84,13 +95,42 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         }
     };
 
+    const handleRetweetClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsMenuOpen(false);
+
+        if (isAuthorReadOnly && !isOwnPost) {
+            displayError("Cet utilisateur est en mode lecture seule.");
+            return;
+        }
+
+        setIsRetweetModalOpen(true);
+    };
+
+    const submitRetweet = async () => {
+        setIsSubmittingRetweet(true);
+        try {
+            const newRetweet = await retweetPost(post.id, retweetComment);
+            setLocalRetweetCount(prev => prev + 1);
+            setIsRetweetModalOpen(false);
+            setRetweetComment('');
+
+            if (onRetweetSuccess) {
+                onRetweetSuccess(newRetweet);
+            }
+        } catch (err: any) {
+            displayError(err.message || "Erreur lors du retweet");
+        } finally {
+            setIsSubmittingRetweet(false);
+        }
+    };
+
     const handlePinClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsMenuOpen(false);
         try {
             const result = await togglePinPost(post.id);
             setLocalIsPinned(result.isPinned);
-            // Remonte l'info au parent (PostList) pour qu'il réordonne l'affichage sans recharger la page
             if (onPinToggle) {
                 onPinToggle(post.id, result.isPinned);
             }
@@ -99,11 +139,45 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         }
     };
 
+    // NOUVEAU: Séparation du contenu lors de l'ouverture de l'édition
+    const handleOpenEdit = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsMenuOpen(false);
+
+        // Si c'est un retweet (il a un originalPostId)
+        if (post.originalPostId) {
+            const rtMarker = "🔄 RT @";
+            const markerIndex = localContent.indexOf(rtMarker);
+
+            if (markerIndex !== -1) {
+                // On isole ton commentaire (la partie avant le marqueur)
+                setEditContent(localContent.substring(0, markerIndex).trim());
+                // On verrouille la partie du post original
+                setNonEditableContent(localContent.substring(markerIndex));
+            } else {
+                setEditContent(localContent);
+                setNonEditableContent('');
+            }
+        } else {
+            setEditContent(localContent);
+            setNonEditableContent('');
+        }
+
+        setIsEditModalOpen(true);
+    };
+
     const handleEditSubmit = async () => {
         setIsSubmittingEdit(true);
         try {
             const formData = new FormData();
-            formData.append('content', editContent);
+
+            // On recolle ton commentaire avec la partie originale
+            let finalContent = editContent.trim();
+            if (nonEditableContent) {
+                finalContent = finalContent ? `${finalContent}\n\n${nonEditableContent}` : nonEditableContent;
+            }
+
+            formData.append('content', finalContent);
             editNewFiles.forEach(file => formData.append('newMedia[]', file));
             editRemovedMedia.forEach(url => formData.append('removedMedia[]', url));
 
@@ -138,13 +212,15 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         isLiked={localIsLiked}
                         likeCount={localLikeCount}
                         onLike={handleLikeClick}
+                        retweetCount={localRetweetCount}
+                        onRetweet={handleRetweetClick}
                         showReplies={showReplies}
                         onToggleReplies={(e) => { e.stopPropagation(); setShowReplies(!showReplies); }}
                         replyCount={localReplies.length}
                         isOwnPost={isOwnPost}
                         isMenuOpen={isMenuOpen}
                         setIsMenuOpen={setIsMenuOpen}
-                        onEdit={(e) => { e.stopPropagation(); setIsEditModalOpen(true); setIsMenuOpen(false); }}
+                        onEdit={handleOpenEdit} // Changement ici !
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
                         hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost)}
                         isPinned={localIsPinned}
@@ -182,8 +258,12 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             <AnimatePresence>
                 {isEditModalOpen && (
                     <EditPostModal
-                        editContent={editContent} setEditContent={setEditContent}
-                        editExistingMedia={localMediaUrls} editNewPreviews={editNewPreviews} editNewFiles={editNewFiles}
+                        editContent={editContent}
+                        setEditContent={setEditContent}
+                        nonEditableContent={nonEditableContent} // Passage de la prop ici
+                        editExistingMedia={localMediaUrls}
+                        editNewPreviews={editNewPreviews}
+                        editNewFiles={editNewFiles}
                         handleRemoveExistingMedia={(url) => {
                             setLocalMediaUrls(prev => prev.filter(u => u !== url));
                             setEditRemovedMedia(prev => [...prev, url]);
@@ -199,8 +279,23 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                                 setEditNewPreviews(prev => [...prev, ...files.map(f => URL.createObjectURL(f))]);
                             }
                         }}
-                        handleEditSubmit={handleEditSubmit} isSubmittingEdit={isSubmittingEdit}
-                        onClose={() => setIsEditModalOpen(false)} baseUrl={baseUrl} editFileInputRef={editFileInputRef}
+                        handleEditSubmit={handleEditSubmit}
+                        isSubmittingEdit={isSubmittingEdit}
+                        onClose={() => setIsEditModalOpen(false)}
+                        baseUrl={baseUrl}
+                        editFileInputRef={editFileInputRef}
+                    />
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {isRetweetModalOpen && (
+                    <RetweetModal
+                        comment={retweetComment}
+                        setComment={setRetweetComment}
+                        onSubmit={submitRetweet}
+                        isSubmitting={isSubmittingRetweet}
+                        onClose={() => setIsRetweetModalOpen(false)}
                     />
                 )}
             </AnimatePresence>

@@ -22,6 +22,8 @@ class PostFormatter
             'createdAt' => $post->getCreatedAt()->format('c'),
             'likeCount' => $post->getLikes()->count(),
             'isLiked' => $currentUser ? $post->getLikes()->contains($currentUser) : false,
+            'retweetCount' => $post->getRetweetCount(),
+            'originalPostId' => $post->getOriginalPost() ? $post->getOriginalPost()->getId() : null,
             'mediaUrls' => $post->getMediaUrls(),
             'isPinned' => $post->isPinned(),
             'author' => [

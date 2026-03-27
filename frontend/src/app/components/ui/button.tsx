@@ -14,7 +14,9 @@ const buttonVariants = cva(
                 gray: "bg-gray-100 text-gray-900 shadow-sm hover:bg-gray-100/80",
                 ghost: "hover:bg-gray-100 hover:text-gray-900",
                 link: "text-brand underline-offset-4 hover:underline",
-                amber: "bg-amber-900 text-amber-50 shadow hover:bg-amber-900",
+                amber: "bg-amber-900 text-amber-50 shadow hover:bg-amber-900/90",
+                // Mise à jour ici avec le vert exact de ta maquette
+                darkGreen: "bg-[#254d32] text-white shadow hover:bg-[#1b3a25]",
             },
             size: {
                 default: "h-9 px-4 py-2",

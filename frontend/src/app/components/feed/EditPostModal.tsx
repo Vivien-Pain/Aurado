@@ -6,6 +6,7 @@ import { Button } from '../ui/button';
 interface EditPostModalProps {
     editContent: string;
     setEditContent: (content: string) => void;
+    nonEditableContent?: string; // NOUVEAU : Contenu verrouillé (Post original)
     editExistingMedia: string[];
     editNewPreviews: string[];
     editNewFiles: File[];
@@ -21,7 +22,7 @@ interface EditPostModalProps {
 
 export function EditPostModal(props: EditPostModalProps) {
     const {
-        editContent, setEditContent, editExistingMedia, editNewPreviews, editNewFiles,
+        editContent, setEditContent, nonEditableContent, editExistingMedia, editNewPreviews, editNewFiles,
         handleRemoveExistingMedia, handleRemoveNewMedia, handleEditFileChange,
         handleEditSubmit, isSubmittingEdit, onClose, baseUrl, editFileInputRef
     } = props;
@@ -35,8 +36,20 @@ export function EditPostModal(props: EditPostModalProps) {
                     <div className="w-16"></div>
                 </header>
 
-                <div className="flex-1 overflow-y-auto">
-                    <textarea className="w-full p-4 border rounded-2xl min-h-[120px] outline-none focus:ring-1 focus:ring-brand bg-gray-50" value={editContent} onChange={(e) => setEditContent(e.target.value)} placeholder="Quoi de neuf ?" />
+                <div className="flex-1 overflow-y-auto mt-2">
+                    <textarea
+                        className="w-full p-4 border rounded-2xl min-h-[120px] outline-none focus:ring-1 focus:ring-[#254d32] bg-gray-50 resize-none"
+                        value={editContent}
+                        onChange={(e) => setEditContent(e.target.value)}
+                        placeholder={nonEditableContent ? "Modifier votre commentaire..." : "Quoi de neuf ?"}
+                    />
+
+                    {/* Affichage de la partie verrouillée (le post original grisé) */}
+                    {nonEditableContent && (
+                        <div className="mt-4 p-4 bg-gray-100 rounded-2xl border border-gray-200 text-gray-500 text-sm whitespace-pre-wrap opacity-70 cursor-not-allowed">
+                            {nonEditableContent}
+                        </div>
+                    )}
 
                     {(editExistingMedia.length > 0 || editNewPreviews.length > 0) && (
                         <div className={`mt-4 grid gap-2 ${editExistingMedia.length + editNewPreviews.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -67,7 +80,7 @@ export function EditPostModal(props: EditPostModalProps) {
                 <footer className="flex justify-between items-center mt-6 pt-4 border-t">
                     <input type="file" multiple accept="image/*,video/*" className="hidden" ref={editFileInputRef} onChange={handleEditFileChange} />
                     <Button variant="ghost" size="icon" onClick={() => editFileInputRef.current?.click()} className="text-brand rounded-full"><ImageIcon size={22} /></Button>
-                    <Button onClick={handleEditSubmit} disabled={isSubmittingEdit || (!editContent.trim() && editExistingMedia.length === 0 && editNewFiles.length === 0)} className="px-8 rounded-xl font-bold">
+                    <Button variant="darkGreen" onClick={handleEditSubmit} disabled={isSubmittingEdit || (!editContent.trim() && !nonEditableContent && editExistingMedia.length === 0 && editNewFiles.length === 0)} className="px-8 rounded-xl font-bold">
                         {isSubmittingEdit ? <Loader2 className="animate-spin" /> : "Enregistrer"}
                     </Button>
                 </footer>

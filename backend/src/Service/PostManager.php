@@ -112,4 +112,28 @@ class PostManager
 
         return ['isPinned' => $isPinned];
     }
+
+    public function retweetPost(Post $originalPost, User $user, ?string $comment = null): Post
+    {
+        $post = new Post();
+        $post->setAuthor($user);
+        $post->setOriginalPost($originalPost);
+
+        $originalAuthorName = $originalPost->getAuthor()->getDisplayName() ?? $originalPost->getAuthor()->getEmail();
+
+        $prefix = $comment ? $comment . "\n\n" : "";
+        $rtPrefix = "🔄 RT @" . $originalAuthorName . " :\n";
+
+        $post->setContent($prefix . $rtPrefix . $originalPost->getContent());
+        $post->setMediaUrls($originalPost->getMediaUrls()); // Copie des médias existants
+
+        // On incrémente le compteur du post original
+        $originalPost->setRetweetCount($originalPost->getRetweetCount() + 1);
+
+        $this->entityManager->persist($post);
+        $this->entityManager->persist($originalPost);
+        $this->entityManager->flush();
+
+        return $post;
+    }
 }
