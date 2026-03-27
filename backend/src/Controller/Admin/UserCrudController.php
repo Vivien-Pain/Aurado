@@ -8,6 +8,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
@@ -21,8 +22,7 @@ class UserCrudController extends AbstractCrudController
 
     public function configureActions(Actions $actions): Actions
     {
-        return $actions
-            ->add(Crud::PAGE_INDEX, Action::DETAIL);
+        return $actions->add(Crud::PAGE_INDEX, Action::DETAIL);
     }
 
     public function configureFields(string $pageName): iterable
@@ -31,16 +31,14 @@ class UserCrudController extends AbstractCrudController
             IdField::new('id', 'ID')->hideOnForm(),
             EmailField::new('email', 'Adresse Email'),
             TextField::new('displayName', 'Pseudo'),
-
-            // Utilisation de ChoiceField pour restreindre les options
+            BooleanField::new('isBanned', 'Utilisateur Banni'),
             ChoiceField::new('roles', 'Rôles')
                 ->setChoices([
                     'Utilisateur' => 'ROLE_USER',
                     'Administrateur' => 'ROLE_ADMIN',
                 ])
                 ->allowMultipleChoices()
-                ->renderExpanded()
-                ->setHelp('Sélectionnez les droits d\'accès de l\'utilisateur.'),
+                ->renderExpanded(),
         ];
     }
 

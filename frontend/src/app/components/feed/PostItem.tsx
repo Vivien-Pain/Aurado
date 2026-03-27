@@ -52,7 +52,10 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, animDela
     const editFileInputRef = useRef<HTMLInputElement>(null);
 
     const authorName = getAuthorName(post.author);
-    const isOwnPost = currentUserId === String(post.author?.id);
+
+    // CORRECTION ICI : On force les deux valeurs à être des nombres pour la comparaison
+    const isOwnPost = Boolean(currentUserId && post.author?.id && Number(currentUserId) === Number(post.author.id));
+
     const initials = getInitials(authorName);
 
     useEffect(() => {

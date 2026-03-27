@@ -134,17 +134,31 @@ export const getBlockedUsers = async (id: string | number): Promise<BlockedUser[
     return response.json();
 };
 
-export const updateUserProfile = async (id: string | number, data: Partial<ProfileData>) => {
-    const response = await fetch(`${API_URL}/profiles/${id}/edit`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(data)
+export const updateUserProfile = async (id: string | number, data: any) => {
+    const headers = getAuthHeaders() as Record<string, string>;
+    delete headers['Content-Type'];
+
+    const formData = new FormData();
+    Object.keys(data).forEach(key => {
+        if (data[key] !== undefined && data[key] !== null) {
+            formData.append(key, data[key]);
+        }
     });
+
+    const response = await fetch(`${API_URL}/profiles/${id}/edit`, {
+        method: 'POST',
+        headers,
+        body: formData
+    });
+
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de la mise à jour du profil');
     }
-    return response.json();
+
+    const result = await response.json();
+    window.location.reload();
+    return result;
 };
 
 export const registerUser = async (data: Record<string, string>) => {

@@ -15,18 +15,28 @@ class ProfileManager
 
     public function formatProfile(User $user, ?User $currentUser): array
     {
+        $avatar = $user->getAvatar();
+        if ($avatar && !str_starts_with($avatar, 'http')) {
+            $avatar = 'http://localhost:8080' . $avatar;
+        }
+
+        $banner = $user->getBanner();
+        if ($banner && !str_starts_with($banner, 'http')) {
+            $banner = 'http://localhost:8080' . $banner;
+        }
+
         return [
             'id' => $user->getId(),
             'email' => $user->getEmail(),
             'displayName' => $user->getDisplayName() ?? $user->getEmail(),
-            'avatar' => $user->getAvatar(),
-            'banner' => $user->getBanner(),
+            'avatar' => $avatar,
+            'banner' => $banner,
             'bio' => $user->getBio(),
             'location' => $user->getLocation(),
             'website' => $user->getWebsite(),
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
-            'postsCount' => $this->postRepository->count(['author' => $user]), // <-- CORRECTION ICI
+            'postsCount' => $this->postRepository->count(['author' => $user]),
             'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
             'isBlocked' => $currentUser ? $currentUser->getBlockedUsers()->contains($user) : false,
         ];
