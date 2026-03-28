@@ -3,8 +3,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { getAuthorName, getInitials } from '../../../lib/formatters';
 import { API_URL } from '../../../lib/api';
 
+interface PostAuthor {
+    avatar?: string;
+    displayName?: string;
+    email?: string;
+    id?: number;
+}
+
 interface PostHeaderProps {
-    author: any;
+    author: PostAuthor;
     createdAt: string;
     onProfileClick: (e: React.MouseEvent) => void;
 }

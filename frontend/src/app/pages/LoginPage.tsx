@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, Loader2 } from 'lucide-react';
+import { Mail, Lock, Loader2 } from 'lucide-react';
 import { API_URL } from '../../lib/api';
-import { useAuth } from '../../lib/AuthContext.tsx';
+import { useAuth } from '../../lib/AuthContext';
 import { motion } from 'motion/react';
+import { FormField } from '../components/auth/FormField';
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -65,36 +65,15 @@ export default function LoginPage() {
                 Aurado
             </motion.h1>
 
-            <motion.section
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="w-full max-w-sm space-y-8"
-                aria-labelledby="login-title"
-            >
+            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }} className="w-full max-w-sm space-y-8" aria-labelledby="login-title">
                 <h2 id="login-title" className="text-2xl font-semibold text-gray-800 mb-6">Connexion</h2>
 
                 <motion.form onSubmit={handleSubmit} className="space-y-6" animate={error ? { x: [-10, 10, -10, 10, 0] } : {}} transition={{ duration: 0.4 }}>
                     {error && <div className="text-red-500 text-sm font-medium text-center bg-red-50 p-3 rounded-lg border border-red-100" role="alert">{error}</div>}
 
-                    <div className="relative group">
-                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">Email</label>
-                        <div className="relative flex items-center">
-                            <Mail className="absolute left-4 w-4 h-4 text-gray-400" aria-hidden="true" />
-                            <Input required type="email" placeholder="youremail@mail.com" className="pl-11 h-12 rounded-2xl" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
-                        </div>
-                    </div>
+                    <FormField label="Email" icon={<Mail className="w-4 h-4" />} type="email" placeholder="youremail@mail.com" value={formData.email} onChange={(email) => setFormData({ ...formData, email })} />
 
-                    <div className="relative group">
-                        <label className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">Mot de passe</label>
-                        <div className="relative flex items-center">
-                            <Lock className="absolute left-4 w-4 h-4 text-gray-400" aria-hidden="true" />
-                            <Input required type={showPassword ? "text" : "password"} placeholder="••••••••" className="px-11 h-12 rounded-2xl" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
-                            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 text-gray-400 hover:text-gray-600" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
-                                <Eye className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                        </div>
-                    </div>
+                    <FormField label="Mot de passe" icon={<Lock className="w-4 h-4" />} type={showPassword ? "text" : "password"} placeholder="••••••••" value={formData.password} onChange={(password) => setFormData({ ...formData, password })} showPassword={showPassword} onTogglePassword={() => setShowPassword(!showPassword)} />
 
                     <Button asChild size="lg" className="w-full h-14 rounded-full text-lg shadow-lg">
                         <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }} disabled={loading} type="submit">

@@ -26,8 +26,7 @@ export const PostReplyList = ({ postId, replies, currentUserId, onDeleteRequest,
             const newReply = await createPost(replyContent, postId);
             onReplyAdded(newReply);
             setReplyContent('');
-        } catch (err) {
-            console.error(err);
+        } catch {
         } finally {
             setIsSubmitting(false);
         }
@@ -48,7 +47,6 @@ export const PostReplyList = ({ postId, replies, currentUserId, onDeleteRequest,
                             post={reply}
                             isLastElement={false}
                             lastPostElementRef={() => {}}
-                            animDelay={0}
                             currentUserId={currentUserId}
                             onDeleteRequest={onDeleteRequest}
                             onLike={() => {}}

@@ -13,17 +13,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [token, setToken] = useState<string | null>(() => {
         const storedToken = localStorage.getItem('token');
-        if (!storedToken || storedToken === 'null' || storedToken === 'undefined') {
-            return null;
-        }
+        if (!storedToken || storedToken === 'null' || storedToken === 'undefined') return null;
         return storedToken;
     });
 
     const [userId, setUserId] = useState<string | null>(() => {
         const storedUserId = localStorage.getItem('userId');
-        if (!storedUserId || storedUserId === 'null' || storedUserId === 'undefined') {
-            return null;
-        }
+        if (!storedUserId || storedUserId === 'null' || storedUserId === 'undefined') return null;
         return storedUserId;
     });
 

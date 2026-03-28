@@ -12,7 +12,7 @@ export const getDisplayName = (name?: string | null): string => {
     return 'Utilisateur';
 };
 
-export const getAuthorName = (author?: User | null): string => {
+export const getAuthorName = (author?: Partial<User>): string => {
     if (!author) return 'Utilisateur';
     return author.displayName || author.email?.split('@')[0] || 'Utilisateur';
 };

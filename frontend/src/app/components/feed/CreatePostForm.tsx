@@ -61,7 +61,6 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
                 const formData = new FormData();
                 formData.append('content', content);
                 mediaFiles.forEach(file => formData.append('media[]', file));
-
                 await createPost(formData);
             } else {
                 await createPost(content);
@@ -93,10 +92,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
                 <div className="flex gap-4 flex-1 overflow-y-auto pb-4">
                     <Avatar className="shadow-sm">
                         {currentUserAvatar && (
-                            <AvatarImage
-                                src={currentUserAvatar.startsWith('http') ? currentUserAvatar : `${baseUrl}${currentUserAvatar}`}
-                                alt={getDisplayName(currentUserName)}
-                            />
+                            <AvatarImage src={currentUserAvatar.startsWith('http') ? currentUserAvatar : `${baseUrl}${currentUserAvatar}`} alt={getDisplayName(currentUserName)} />
                         )}
                         <AvatarFallback className="bg-brand text-white">{getInitials(getDisplayName(currentUserName))}</AvatarFallback>
                     </Avatar>

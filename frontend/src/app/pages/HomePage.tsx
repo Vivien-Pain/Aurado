@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom'; // AJOUT DE useSearchParams
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PostList } from '../components/feed/PostList';
 import CreatePostForm from '../components/feed/CreatePostForm';
 import { Button } from '../components/ui/button';
@@ -12,7 +12,7 @@ import { HomeNav } from '../components/home/HomeNav';
 const REFRESH_MS = 60000;
 
 export function HomePage() {
-    const [searchParamsUrl, setSearchParamsUrl] = useSearchParams(); // AJOUT POUR LIRE L'URL
+    const [searchParamsUrl, setSearchParamsUrl] = useSearchParams();
     const navigate = useNavigate();
     const { userId: currentUserId, logout } = useAuth();
 
@@ -24,7 +24,6 @@ export function HomePage() {
     const [feedType, setFeedType] = useState<'global' | 'following'>('global');
     const [autoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
 
-    // État de recherche initialisé avec l'URL si elle existe
     const [searchParams, setSearchParams] = useState<{ q?: string; date?: string; type?: string } | undefined>(
         searchParamsUrl.get('q') ? { q: searchParamsUrl.get('q') as string } : undefined
     );
@@ -47,19 +46,15 @@ export function HomePage() {
         fetchUserProfile().catch(() => {});
     }, [fetchUserProfile]);
 
-    // Écoute les changements d'URL (quand on clique sur un hashtag)
     useEffect(() => {
         const query = searchParamsUrl.get('q');
         if (query) {
             setSearchParams({ q: query });
-            setFeedType('global'); // On force le feed global pour une recherche large
+            setFeedType('global');
             setRefreshKey(prev => prev + 1);
-        } else {
-            // Si on enlève le 'q' de l'url (ex: retour arrière)
-            if (searchParams?.q) {
-                setSearchParams(undefined);
-                setRefreshKey(prev => prev + 1);
-            }
+        } else if (searchParams?.q) {
+            setSearchParams(undefined);
+            setRefreshKey(prev => prev + 1);
         }
     }, [searchParamsUrl]);
 
@@ -67,7 +62,7 @@ export function HomePage() {
         setIsRefreshing(true);
         setRefreshKey(prev => prev + 1);
         setSearchParams(undefined);
-        setSearchParamsUrl({}); // Vide l'URL
+        setSearchParamsUrl({});
         window.scrollTo({ top: 0, behavior: 'smooth' });
         setTimeout(() => setIsRefreshing(false), 1000);
     };
@@ -92,7 +87,6 @@ export function HomePage() {
     };
 
     const handleSearch = (params: { q: string; follows: string; location: string; date: string }) => {
-        // Met à jour l'URL avec la nouvelle recherche
         if (params.q) {
             setSearchParamsUrl({ q: params.q });
         } else {
@@ -104,12 +98,7 @@ export function HomePage() {
             date: params.date !== 'any' ? params.date : undefined,
         });
 
-        if (params.follows === 'follows') {
-            setFeedType('following');
-        } else {
-            setFeedType('global');
-        }
-
+        setFeedType(params.follows === 'follows' ? 'following' : 'global');
         setRefreshKey(prev => prev + 1);
     };
 

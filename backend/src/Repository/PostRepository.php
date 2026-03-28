@@ -5,7 +5,6 @@ namespace App\Repository;
 use App\Entity\Post;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\Common\Collections\Collection;
 
 /**
  * @extends ServiceEntityRepository<Post>
@@ -30,26 +29,21 @@ class PostRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('p')
             ->leftJoin('p.author', 'a')
             ->addSelect('a')
-            ->where('p.parent IS NULL') // On ne récupère que les posts principaux
+            ->where('p.parent IS NULL')
             ->orderBy('p.isPinned', 'DESC')
             ->addOrderBy('p.createdAt', 'DESC')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
-        // Filtre de Profil (Uniquement les posts d'un utilisateur donné)
         if ($userId) {
             $qb->andWhere('a.id = :userId')
                 ->setParameter('userId', $userId);
         }
 
-        // --- CORRECTION : Filtre d'Abonnement ---
-        // Si feedType est 'following' et qu'on a un utilisateur connecté, on filtre par ses abonnements
         if ($feedType === 'following' && $currentUser !== null && method_exists($currentUser, 'getFollowing')) {
-            /** @var Collection $followingUsers */
             $followingUsers = $currentUser->getFollowing();
             $followingIds = array_map(fn($u) => $u->getId(), $followingUsers->toArray());
 
-            // Si l'utilisateur ne suit personne, on ne retourne rien pour ce feed.
             if (empty($followingIds)) {
                 return [];
             }
@@ -58,15 +52,11 @@ class PostRepository extends ServiceEntityRepository
                 ->setParameter('followingIds', $followingIds);
         }
 
-        // --- FILTRES DE RECHERCHE (US 4.3) ---
-
-        // 1. Mots-clés, Hashtags, Mentions
         if (!empty($searchQuery)) {
             $qb->andWhere('p.content LIKE :query OR a.displayName LIKE :query OR a.email LIKE :query')
                 ->setParameter('query', '%' . $searchQuery . '%');
         }
 
-        // 2. Type de contenu (Texte ou Média)
         if ($searchType === 'media') {
             $qb->andWhere('p.mediaUrls IS NOT NULL AND p.mediaUrls != :emptyArray')
                 ->setParameter('emptyArray', '[]');
@@ -75,15 +65,12 @@ class PostRepository extends ServiceEntityRepository
                 ->setParameter('emptyArray', '[]');
         }
 
-        // 3. Période (Date)
         if ($searchDate === 'today') {
-            $today = new \DateTimeImmutable('today');
             $qb->andWhere('p.createdAt >= :today')
-                ->setParameter('today', $today);
+                ->setParameter('today', new \DateTimeImmutable('today'));
         } elseif ($searchDate === 'week') {
-            $lastWeek = new \DateTimeImmutable('-1 week');
             $qb->andWhere('p.createdAt >= :lastWeek')
-                ->setParameter('lastWeek', $lastWeek);
+                ->setParameter('lastWeek', new \DateTimeImmutable('-1 week'));
         }
 
         return $qb->getQuery()->getResult();

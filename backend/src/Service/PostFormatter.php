@@ -23,7 +23,7 @@ class PostFormatter
             'likeCount' => $post->getLikes()->count(),
             'isLiked' => $currentUser ? $post->getLikes()->contains($currentUser) : false,
             'retweetCount' => $post->getRetweetCount(),
-            'originalPostId' => $post->getOriginalPost() ? $post->getOriginalPost()->getId() : null,
+            'originalPostId' => $post->getOriginalPost()?->getId(),
             'mediaUrls' => $post->getMediaUrls(),
             'isPinned' => $post->isPinned(),
             'author' => [
@@ -33,14 +33,9 @@ class PostFormatter
                 'avatar' => $author->getAvatar(),
                 'isReadOnly' => $author->isReadOnly(),
             ],
-            'parentId' => $post->getParent() ? $post->getParent()->getId() : null,
+            'parentId' => $post->getParent()?->getId(),
+            'replies' => $post->getReplies()->count() > 0 ? $this->formatPosts($post->getReplies()->toArray(), $currentUser) : []
         ];
-
-        if ($post->getReplies()->count() > 0) {
-            $data['replies'] = $this->formatPosts($post->getReplies()->toArray(), $currentUser);
-        } else {
-            $data['replies'] = [];
-        }
 
         return $data;
     }

@@ -1,74 +1,11 @@
 import { useState } from 'react';
-import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, Eye, Loader2 } from 'lucide-react';
+import { User, Mail, Lock, Loader2 } from 'lucide-react';
 import { registerUser } from '../../lib/api';
 import { motion } from 'motion/react';
-
-const PASSWORD_RULES = [
-    { regex: /.{8,}/, text: 'Au moins 8 caractères' },
-    { regex: /[A-Z]/, text: 'Une majuscule' },
-    { regex: /[a-z]/, text: 'Une minuscule' },
-    { regex: /[0-9]/, text: 'Un chiffre' },
-    { regex: /[@$!%*?&_#-]/, text: 'Un caractère spécial (@$!%*?&_#-)' }
-];
-
-const getPasswordStrength = (pass: string) => {
-    return PASSWORD_RULES.filter(rule => rule.regex.test(pass)).length;
-};
-
-const PasswordStrengthBar = ({ score }: { score: number }) => (
-    <div className="mt-3 px-2 flex gap-1 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden" aria-label={`Force du mot de passe : ${score} sur 5`} role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={5}>
-        {[1, 2, 3, 4, 5].map((level) => {
-            let bgColor = 'bg-transparent';
-            if (score >= level) {
-                if (score === 5) bgColor = 'bg-emerald-500';
-                else if (score >= 3) bgColor = 'bg-yellow-400';
-                else bgColor = 'bg-red-400';
-            }
-            return <div key={level} className={`h-full flex-1 transition-all duration-300 ${bgColor}`} />;
-        })}
-    </div>
-);
-
-interface FormFieldProps {
-    label: string;
-    icon: React.ReactNode;
-    type?: string;
-    placeholder: string;
-    value: string;
-    onChange: (value: string) => void;
-    showPassword?: boolean;
-    onTogglePassword?: () => void;
-    children?: React.ReactNode;
-}
-
-const FormField = ({ label, icon, type = 'text', placeholder, value, onChange, showPassword, onTogglePassword, children }: FormFieldProps) => (
-    <label className="relative block">
-        <span className="absolute -top-2.5 left-4 bg-white px-2 text-xs text-gray-400 z-10">{label}</span>
-        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden="true">{icon}</span>
-        <Input
-            required
-            type={type}
-            placeholder={placeholder}
-            className="pl-11 h-12 rounded-2xl"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-        />
-        {onTogglePassword && (
-            <button
-                type="button"
-                onClick={onTogglePassword}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-            >
-                <Eye className="w-4 h-4" aria-hidden="true" />
-            </button>
-        )}
-        {children}
-    </label>
-);
+import { FormField } from '../components/auth/FormField';
+import { PasswordStrengthBar, getPasswordStrength, PASSWORD_RULES } from '../components/auth/PasswordStrengthBar';
 
 export default function RegisterPage() {
     const navigate = useNavigate();
@@ -105,7 +42,6 @@ export default function RegisterPage() {
                 username: formData.username,
                 password: formData.password
             });
-
             navigate('/login');
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : 'Erreur réseau ou inconnue.');
@@ -116,13 +52,7 @@ export default function RegisterPage() {
 
     return (
         <main className="flex flex-col items-center justify-center min-h-screen bg-white p-6 font-sans">
-            <motion.section
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="w-full max-w-sm space-y-10"
-                aria-labelledby="register-title"
-            >
+            <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="w-full max-w-sm space-y-10" aria-labelledby="register-title">
                 <h1 id="register-title" className="text-3xl font-bold text-gray-800 text-left">Créer un compte</h1>
 
                 <motion.form onSubmit={handleSubmit} className="space-y-6" animate={error ? { x: [-10, 10, -10, 10, 0] } : {}} transition={{ duration: 0.4 }}>
@@ -130,9 +60,11 @@ export default function RegisterPage() {
 
                     <FormField label="Nom d'utilisateur" icon={<User className="w-4 h-4" />} placeholder="@johndoe" value={formData.username} onChange={(username) => setFormData({ ...formData, username })} />
                     <FormField label="Email" icon={<Mail className="w-4 h-4" />} type="email" placeholder="exemple@mail.com" value={formData.email} onChange={(email) => setFormData({ ...formData, email })} />
+
                     <FormField label="Mot de passe" icon={<Lock className="w-4 h-4" />} type={showPass ? "text" : "password"} placeholder="••••••••" value={formData.password} onChange={(password) => setFormData({ ...formData, password })} showPassword={showPass} onTogglePassword={() => setShowPass(!showPass)}>
                         {formData.password && <PasswordStrengthBar score={strengthScore} />}
                     </FormField>
+
                     <FormField label="Confirmer Mot de passe" icon={<Lock className="w-4 h-4" />} type={showConfirm ? "text" : "password"} placeholder="••••••••" value={formData.confirmPassword} onChange={(confirmPassword) => setFormData({ ...formData, confirmPassword })} showPassword={showConfirm} onTogglePassword={() => setShowConfirm(!showConfirm)} />
 
                     <Button asChild size="lg" className="w-full h-14 rounded-full text-lg shadow-lg" disabled={loading || !isPasswordValid}>
@@ -140,6 +72,7 @@ export default function RegisterPage() {
                             {loading ? <><Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" /> Création...</> : "Créer un compte"}
                         </motion.button>
                     </Button>
+
                     <nav className="text-center text-sm text-gray-400">
                         Déjà membre ? <Link to="/login" className="text-brand font-medium hover:underline">Se Connecter</Link>
                     </nav>

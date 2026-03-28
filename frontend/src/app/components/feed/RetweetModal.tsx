@@ -17,14 +17,12 @@ export function RetweetModal({ comment, setComment, onSubmit, isSubmitting, onCl
                 <header className="flex justify-between items-center mb-4">
                     <Button variant="ghost" onClick={onClose}>Annuler</Button>
                     <h3 className="font-bold text-lg flex items-center gap-2">
-                        {/* Utilisation de la couleur personnalisée pour l'icône */}
                         <Repeat size={20} className="text-[#254d32]" /> Retweeter
                     </h3>
                     <div className="w-16"></div>
                 </header>
 
                 <div className="flex-1 overflow-y-auto mt-2">
-                    {/* Focus du textarea avec le même vert */}
                     <textarea
                         className="w-full p-4 border rounded-2xl min-h-[120px] outline-none focus:ring-1 focus:ring-[#254d32] bg-gray-50 resize-none"
                         value={comment}

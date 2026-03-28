@@ -15,7 +15,7 @@ interface PostListProps {
     refreshKey?: number;
     userId?: string;
     feedType?: 'global' | 'following';
-    searchParams?: { q?: string; type?: string; date?: string }; // <-- AJOUT ICI
+    searchParams?: { q?: string; type?: string; date?: string };
 }
 
 export function PostList({ refreshKey = 0, userId, feedType = 'global', searchParams }: PostListProps) {
@@ -29,15 +29,16 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
 
     const offsetRef = useRef(0);
     const loadingRef = useRef(false);
+    const observer = useRef<IntersectionObserver | null>(null);
 
     const loadPosts = useCallback(async (reset = false) => {
         if (loadingRef.current) return;
         loadingRef.current = true;
         setLoading(true);
+
         try {
             if (reset) offsetRef.current = 0;
 
-            // ON PASSE LES PARAMÈTRES DE RECHERCHE À FETCH POSTS
             const fetchedData = await fetchPosts(
                 FETCH_LIMIT,
                 offsetRef.current,
@@ -53,22 +54,18 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
                 offsetRef.current += FETCH_LIMIT;
                 setHasMore(fetchedData.length === FETCH_LIMIT);
             }
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setHasMore(false);
         } finally {
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [userId, feedType, searchParams]); // <-- AJOUT DE SEARCHPARAMS DANS LES DÉPENDANCES
+    }, [userId, feedType, searchParams]);
 
     useEffect(() => {
         setHasMore(true);
         loadPosts(true);
     }, [refreshKey, userId, feedType, searchParams, loadPosts]);
-
-// Reste du code de PostList inchangé (IntersectionObserver, confirmDelete, etc.) ...
-// [Copier/Coller le reste du fichier PostList.tsx que tu m'as envoyé]
-    const observer = useRef<IntersectionObserver | null>(null);
 
     const lastPostElementRef = useCallback((node: HTMLDivElement | null) => {
         if (loading) return;
@@ -92,8 +89,8 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
             await deletePost(postToDelete);
             setPosts(prev => prev.filter(p => p.id !== postToDelete));
             setPostToDelete(null);
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setPostToDelete(null);
         } finally {
             setIsDeleting(false);
         }
@@ -132,13 +129,12 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
                         initial={{ opacity: 0, y: ANIMATION_OFFSET_Y }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
-                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                        transition={{ type: 'spring', stiffness: SPRING_STIFFNESS, damping: SPRING_DAMPING }}
                     >
                         <PostItem
                             post={post}
                             isLastElement={posts.length === index + 1}
                             lastPostElementRef={lastPostElementRef}
-                            animDelay={0}
                             currentUserId={currentUserId}
                             onDeleteRequest={setPostToDelete}
                             onLike={() => {}}
@@ -149,9 +145,23 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
                 ))}
             </AnimatePresence>
 
-            {loading && <div className="flex justify-center items-center py-4" aria-live="polite"><Loader2 className="w-6 h-6 animate-spin text-brand" /></div>}
-            {!hasMore && posts.length > 0 && <p className="text-center text-gray-400 text-sm pb-4" aria-live="polite">Vous avez vu toutes les publications.</p>}
-            {!loading && posts.length === 0 && <p className="text-center text-gray-400 text-sm py-10" aria-live="polite">Aucune publication à afficher pour le moment.</p>}
+            {loading && (
+                <div className="flex justify-center items-center py-4" aria-live="polite">
+                    <Loader2 className="w-6 h-6 animate-spin text-brand" />
+                </div>
+            )}
+
+            {!hasMore && posts.length > 0 && (
+                <p className="text-center text-gray-400 text-sm pb-4" aria-live="polite">
+                    Vous avez vu toutes les publications.
+                </p>
+            )}
+
+            {!loading && posts.length === 0 && (
+                <p className="text-center text-gray-400 text-sm py-10" aria-live="polite">
+                    Aucune publication à afficher pour le moment.
+                </p>
+            )}
 
             <AnimatePresence>
                 {postToDelete && (

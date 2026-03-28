@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { AlertCircle, Lock, Pin } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -10,12 +10,12 @@ import { PostHeader } from './PostHeader';
 import { PostMedia } from './PostMedia';
 import { PostActions } from './PostActions';
 import { PostReplyList } from './PostReplyList';
+import { FormattedContent } from './FormattedContent';
 
 interface PostItemProps {
     post: Post;
     isLastElement: boolean;
     lastPostElementRef: (node: HTMLDivElement | null) => void;
-    animDelay: number;
     currentUserId: string | null;
     onDeleteRequest: (postId: number) => void;
     onLike: (postId: number) => void;
@@ -144,7 +144,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         if (markerIndex !== -1) {
             const userComment = localContent.substring(0, markerIndex).trim();
             const lockedOriginal = localContent.substring(markerIndex).trim();
-
             setEditContent(userComment);
             setNonEditableContent(lockedOriginal);
         } else {
@@ -162,19 +161,17 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         setIsSubmittingEdit(true);
         try {
             const formData = new FormData();
-
             let finalContent = editContent.trim();
+
             if (nonEditableContent) {
                 finalContent = finalContent ? `${finalContent}\n\n${nonEditableContent}` : nonEditableContent;
             }
 
             formData.append('content', finalContent);
-
             editNewFiles.forEach(file => formData.append('newMedia[]', file));
             editRemovedMedia.forEach(url => formData.append('removedMedia[]', url));
 
             const updatedPost = await editPost(post.id, formData);
-
             setLocalContent(updatedPost.content);
             setLocalMediaUrls(updatedPost.mediaUrls || []);
             setIsEditModalOpen(false);
@@ -183,41 +180,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         } finally {
             setIsSubmittingEdit(false);
         }
-    };
-
-    const formatContent = (content: string) => {
-        if (!content) return null;
-
-        const parts = content.split(/(#[a-zA-Z0-9_À-ÿ]+|@[a-zA-Z0-9_]+)/g);
-
-        return parts.map((part, index) => {
-            if (part.startsWith('@')) {
-                const username = part.slice(1);
-                return (
-                    <Link
-                        key={index}
-                        to={`/profil/${username}`}
-                        className="text-blue-500 hover:underline font-semibold"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {part}
-                    </Link>
-                );
-            }
-            if (part.startsWith('#')) {
-                return (
-                    <Link
-                        key={index}
-                        to={`/?q=${encodeURIComponent(part)}`}
-                        className="text-blue-500 hover:underline font-semibold"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {part}
-                    </Link>
-                );
-            }
-            return <span key={index}>{part}</span>;
-        });
     };
 
     return (
@@ -259,7 +221,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                 <hr className="mx-6 border-brand/10 mt-1 mb-4 border-t" />
 
                 <CardContent className="px-6 pb-6">
-                    {localContent && <p className="text-gray-800 leading-relaxed text-sm whitespace-pre-wrap">{formatContent(localContent)}</p>}
+                    <FormattedContent content={localContent} />
                     <PostMedia mediaUrls={localMediaUrls} baseUrl={baseUrl} />
 
                     {isAuthorReadOnly && !isReply && (

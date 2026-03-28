@@ -15,7 +15,6 @@ class ProfileManager
 
     public function formatProfile(User $user, ?User $currentUser): array
     {
-        // Compter spécifiquement le nombre de retweets de l'utilisateur
         $retweetsCount = $this->entityManager->createQuery(
             'SELECT COUNT(p.id) FROM App\Entity\Post p WHERE p.author = :user AND p.originalPost IS NOT NULL'
         )
@@ -35,7 +34,7 @@ class ProfileManager
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
             'postsCount' => $this->postRepository->count(['author' => $user]),
-            'retweetsCount' => (int) $retweetsCount, // Nouvel attribut
+            'retweetsCount' => (int) $retweetsCount,
             'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
             'isBlocked' => $currentUser ? $currentUser->getBlockedUsers()->contains($user) : false,
         ];
@@ -43,16 +42,26 @@ class ProfileManager
 
     public function updateProfile(User $user, array $data): void
     {
-        if (array_key_exists('bio', $data)) $user->setBio($data['bio']);
-        if (array_key_exists('displayName', $data)) $user->setDisplayName($data['displayName']);
-        if (array_key_exists('location', $data)) $user->setLocation($data['location']);
-        if (array_key_exists('website', $data)) $user->setWebsite($data['website']);
-        if (array_key_exists('avatar', $data)) $user->setAvatar($data['avatar']);
-        if (array_key_exists('banner', $data)) $user->setBanner($data['banner']);
-
-        if (array_key_exists('isReadOnly', $data)) {
-            $isReadOnly = filter_var($data['isReadOnly'], FILTER_VALIDATE_BOOLEAN);
-            $user->setIsReadOnly($isReadOnly);
+        if (isset($data['bio'])) {
+            $user->setBio($data['bio']);
+        }
+        if (isset($data['displayName'])) {
+            $user->setDisplayName($data['displayName']);
+        }
+        if (isset($data['location'])) {
+            $user->setLocation($data['location']);
+        }
+        if (isset($data['website'])) {
+            $user->setWebsite($data['website']);
+        }
+        if (isset($data['avatar'])) {
+            $user->setAvatar($data['avatar']);
+        }
+        if (isset($data['banner'])) {
+            $user->setBanner($data['banner']);
+        }
+        if (isset($data['isReadOnly'])) {
+            $user->setIsReadOnly(filter_var($data['isReadOnly'], FILTER_VALIDATE_BOOLEAN));
         }
 
         $this->entityManager->persist($user);
@@ -99,12 +108,10 @@ class ProfileManager
 
     public function getBlockedUsersData(User $user): array
     {
-        return array_map(function(User $blocked) {
-            return [
-                'id' => $blocked->getId(),
-                'displayName' => $blocked->getDisplayName() ?? $blocked->getEmail(),
-                'avatar' => $blocked->getAvatar()
-            ];
-        }, $user->getBlockedUsers()->toArray());
+        return array_map(fn(User $blocked) => [
+            'id' => $blocked->getId(),
+            'displayName' => $blocked->getDisplayName() ?? $blocked->getEmail(),
+            'avatar' => $blocked->getAvatar()
+        ], $user->getBlockedUsers()->toArray());
     }
 }

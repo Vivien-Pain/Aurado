@@ -16,7 +16,6 @@ import {
     type BlockedUser
 } from '../../lib/api';
 import { motion, AnimatePresence } from 'motion/react';
-
 import { SettingsMenu } from '../components/profile/SettingsMenu';
 import { BlockedUsersModal } from '../components/profile/BlockedUsersModal';
 import { EditProfileModal } from '../components/profile/EditProfileModal';
@@ -36,16 +35,13 @@ export function ProfilePage() {
     const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
     const [autoRefresh, setAutoRefresh] = useState<boolean>(() => localStorage.getItem('autoRefresh') === 'true');
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-
     const [editForm, setEditForm] = useState({ bio: '', location: '', website: '', avatarUrl: '', bannerUrl: '' });
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
     const [avatarPreview, setAvatarPreview] = useState<string>('');
     const [bannerPreview, setBannerPreview] = useState<string>('');
-
     const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false);
     const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
     const [loadingBlocked, setLoadingBlocked] = useState(false);
@@ -161,7 +157,6 @@ export function ProfilePage() {
             avatarUrl: profile?.avatar && profile.avatar.startsWith('http') ? profile.avatar : '',
             bannerUrl: profile?.banner && profile.banner.startsWith('http') ? profile.banner : '',
         });
-
         setAvatarFile(null);
         setBannerFile(null);
 
@@ -170,7 +165,6 @@ export function ProfilePage() {
 
         setAvatarPreview(existingAvatarPreview);
         setBannerPreview(existingBannerPreview);
-
         setIsEditModalOpen(true);
     };
 
@@ -251,7 +245,6 @@ export function ProfilePage() {
 
     return (
         <motion.div initial={{ opacity: 0, x: ANIM_X }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white relative">
-
             <AnimatePresence>
                 {successMessage && (
                     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-green-500 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-2 font-medium">
@@ -326,7 +319,6 @@ export function ProfilePage() {
                     />
                 )}
             </AnimatePresence>
-
         </motion.div>
     );
 }

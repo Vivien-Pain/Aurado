@@ -46,7 +46,6 @@ export function EditProfileModal({ editForm, setEditForm, onAvatarChange, onBann
                         <div className="flex flex-col gap-4">
                             <label className="block text-sm font-medium text-gray-700">Apparence (Fichiers)</label>
 
-                            {/* Bannière */}
                             <div className="relative h-32 w-full bg-gray-100 rounded-xl overflow-hidden group">
                                 {bannerPreview ? (
                                     <img src={bannerPreview} alt="Banner Preview" className="w-full h-full object-cover" />
@@ -62,7 +61,6 @@ export function EditProfileModal({ editForm, setEditForm, onAvatarChange, onBann
                                 </div>
                             </div>
 
-                            {/* Avatar */}
                             <div className="relative h-20 w-20 rounded-full border-4 border-white bg-gray-100 shadow-md -mt-10 ml-4 overflow-hidden group">
                                 {avatarPreview ? (
                                     <img src={avatarPreview} alt="Avatar Preview" className="w-full h-full object-cover" />

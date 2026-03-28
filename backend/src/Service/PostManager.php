@@ -28,7 +28,6 @@ class PostManager
 
         $mediaUrls = [];
         foreach ($files as $file) {
-            // CORRECTION: Ajout du 2ème paramètre 'posts' pour le dossier cible
             $mediaUrls[] = $this->fileUploader->uploadFile($file, 'posts');
         }
         $post->setMediaUrls($mediaUrls);
@@ -42,26 +41,20 @@ class PostManager
     public function updatePost(Post $post, string $content, array $newFiles = [], array $removedMedia = []): Post
     {
         $post->setContent($content);
-
         $currentMedia = $post->getMediaUrls();
 
         foreach ($removedMedia as $urlToRemove) {
             $currentMedia = array_filter($currentMedia, fn($url) => $url !== $urlToRemove);
-
-            // Remarque : Si ton FileUploader n'a pas de méthode remove(),
-            // il faudra la créer ou ignorer cette ligne.
             if (method_exists($this->fileUploader, 'remove')) {
                 $this->fileUploader->remove($urlToRemove);
             }
         }
 
         foreach ($newFiles as $file) {
-            // CORRECTION: Ajout du 2ème paramètre 'posts' pour le dossier cible
             $currentMedia[] = $this->fileUploader->uploadFile($file, 'posts');
         }
 
         $post->setMediaUrls(array_values($currentMedia));
-
         $this->entityManager->flush();
 
         return $post;
@@ -134,13 +127,11 @@ class PostManager
         $rtPrefix = "🔄 RT @" . $originalAuthorName . " :\n";
 
         $post->setContent($prefix . $rtPrefix . $originalPost->getContent());
-        $post->setMediaUrls($originalPost->getMediaUrls()); // Copie des médias existants
+        $post->setMediaUrls($originalPost->getMediaUrls());
 
-        // On incrémente le compteur du post original
         $originalPost->setRetweetCount($originalPost->getRetweetCount() + 1);
 
         $this->entityManager->persist($post);
-        $this->entityManager->persist($originalPost);
         $this->entityManager->flush();
 
         return $post;

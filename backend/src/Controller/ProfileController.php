@@ -4,8 +4,8 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
-use App\Service\ProfileManager;
 use App\Service\FileUploader;
+use App\Service\ProfileManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,8 +23,9 @@ class ProfileController extends AbstractController
     #[Route('/{id}', name: 'api_profile_show', methods: ['GET'])]
     public function show(string $id): JsonResponse
     {
-        // US 3.5 : Permet de trouver un profil par son ID numérique ou par son Nom d'utilisateur (displayName)
-        $user = is_numeric($id) ? $this->userRepository->find((int)$id) : $this->userRepository->findOneBy(['displayName' => $id]);
+        $user = is_numeric($id)
+            ? $this->userRepository->find((int)$id)
+            : $this->userRepository->findOneBy(['displayName' => $id]);
 
         if (!$user) {
             return $this->json(['error' => 'Utilisateur introuvable'], Response::HTTP_NOT_FOUND);
@@ -41,13 +42,11 @@ class ProfileController extends AbstractController
         }
 
         $contentType = $request->headers->get('Content-Type') ?? '';
+        $data = str_starts_with($contentType, 'application/json')
+            ? (json_decode($request->getContent(), true) ?? [])
+            : $request->request->all();
 
-        if (str_starts_with($contentType, 'application/json')) {
-            $data = json_decode($request->getContent(), true) ?? [];
-        } else {
-            $data = $request->request->all();
-
-            // Gestion de l'Avatar
+        if (!str_starts_with($contentType, 'application/json')) {
             $avatarFile = $request->files->get('avatar');
             if ($avatarFile) {
                 $data['avatar'] = $fileUploader->uploadFile($avatarFile, 'avatars');
@@ -55,7 +54,6 @@ class ProfileController extends AbstractController
                 $data['avatar'] = $request->request->get('avatarUrl');
             }
 
-            // Gestion de la Bannière
             $bannerFile = $request->files->get('banner');
             if ($bannerFile) {
                 $data['banner'] = $fileUploader->uploadFile($bannerFile, 'banners');
@@ -80,9 +78,7 @@ class ProfileController extends AbstractController
             return $this->json(['error' => 'Action impossible'], Response::HTTP_BAD_REQUEST);
         }
 
-        $result = $this->profileManager->toggleFollow($currentUser, $userToFollow);
-
-        return $this->json($result);
+        return $this->json($this->profileManager->toggleFollow($currentUser, $userToFollow));
     }
 
     #[Route('/{id}/block', name: 'api_profile_block', methods: ['POST'])]
@@ -93,9 +89,7 @@ class ProfileController extends AbstractController
             return $this->json(['error' => 'Action impossible'], Response::HTTP_BAD_REQUEST);
         }
 
-        $result = $this->profileManager->toggleBlock($currentUser, $userToBlock);
-
-        return $this->json($result);
+        return $this->json($this->profileManager->toggleBlock($currentUser, $userToBlock));
     }
 
     #[Route('/{id}/blocked', name: 'api_profile_blocked_list', methods: ['GET'])]
