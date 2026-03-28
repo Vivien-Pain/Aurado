@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { AlertCircle, Lock, Pin } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -39,12 +39,10 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const [localIsPinned, setLocalIsPinned] = useState<boolean>(!!post.isPinned);
     const [actionError, setActionError] = useState<string | null>(null);
 
-    // État Modal Retweet
     const [isRetweetModalOpen, setIsRetweetModalOpen] = useState(false);
     const [retweetComment, setRetweetComment] = useState('');
     const [isSubmittingRetweet, setIsSubmittingRetweet] = useState(false);
 
-    // État Modal Edition
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editContent, setEditContent] = useState('');
     const [nonEditableContent, setNonEditableContent] = useState('');
@@ -187,6 +185,40 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         }
     };
 
+    const formatContent = (content: string) => {
+        if (!content) return null;
+
+        const parts = content.split(/(#[a-zA-Z0-9_À-ÿ]+|@[a-zA-Z0-9_]+)/g);
+
+        return parts.map((part, index) => {
+            if (part.startsWith('@')) {
+                // Pour une mention, on redirige vers une recherche avec la mention complète (ex: @Maud)
+                return (
+                    <Link
+                        key={index}
+                        to={`/?q=${encodeURIComponent(part)}`}
+                        className="text-blue-500 hover:underline font-semibold"
+                    >
+                        {part}
+                    </Link>
+                );
+            }
+            if (part.startsWith('#')) {
+                // Pour un hashtag, on redirige vers une recherche avec le hashtag complet (ex: #React)
+                return (
+                    <Link
+                        key={index}
+                        to={`/?q=${encodeURIComponent(part)}`}
+                        className="text-blue-500 hover:underline font-semibold"
+                    >
+                        {part}
+                    </Link>
+                );
+            }
+            return <span key={index}>{part}</span>;
+        });
+    };
+
     return (
         <article ref={isLastElement ? lastPostElementRef : undefined}>
             <Card className={`relative border-none shadow-lg rounded-3xl bg-white hover:bg-gray-50/50 transition-colors ${localIsPinned && !isReply ? 'border-t-4 border-t-brand rounded-t-xl' : ''}`}>
@@ -226,7 +258,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                 <hr className="mx-6 border-brand/10 mt-1 mb-4 border-t" />
 
                 <CardContent className="px-6 pb-6">
-                    {localContent && <p className="text-gray-600 leading-relaxed text-sm whitespace-pre-wrap">{localContent}</p>}
+                    {localContent && <p className="text-gray-800 leading-relaxed text-sm whitespace-pre-wrap">{formatContent(localContent)}</p>}
                     <PostMedia mediaUrls={localMediaUrls} baseUrl={baseUrl} />
 
                     {isAuthorReadOnly && !isReply && (

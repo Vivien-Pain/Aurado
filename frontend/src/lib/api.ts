@@ -64,9 +64,20 @@ export interface BlockedUser {
     avatar: string;
 }
 
-export const fetchPosts = async (limit = 10, offset = 0, feedType = 'global', userId?: string): Promise<Post[]> => {
+export const fetchPosts = async (
+    limit = 10,
+    offset = 0,
+    feedType = 'global',
+    userId?: string,
+    q?: string,
+    type?: string,
+    date?: string
+): Promise<Post[]> => {
     let url = `${API_URL}/posts?limit=${limit}&offset=${offset}&feedType=${feedType}`;
     if (userId) url += `&user=${userId}`;
+    if (q) url += `&q=${encodeURIComponent(q)}`;
+    if (type) url += `&type=${encodeURIComponent(type)}`;
+    if (date) url += `&date=${encodeURIComponent(date)}`;
 
     const response = await fetch(url, { method: 'GET', headers: getAuthHeaders() });
     checkAuthError(response);

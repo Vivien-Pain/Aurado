@@ -6,6 +6,7 @@ use App\Entity\Post;
 use App\Repository\PostRepository;
 use App\Service\PostFormatter;
 use App\Service\PostManager;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,21 +19,49 @@ class PostController extends AbstractController
     public function __construct(
         private readonly PostManager $postManager,
         private readonly PostFormatter $postFormatter,
-        private readonly PostRepository $postRepository
+        private readonly PostRepository $postRepository,
+        private readonly LoggerInterface $logger
     ) {}
 
     #[Route('', name: 'api_posts_index', methods: ['GET'])]
     public function index(Request $request): JsonResponse
     {
-        $limit = $request->query->getInt('limit', 10);
-        $offset = $request->query->getInt('offset', 0);
-        $feedType = $request->query->get('feedType', 'global');
-        $userId = $request->query->get('user');
+        try {
+            $limit = $request->query->getInt('limit', 10);
+            $offset = $request->query->getInt('offset', 0);
+            $feedType = $request->query->get('feedType', 'global');
+            $userId = $request->query->get('user');
 
-        $currentUser = $this->getUser();
-        $posts = $this->postRepository->findWithFilters($limit, $offset, $feedType, $userId, $currentUser);
+            // Nouveaux paramètres pour US 4.3 (Recherche et Filtres) et US 3.5 (Hashtags/Mentions)
+            $searchQuery = $request->query->get('q');
+            $searchType = $request->query->get('type');
+            $searchDate = $request->query->get('date');
 
-        return $this->json($this->postFormatter->formatPosts($posts, $currentUser));
+            $currentUser = $this->getUser();
+
+            // La méthode findWithFilters doit être mise à jour dans PostRepository
+            // pour accepter $searchQuery, $searchType, et $searchDate.
+            $posts = $this->postRepository->findWithFilters(
+                $limit,
+                $offset,
+                $feedType,
+                $userId,
+                $currentUser,
+                $searchQuery,
+                $searchType,
+                $searchDate
+            );
+
+            return $this->json($this->postFormatter->formatPosts($posts, $currentUser));
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la récupération des posts : ' . $e->getMessage(), [
+                'exception' => $e,
+                'query' => $request->query->all(),
+                'user' => $this->getUser()?->getUserIdentifier()
+            ]);
+
+            return $this->json(['error' => 'Une erreur est survenue lors du chargement des publications.'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
     #[Route('', name: 'api_posts_create', methods: ['POST'])]
@@ -40,7 +69,9 @@ class PostController extends AbstractController
     {
         try {
             $user = $this->getUser();
-            if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+            if (!$user) {
+                return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+            }
 
             $data = $request->request->all();
             if (empty($data)) {
@@ -62,6 +93,11 @@ class PostController extends AbstractController
 
             return $this->json($this->postFormatter->formatPost($post, $user), Response::HTTP_CREATED);
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la création d\'un post : ' . $e->getMessage(), [
+                'exception' => $e,
+                'user' => $this->getUser()?->getUserIdentifier()
+            ]);
+
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }
@@ -83,6 +119,11 @@ class PostController extends AbstractController
 
             return $this->json($this->postFormatter->formatPost($updatedPost, $user));
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la mise à jour d\'un post : ' . $e->getMessage(), [
+                'exception' => $e,
+                'post_id' => $post->getId()
+            ]);
+
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }
@@ -94,15 +135,26 @@ class PostController extends AbstractController
             return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
         }
 
-        $this->postManager->deletePost($post);
-        return $this->json(null, Response::HTTP_NO_CONTENT);
+        try {
+            $this->postManager->deletePost($post);
+            return $this->json(null, Response::HTTP_NO_CONTENT);
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de la suppression d\'un post : ' . $e->getMessage(), [
+                'exception' => $e,
+                'post_id' => $post->getId()
+            ]);
+
+            return $this->json(['error' => 'Erreur lors de la suppression de la publication.'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
     #[Route('/{id}/like', name: 'api_posts_like', methods: ['POST'])]
     public function toggleLike(Post $post): JsonResponse
     {
         $user = $this->getUser();
-        if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        if (!$user) {
+            return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
 
         if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
             return $this->json(['error' => 'Cet utilisateur est en mode lecture seule.'], Response::HTTP_FORBIDDEN);
@@ -112,6 +164,12 @@ class PostController extends AbstractController
             $result = $this->postManager->toggleLike($post, $user);
             return $this->json($result);
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors du toggle like : ' . $e->getMessage(), [
+                'exception' => $e,
+                'post_id' => $post->getId(),
+                'user' => $user->getUserIdentifier()
+            ]);
+
             return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
     }
@@ -120,12 +178,20 @@ class PostController extends AbstractController
     public function togglePin(Post $post): JsonResponse
     {
         $user = $this->getUser();
-        if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        if (!$user) {
+            return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
 
         try {
             $result = $this->postManager->togglePin($post, $user);
             return $this->json($result);
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors de l\'épinglage du post : ' . $e->getMessage(), [
+                'exception' => $e,
+                'post_id' => $post->getId(),
+                'user' => $user->getUserIdentifier()
+            ]);
+
             return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
     }
@@ -134,7 +200,9 @@ class PostController extends AbstractController
     public function retweet(Post $post, Request $request): JsonResponse
     {
         $user = $this->getUser();
-        if (!$user) return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        if (!$user) {
+            return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
 
         if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
             return $this->json(['error' => 'Impossible de retweeter, cet utilisateur est en mode lecture seule.'], Response::HTTP_FORBIDDEN);
@@ -147,6 +215,12 @@ class PostController extends AbstractController
             $newPost = $this->postManager->retweetPost($post, $user, $comment);
             return $this->json($this->postFormatter->formatPost($newPost, $user), Response::HTTP_CREATED);
         } catch (\Exception $e) {
+            $this->logger->error('Erreur lors du retweet : ' . $e->getMessage(), [
+                'exception' => $e,
+                'post_id' => $post->getId(),
+                'user' => $user->getUserIdentifier()
+            ]);
+
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }

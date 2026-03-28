@@ -15,9 +15,10 @@ interface PostListProps {
     refreshKey?: number;
     userId?: string;
     feedType?: 'global' | 'following';
+    searchParams?: { q?: string; type?: string; date?: string }; // <-- AJOUT ICI
 }
 
-export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostListProps) {
+export function PostList({ refreshKey = 0, userId, feedType = 'global', searchParams }: PostListProps) {
     const { userId: currentUserId } = useAuth();
 
     const [posts, setPosts] = useState<Post[]>([]);
@@ -36,7 +37,16 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
         try {
             if (reset) offsetRef.current = 0;
 
-            const fetchedData = await fetchPosts(FETCH_LIMIT, offsetRef.current, feedType, userId);
+            // ON PASSE LES PARAMÈTRES DE RECHERCHE À FETCH POSTS
+            const fetchedData = await fetchPosts(
+                FETCH_LIMIT,
+                offsetRef.current,
+                feedType,
+                userId,
+                searchParams?.q,
+                searchParams?.type,
+                searchParams?.date
+            );
 
             if (Array.isArray(fetchedData)) {
                 setPosts(prev => reset ? fetchedData : [...prev, ...fetchedData]);
@@ -49,13 +59,15 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
             setLoading(false);
             loadingRef.current = false;
         }
-    }, [userId, feedType]);
+    }, [userId, feedType, searchParams]); // <-- AJOUT DE SEARCHPARAMS DANS LES DÉPENDANCES
 
     useEffect(() => {
         setHasMore(true);
         loadPosts(true);
-    }, [refreshKey, userId, feedType, loadPosts]);
+    }, [refreshKey, userId, feedType, searchParams, loadPosts]);
 
+// Reste du code de PostList inchangé (IntersectionObserver, confirmDelete, etc.) ...
+// [Copier/Coller le reste du fichier PostList.tsx que tu m'as envoyé]
     const observer = useRef<IntersectionObserver | null>(null);
 
     const lastPostElementRef = useCallback((node: HTMLDivElement | null) => {
@@ -131,7 +143,6 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global' }: PostLi
                             onDeleteRequest={setPostToDelete}
                             onLike={() => {}}
                             onPinToggle={handlePinToggle}
-                            // 👇 C'EST ICI QUE LE RETWEET S'AJOUTE INSTANTANÉMENT
                             onRetweetSuccess={(newPost) => setPosts(prev => [newPost, ...prev])}
                         />
                     </motion.div>
