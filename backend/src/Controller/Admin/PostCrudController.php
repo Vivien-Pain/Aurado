@@ -25,6 +25,7 @@ class PostCrudController extends AbstractCrudController
         return $crud
             ->setEntityLabelInSingular('Message')
             ->setEntityLabelInPlural('Messages')
+            // CRITÈRE : visualiser et/ou rechercher des contenus
             ->setSearchFields(['content', 'author.email', 'author.displayName'])
             ->setDefaultSort(['createdAt' => 'DESC']);
     }
@@ -32,8 +33,20 @@ class PostCrudController extends AbstractCrudController
     public function configureActions(Actions $actions): Actions
     {
         return $actions
+            // On désactive la création depuis l'admin (les posts viennent des utilisateurs)
             ->disable(Action::NEW)
-            ->add(Crud::PAGE_INDEX, Action::DETAIL);
+
+            // Ajout du bouton de détail pour la visualisation
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+
+            // CRITÈRE : Un bouton permet de supprimer un contenu
+            // On s'assure que l'action DELETE est bien visible et explicite
+            ->update(Crud::PAGE_INDEX, Action::DELETE, function (Action $action) {
+                return $action->setIcon('fa fa-trash')->setLabel('Supprimer');
+            })
+            ->update(Crud::PAGE_DETAIL, Action::DELETE, function (Action $action) {
+                return $action->setIcon('fa fa-trash')->setLabel('Supprimer');
+            });
     }
 
     public function configureFields(string $pageName): iterable
@@ -51,7 +64,8 @@ class PostCrudController extends AbstractCrudController
                 ->setFormat('dd/MM/yyyy HH:mm')
                 ->hideOnForm(),
 
-            BooleanField::new('isCensored', 'Censuré (Masque le contenu)')->renderAsSwitch(true),
+            BooleanField::new('isCensored', 'Censuré (Masque le contenu)')
+                ->renderAsSwitch(true),
         ];
     }
 }

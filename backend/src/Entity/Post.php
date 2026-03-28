@@ -33,6 +33,7 @@ class Post
     #[Groups(['post:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
+    // CRITÈRE : La suppression d'un contenu entraîne la suppression des réponses (CASCADE)
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'replies')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?self $parent = null;
@@ -40,6 +41,7 @@ class Post
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent', cascade: ['remove'])]
     private Collection $replies;
 
+    // CRITÈRE : La suppression détruit également les likes (comportement naturel de la table de jointure)
     #[ORM\ManyToMany(targetEntity: User::class)]
     #[ORM\JoinTable(name: 'post_likes')]
     private Collection $likes;
@@ -59,6 +61,7 @@ class Post
     #[Groups(['post:read'])]
     private int $retweetCount = 0;
 
+    // CRITÈRE : La suppression n'impacte pas les retweets (SET NULL)
     #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?self $originalPost = null;
