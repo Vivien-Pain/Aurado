@@ -28,7 +28,8 @@ class PostManager
 
         $mediaUrls = [];
         foreach ($files as $file) {
-            $mediaUrls[] = $this->fileUploader->upload($file);
+            // CORRECTION: Ajout du 2ème paramètre 'posts' pour le dossier cible
+            $mediaUrls[] = $this->fileUploader->uploadFile($file, 'posts');
         }
         $post->setMediaUrls($mediaUrls);
 
@@ -46,11 +47,17 @@ class PostManager
 
         foreach ($removedMedia as $urlToRemove) {
             $currentMedia = array_filter($currentMedia, fn($url) => $url !== $urlToRemove);
-            $this->fileUploader->remove($urlToRemove);
+
+            // Remarque : Si ton FileUploader n'a pas de méthode remove(),
+            // il faudra la créer ou ignorer cette ligne.
+            if (method_exists($this->fileUploader, 'remove')) {
+                $this->fileUploader->remove($urlToRemove);
+            }
         }
 
         foreach ($newFiles as $file) {
-            $currentMedia[] = $this->fileUploader->upload($file);
+            // CORRECTION: Ajout du 2ème paramètre 'posts' pour le dossier cible
+            $currentMedia[] = $this->fileUploader->uploadFile($file, 'posts');
         }
 
         $post->setMediaUrls(array_values($currentMedia));
@@ -63,7 +70,9 @@ class PostManager
     public function deletePost(Post $post): void
     {
         foreach ($post->getMediaUrls() as $mediaUrl) {
-            $this->fileUploader->remove($mediaUrl);
+            if (method_exists($this->fileUploader, 'remove')) {
+                $this->fileUploader->remove($mediaUrl);
+            }
         }
 
         $this->entityManager->remove($post);

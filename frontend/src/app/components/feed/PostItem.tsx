@@ -54,7 +54,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
     const editFileInputRef = useRef<HTMLInputElement>(null);
 
-    const isOwnPost = currentUserId === String(post.author?.id);
+    const isOwnPost = currentUserId !== null && post.author?.id !== undefined && String(currentUserId) === String(post.author?.id);
     const isAuthorReadOnly = !!post.author?.isReadOnly;
 
     useEffect(() => {
@@ -136,30 +136,24 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         }
     };
 
-    // Modification : Découpage correct basé sur le marqueur RT
     const handleOpenEdit = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsMenuOpen(false);
 
-        // Si c'est un retweet (il possède un originalPostId ou contient le texte RT)
         const rtMarker = "🔄 RT @";
         const markerIndex = localContent.indexOf(rtMarker);
 
         if (markerIndex !== -1) {
-            // Le commentaire de l'utilisateur est ce qui précède "🔄 RT @"
             const userComment = localContent.substring(0, markerIndex).trim();
-            // Le post d'origine verrouillé est ce qui commence à partir de "🔄 RT @"
             const lockedOriginal = localContent.substring(markerIndex).trim();
 
             setEditContent(userComment);
             setNonEditableContent(lockedOriginal);
         } else {
-            // Ce n'est pas un retweet
             setEditContent(localContent);
             setNonEditableContent('');
         }
 
-        // Réinitialisation des médias pour l'édition
         setEditRemovedMedia([]);
         setEditNewFiles([]);
         setEditNewPreviews([]);
@@ -171,7 +165,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         try {
             const formData = new FormData();
 
-            // Reconstitution du texte: Si c'est un retweet, on assure le retour à la ligne
             let finalContent = editContent.trim();
             if (nonEditableContent) {
                 finalContent = finalContent ? `${finalContent}\n\n${nonEditableContent}` : nonEditableContent;
