@@ -1,4 +1,34 @@
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+const BASE_URL = API_URL.replace(/\/api$/, '');
+export const fixImageUrl = (url?: string): string | undefined => {
+    if (!url) return url;
+
+    if (url.includes('localhost:8080')) {
+        return url.replace('http://localhost:8080', BASE_URL);
+    }
+    if (url.startsWith('/uploads/')) {
+        return `${BASE_URL}${url}`;
+    }
+
+    return url;
+};
+
+const fixMediaUrl = (url: string): string => {
+    if (url.includes('localhost:8080')) {
+        return url.replace('http://localhost:8080', '');
+    }
+    return url;
+};
+
+const fixPostData = (post: Post): Post => ({
+    ...post,
+    author: {
+        ...post.author,
+        avatar: fixImageUrl(post.author.avatar)
+    },
+    mediaUrls: post.mediaUrls?.map(fixMediaUrl),
+    replies: post.replies?.map(fixPostData)
+});
 
 export const getAuthHeaders = (): HeadersInit => {
     const token = localStorage.getItem('token');
@@ -54,7 +84,10 @@ export const fetchPosts = async (limit = 10, offset = 0, feedType = 'global', us
 
     const response = await fetch(url, { method: 'GET', headers: getAuthHeaders() });
     if (!response.ok) throw new Error('Erreur de récupération des posts');
-    return response.json();
+    const data: Post[] = await response.json();
+
+    // On nettoie toutes les URLs des posts reçus
+    return data.map(fixPostData);
 };
 
 export const createPost = async (contentOrFormData: string | FormData, parentId?: number): Promise<Post> => {
@@ -77,7 +110,9 @@ export const createPost = async (contentOrFormData: string | FormData, parentId?
     });
 
     if (!response.ok) throw new Error('Erreur de création');
-    return response.json();
+    const data = await response.json();
+
+    return fixPostData(data);
 };
 
 export const editPost = async (id: number, formData: FormData): Promise<Post> => {
@@ -90,7 +125,9 @@ export const editPost = async (id: number, formData: FormData): Promise<Post> =>
         body: formData
     });
     if (!response.ok) throw new Error('Erreur lors de la modification');
-    return response.json();
+    const data = await response.json();
+
+    return fixPostData(data);
 };
 
 export const deletePost = async (id: number): Promise<void> => {
@@ -107,7 +144,13 @@ export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, lik
 export const getUserProfile = async (id: string | number): Promise<ProfileData> => {
     const response = await fetch(`${API_URL}/profiles/${id}`, { headers: getAuthHeaders() });
     if (!response.ok) throw new Error('Profil introuvable');
-    return response.json();
+    const data = await response.json();
+
+    return {
+        ...data,
+        avatar: fixImageUrl(data.avatar),
+        banner: fixImageUrl(data.banner)
+    };
 };
 
 export const toggleFollowUser = async (id: string | number) => {
@@ -131,7 +174,10 @@ export const toggleBlockUser = async (id: string | number) => {
 export const getBlockedUsers = async (id: string | number): Promise<BlockedUser[]> => {
     const response = await fetch(`${API_URL}/profiles/${id}/blocked`, { headers: getAuthHeaders() });
     if (!response.ok) throw new Error('Erreur de récupération des utilisateurs bloqués');
-    return response.json();
+    const data = await response.json();
+
+    // On nettoie les avatars de la liste des bloqués
+    return data.map((u: BlockedUser) => ({ ...u, avatar: fixImageUrl(u.avatar) }));
 };
 
 export const updateUserProfile = async (id: string | number, data: any) => {
