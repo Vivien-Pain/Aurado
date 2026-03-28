@@ -265,7 +265,7 @@ export function ProfilePage() {
                     </Button>
                     <div className="flex flex-col">
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">{displayName}</h2>
-                        <p className="text-sm text-gray-500">posts</p>
+                        <p className="text-sm text-gray-500">{profile.postsCount ?? 0} posts</p>
                     </div>
                 </div>
 

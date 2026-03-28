@@ -16,7 +16,7 @@ class PostFormatter
     {
         $author = $post->getAuthor();
 
-        $data = [
+        return [
             'id' => $post->getId(),
             'content' => $post->getContent(),
             'createdAt' => $post->getCreatedAt()->format('c'),
@@ -36,7 +36,5 @@ class PostFormatter
             'parentId' => $post->getParent()?->getId(),
             'replies' => $post->getReplies()->count() > 0 ? $this->formatPosts($post->getReplies()->toArray(), $currentUser) : []
         ];
-
-        return $data;
     }
 }

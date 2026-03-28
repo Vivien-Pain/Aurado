@@ -43,6 +43,7 @@ export interface Post {
 }
 
 export interface ProfileData {
+    postsCount: number;
     id: number;
     displayName?: string;
     email?: string;

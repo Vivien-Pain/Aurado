@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { getInitials } from "../../../lib/formatters";
 import { API_URL } from "../../../lib/api";
 
-const ANIMATION_Y = 20;
+const ANIM_Y = 20;
 
 interface UserProfile {
     avatar?: string;
@@ -60,14 +60,22 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
     const initials = getInitials(displayName);
     const websiteUrl = getWebsiteUrl(profile.website);
 
+    const avatarUrl = profile.avatar
+        ? (profile.avatar.startsWith('http') ? profile.avatar : `${baseUrl}${profile.avatar}`)
+        : null;
+
+    const bannerUrl = profile.banner
+        ? (profile.banner.startsWith('http') ? profile.banner : `${baseUrl}${profile.banner}`)
+        : null;
+
     const bannerClass = "h-40 w-full bg-gradient-to-b from-gray-200 to-gray-300 relative overflow-hidden";
 
     return (
         <section className="bg-white" aria-labelledby="profile-name">
             <motion.figure initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }} className={bannerClass}>
-                {profile.banner && !bannerError ? (
+                {bannerUrl && !bannerError ? (
                     <img
-                        src={`${baseUrl}${profile.banner}`}
+                        src={bannerUrl}
                         alt="Bannière du profil"
                         className="w-full h-full object-cover"
                         onError={() => setBannerError(true)}
@@ -78,12 +86,12 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                 )}
             </motion.figure>
 
-            <motion.div initial={{ opacity: 0, y: ANIMATION_Y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex flex-col items-center px-4 sm:px-6 py-6">
+            <motion.div initial={{ opacity: 0, y: ANIM_Y }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex flex-col items-center px-4 sm:px-6 py-6">
                 <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }} className="relative">
                     <Avatar size="profile" className="border-4 border-white -mt-12 sm:-mt-16 bg-white shadow-lg">
-                        {profile.avatar && !avatarError ? (
+                        {avatarUrl && !avatarError ? (
                             <AvatarImage
-                                src={`${baseUrl}${profile.avatar}`}
+                                src={avatarUrl}
                                 alt={`Avatar de ${displayName}`}
                                 onError={() => setAvatarError(true)}
                             />

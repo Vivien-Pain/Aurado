@@ -49,33 +49,39 @@ export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }:
                         </div>
                     ) : (
                         <div className="flex flex-col divide-y divide-gray-50">
-                            {blockedUsers.map(u => (
-                                <div key={u.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
-                                    <div className="flex items-center gap-3">
-                                        <Avatar>
-                                            {u.avatar && !failedImages[u.id] ? (
-                                                <AvatarImage
-                                                    src={u.avatar.startsWith('http') ? u.avatar : `${baseUrl}${u.avatar}`}
-                                                    onError={() => handleImageError(u.id)}
-                                                    alt={u.displayName}
-                                                />
-                                            ) : null}
-                                            <AvatarFallback className="bg-brand text-white font-medium">
-                                                {getInitials(u.displayName)}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="font-semibold text-gray-900">{u.displayName}</span>
+                            {blockedUsers.map(u => {
+                                const avatarUrl = u.avatar
+                                    ? (u.avatar.startsWith('http') ? u.avatar : `${baseUrl}${u.avatar}`)
+                                    : null;
+
+                                return (
+                                    <div key={u.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar>
+                                                {avatarUrl && !failedImages[u.id] ? (
+                                                    <AvatarImage
+                                                        src={avatarUrl}
+                                                        onError={() => handleImageError(u.id)}
+                                                        alt={u.displayName}
+                                                    />
+                                                ) : null}
+                                                <AvatarFallback className="bg-brand text-white font-medium">
+                                                    {getInitials(u.displayName)}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <span className="font-semibold text-gray-900">{u.displayName}</span>
+                                        </div>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => onUnblock(u.id)}
+                                            className="rounded-full"
+                                        >
+                                            Débloquer
+                                        </Button>
                                     </div>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => onUnblock(u.id)}
-                                        className="rounded-full"
-                                    >
-                                        Débloquer
-                                    </Button>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </div>

@@ -22,12 +22,16 @@ export const PostHeader = ({ author, createdAt, onProfileClick }: PostHeaderProp
     const initials = getInitials(authorName);
     const baseUrl = API_URL.replace(/\/api$/, '');
 
+    const avatarUrl = author?.avatar
+        ? (author.avatar.startsWith('http') ? author.avatar : `${baseUrl}${author.avatar}`)
+        : null;
+
     return (
         <header className="flex items-center gap-4">
             <Avatar className="h-12 w-12 border border-gray-50 cursor-pointer hover:opacity-80 z-10" onClick={onProfileClick}>
-                {author?.avatar && !avatarError ? (
+                {avatarUrl && !avatarError ? (
                     <AvatarImage
-                        src={author.avatar.startsWith('http') ? author.avatar : `${baseUrl}${author.avatar}`}
+                        src={avatarUrl}
                         alt={authorName}
                         onError={() => setAvatarError(true)}
                     />
