@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback, type FormEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { Button } from '../components/ui/button';
-import { ArrowLeft, Loader2, Settings, X, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Settings, X, CheckCircle2, UserX, Home } from 'lucide-react';
 import { PostList } from '../components/feed/PostList';
 import { useAuth } from '../../lib/AuthContext';
 import {
@@ -178,7 +178,7 @@ export function ProfilePage() {
         setAvatarFile(file);
         if (file) {
             setAvatarPreview(URL.createObjectURL(file));
-            setEditForm(prev => ({ ...prev, avatarUrl: '' })); // On vide l'URL si on met un fichier
+            setEditForm(prev => ({ ...prev, avatarUrl: '' }));
         }
     };
 
@@ -186,7 +186,7 @@ export function ProfilePage() {
         setBannerFile(file);
         if (file) {
             setBannerPreview(URL.createObjectURL(file));
-            setEditForm(prev => ({ ...prev, bannerUrl: '' })); // On vide l'URL si on met un fichier
+            setEditForm(prev => ({ ...prev, bannerUrl: '' }));
         }
     };
 
@@ -217,8 +217,35 @@ export function ProfilePage() {
         }
     };
 
-    if (loading) return <div className="flex justify-center items-center min-h-screen"><Loader2 className="w-8 h-8 animate-spin text-brand" /></div>;
-    if (error || !profile) return <div className="text-center p-8 text-red-500 font-bold">Erreur : {error}</div>;
+    if (loading) {
+        return <div className="flex justify-center items-center min-h-screen"><Loader2 className="w-8 h-8 animate-spin text-brand" /></div>;
+    }
+
+    if (error || !profile) {
+        return (
+            <motion.div initial={{ opacity: 0, x: ANIM_X }} animate={{ opacity: 1, x: 0 }} className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white flex flex-col relative">
+                <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md px-4 py-2 flex items-center border-b border-gray-100">
+                    <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-full">
+                        <ArrowLeft size={20} className="text-gray-900" />
+                    </Button>
+                    <h2 className="ml-4 text-xl font-bold text-gray-900 leading-tight">Profil</h2>
+                </header>
+
+                <div className="flex-1 flex flex-col items-center justify-center p-8">
+                    <div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6">
+                        <UserX size={48} className="text-gray-300" />
+                    </div>
+                    <h2 className="text-3xl font-bold text-gray-900 mb-3 text-center">Ce compte n'existe pas</h2>
+                    <p className="text-gray-500 text-center mb-8 max-w-sm">
+                        Essayez d'effectuer une autre recherche ou retournez au fil d'actualité.
+                    </p>
+                    <Button onClick={() => navigate('/')} className="rounded-full px-8 h-12 text-base font-bold bg-brand text-white hover:bg-brand/90">
+                        <Home className="mr-2" size={20} /> Retour à l'accueil
+                    </Button>
+                </div>
+            </motion.div>
+        );
+    }
 
     const displayName = profile.displayName || profile.email?.split('@')[0];
 

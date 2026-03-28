@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Repository\UserRepository;
 use App\Service\ProfileManager;
 use App\Service\FileUploader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,12 +16,20 @@ use Symfony\Component\Routing\Attribute\Route;
 class ProfileController extends AbstractController
 {
     public function __construct(
-        private readonly ProfileManager $profileManager
+        private readonly ProfileManager $profileManager,
+        private readonly UserRepository $userRepository
     ) {}
 
     #[Route('/{id}', name: 'api_profile_show', methods: ['GET'])]
-    public function show(User $user): JsonResponse
+    public function show(string $id): JsonResponse
     {
+        // US 3.5 : Permet de trouver un profil par son ID numérique ou par son Nom d'utilisateur (displayName)
+        $user = is_numeric($id) ? $this->userRepository->find((int)$id) : $this->userRepository->findOneBy(['displayName' => $id]);
+
+        if (!$user) {
+            return $this->json(['error' => 'Utilisateur introuvable'], Response::HTTP_NOT_FOUND);
+        }
+
         return $this->json($this->profileManager->formatProfile($user, $this->getUser()));
     }
 
@@ -38,7 +47,7 @@ class ProfileController extends AbstractController
         } else {
             $data = $request->request->all();
 
-            // Gestion de l'Avatar (Priorité au fichier, sinon URL)
+            // Gestion de l'Avatar
             $avatarFile = $request->files->get('avatar');
             if ($avatarFile) {
                 $data['avatar'] = $fileUploader->uploadFile($avatarFile, 'avatars');
@@ -46,7 +55,7 @@ class ProfileController extends AbstractController
                 $data['avatar'] = $request->request->get('avatarUrl');
             }
 
-            // Gestion de la Bannière (Priorité au fichier, sinon URL)
+            // Gestion de la Bannière
             $bannerFile = $request->files->get('banner');
             if ($bannerFile) {
                 $data['banner'] = $fileUploader->uploadFile($bannerFile, 'banners');

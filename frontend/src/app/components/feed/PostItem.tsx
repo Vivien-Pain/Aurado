@@ -192,24 +192,25 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
         return parts.map((part, index) => {
             if (part.startsWith('@')) {
-                // Pour une mention, on redirige vers une recherche avec la mention complète (ex: @Maud)
+                const username = part.slice(1);
                 return (
                     <Link
                         key={index}
-                        to={`/?q=${encodeURIComponent(part)}`}
+                        to={`/profil/${username}`}
                         className="text-blue-500 hover:underline font-semibold"
+                        onClick={(e) => e.stopPropagation()}
                     >
                         {part}
                     </Link>
                 );
             }
             if (part.startsWith('#')) {
-                // Pour un hashtag, on redirige vers une recherche avec le hashtag complet (ex: #React)
                 return (
                     <Link
                         key={index}
                         to={`/?q=${encodeURIComponent(part)}`}
                         className="text-blue-500 hover:underline font-semibold"
+                        onClick={(e) => e.stopPropagation()}
                     >
                         {part}
                     </Link>
