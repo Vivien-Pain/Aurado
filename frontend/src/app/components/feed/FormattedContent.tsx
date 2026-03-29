@@ -18,7 +18,7 @@ export function FormattedContent({ content }: FormattedContentProps) {
                         <Link
                             key={index}
                             to={`/profil/${username}`}
-                            className="text-blue-500 hover:underline font-semibold"
+                            className="text-brand hover:underline font-semibold"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {part}
@@ -30,7 +30,7 @@ export function FormattedContent({ content }: FormattedContentProps) {
                         <Link
                             key={index}
                             to={`/?q=${encodeURIComponent(part)}`}
-                            className="text-blue-500 hover:underline font-semibold"
+                            className="text-brand hover:underline font-semibold"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {part}

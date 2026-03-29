@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { AlertCircle, Lock, Pin } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
@@ -55,10 +55,14 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const isOwnPost = currentUserId !== null && post.author?.id !== undefined && String(currentUserId) === String(post.author?.id);
     const isAuthorReadOnly = !!post.author?.isReadOnly;
 
+    const extractedHashtags = localContent
+        ? Array.from(new Set(localContent.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []))
+        : [];
+
     useEffect(() => {
         setLocalContent(post.content);
         setLocalMediaUrls(post.mediaUrls || []);
-        setLocalIsLiked(!!post.isLiked);
+        setLocalIsLiked(post.isLiked);
         setLocalLikeCount(post.likeCount || 0);
         setLocalRetweetCount(post.retweetCount || 0);
         setLocalReplies(post.replies || []);
@@ -83,7 +87,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
         try {
             const result = await toggleLikePost(post.id);
-            setLocalIsLiked(!!result.isLiked);
+            setLocalIsLiked(result.isLiked);
             setLocalLikeCount(result.likeCount);
         } catch (err: any) {
             setLocalIsLiked(prevState.liked);
@@ -223,6 +227,21 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                 <CardContent className="px-6 pb-6">
                     <FormattedContent content={localContent} />
                     <PostMedia mediaUrls={localMediaUrls} baseUrl={baseUrl} />
+
+                    {extractedHashtags.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            {extractedHashtags.map((tag, index) => (
+                                <Link
+                                    key={index}
+                                    to={`/?q=${encodeURIComponent(tag)}`}
+                                    className="bg-brand/10 text-brand px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-brand/20 transition-colors"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    {tag}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
 
                     {isAuthorReadOnly && !isReply && (
                         <div className="mt-4 flex items-center gap-2 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-xl w-fit">
