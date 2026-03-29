@@ -20,11 +20,12 @@ interface PostItemProps {
     onDeleteRequest: (postId: number) => void;
     onLike: (postId: number) => void;
     isReply?: boolean;
+    isProfileFeed?: boolean;
     onPinToggle?: (postId: number, isPinned: boolean) => void;
     onRetweetSuccess?: (newPost: Post) => void;
 }
 
-const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
+const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, isProfileFeed = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
 
@@ -59,10 +60,12 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         ? Array.from(new Set(localContent.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []))
         : [];
 
+    const displayAsPinned = localIsPinned && !isReply && isProfileFeed;
+
     useEffect(() => {
         setLocalContent(post.content);
         setLocalMediaUrls(post.mediaUrls || []);
-        setLocalIsLiked(post.isLiked);
+        setLocalIsLiked(!!post.isLiked);
         setLocalLikeCount(post.likeCount || 0);
         setLocalRetweetCount(post.retweetCount || 0);
         setLocalReplies(post.replies || []);
@@ -87,7 +90,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
         try {
             const result = await toggleLikePost(post.id);
-            setLocalIsLiked(result.isLiked);
+            setLocalIsLiked(!!result.isLiked);
             setLocalLikeCount(result.likeCount);
         } catch (err: any) {
             setLocalIsLiked(prevState.liked);
@@ -188,15 +191,15 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     return (
         <article ref={isLastElement ? lastPostElementRef : undefined}>
-            <Card className={`relative border-none shadow-lg rounded-3xl bg-white hover:bg-gray-50/50 transition-colors ${localIsPinned && !isReply ? 'border-t-4 border-t-brand rounded-t-xl' : ''}`}>
+            <Card className={`relative border-none shadow-lg rounded-3xl bg-white hover:bg-gray-50/50 transition-colors ${displayAsPinned ? 'border-t-4 border-t-brand rounded-t-xl' : ''}`}>
 
-                {localIsPinned && !isReply && (
+                {displayAsPinned && (
                     <div className="px-6 pt-4 pb-0 flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
                         <Pin size={14} className="text-brand" /> Post épinglé
                     </div>
                 )}
 
-                <CardHeader className={`flex flex-row items-start justify-between gap-4 px-6 pb-2 ${localIsPinned && !isReply ? 'pt-2' : 'pt-6'}`}>
+                <CardHeader className={`flex flex-row items-start justify-between gap-4 px-6 pb-2 ${displayAsPinned ? 'pt-2' : 'pt-6'}`}>
                     <PostHeader
                         author={post.author}
                         createdAt={post.createdAt}

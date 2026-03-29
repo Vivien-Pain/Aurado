@@ -140,6 +140,7 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
                             onLike={() => {}}
                             onPinToggle={handlePinToggle}
                             onRetweetSuccess={(newPost) => setPosts(prev => [newPost, ...prev])}
+                            isProfileFeed={!!userId}
                         />
                     </motion.div>
                 ))}
