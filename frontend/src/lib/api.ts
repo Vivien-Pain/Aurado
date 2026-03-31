@@ -239,3 +239,6 @@ export const registerUser = async (data: Record<string, string>) => {
     }
     return result;
 };
+
+export class toggleLockPost {
+}

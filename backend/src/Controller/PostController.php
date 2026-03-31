@@ -56,7 +56,10 @@ class PostController extends AbstractController
                 'user' => $this->getUser()?->getUserIdentifier()
             ]);
 
-            return $this->json(['error' => 'Une erreur est survenue lors du chargement des publications.'], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->json([
+                'error' => 'Une erreur est survenue lors du chargement des publications.',
+                'details' => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -76,8 +79,10 @@ class PostController extends AbstractController
 
             if ($parentId) {
                 $parentPost = $this->postRepository->find($parentId);
-                if ($parentPost && $parentPost->getAuthor()->isReadOnly()) {
-                    return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
+                if ($parentPost) {
+                    if ($parentPost->getAuthor()->isReadOnly()) {
+                        return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
+                    }
                 }
             }
 
@@ -139,9 +144,7 @@ class PostController extends AbstractController
             return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
         }
 
-        if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
-            return $this->json(['error' => 'Utilisateur en mode lecture seule.'], Response::HTTP_FORBIDDEN);
-        }
+        // Restriction de lecture seule ENLEVÉE ici pour permettre les likes !
 
         try {
             return $this->json($this->postManager->toggleLike($post, $user));

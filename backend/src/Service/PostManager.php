@@ -96,19 +96,9 @@ class PostManager
             throw new \Exception("Vous ne pouvez épingler que vos propres posts.");
         }
 
-        if ($post->isPinned()) {
-            $post->setIsPinned(false);
-            $isPinned = false;
-        } else {
-            $this->entityManager->createQuery(
-                'UPDATE App\Entity\Post p SET p.isPinned = false WHERE p.author = :author'
-            )
-                ->setParameter('author', $user)
-                ->execute();
-
-            $post->setIsPinned(true);
-            $isPinned = true;
-        }
+        // On bascule simplement l'état de CE post, sans toucher aux autres
+        $isPinned = !$post->isPinned();
+        $post->setIsPinned($isPinned);
 
         $this->entityManager->flush();
 

@@ -62,6 +62,9 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const displayAsPinned = localIsPinned && !isReply && isProfileFeed;
 
+    // Si l'auteur est en mode lecture seule (et que ce n'est pas notre post), on ne peut pas répondre
+    const canReply = !isAuthorReadOnly || isOwnPost;
+
     useEffect(() => {
         setLocalContent(post.content);
         setLocalMediaUrls(post.mediaUrls || []);
@@ -79,10 +82,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const handleLikeClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (isAuthorReadOnly && !isOwnPost) {
-            displayError("Cet utilisateur est en mode lecture seule.");
-            return;
-        }
 
         const prevState = { liked: localIsLiked, count: localLikeCount };
         setLocalIsLiked(!localIsLiked);
@@ -219,7 +218,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         setIsMenuOpen={setIsMenuOpen}
                         onEdit={handleOpenEdit}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
-                        hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost)}
+                        hideRepliesBtn={isReply || !canReply}
+                        hideRetweetBtn={!canReply} // Masque le bouton retweet si l'auteur est en lecture seule
                         isPinned={localIsPinned}
                         onPin={handlePinClick}
                     />
@@ -247,7 +247,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                     )}
 
                     {isAuthorReadOnly && !isReply && (
-                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-xl w-fit">
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
                             <Lock size={14} />
                             Interactions désactivées (Lecture seule)
                         </div>
@@ -262,6 +262,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                             currentUserId={currentUserId}
                             onDeleteRequest={onDeleteRequest}
                             onReplyAdded={(newReply) => setLocalReplies(prev => [...prev, newReply])}
+                            canReply={canReply}
                         />
                     )}
                 </AnimatePresence>
