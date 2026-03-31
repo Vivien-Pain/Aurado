@@ -4,7 +4,7 @@ import { Button } from '../ui/button';
 import { createPost, API_URL } from '../../../lib/api';
 import { getDisplayName, getInitials } from '../../../lib/formatters';
 import { motion } from 'motion/react';
-import { Loader2, Image as ImageIcon, X } from 'lucide-react';
+import { Loader2, Image as ImageIcon, X, Lock } from 'lucide-react';
 
 interface Props {
     onPostCreated: () => void;
@@ -17,6 +17,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
     const [content, setContent] = useState<string>('');
     const [mediaFiles, setMediaFiles] = useState<File[]>([]);
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+    const [isLocked, setIsLocked] = useState<boolean>(false);
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,14 +62,16 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
                 const formData = new FormData();
                 formData.append('content', content);
                 mediaFiles.forEach(file => formData.append('media[]', file));
+                if (isLocked) formData.append('isLocked', 'true');
                 await createPost(formData);
             } else {
-                await createPost(content);
+                await createPost(content, undefined, isLocked);
             }
 
             setContent('');
             setMediaFiles([]);
             setPreviewUrls([]);
+            setIsLocked(false);
             onClose();
             onPostCreated();
         } catch (err: unknown) {
@@ -76,7 +79,7 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
         } finally {
             setLoading(false);
         }
-    }, [content, mediaFiles, onClose, onPostCreated]);
+    }, [content, mediaFiles, isLocked, onClose, onPostCreated]);
 
     return (
         <motion.div initial={{ opacity: 0, y: "100%" }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 25 }} className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4" onClick={onClose}>
@@ -119,11 +122,17 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
                     </div>
                 </div>
 
-                <div className="flex justify-between items-center px-2 mb-6 border-t border-gray-100 pt-4">
-                    <input type="file" multiple accept="image/*,video/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} className="text-brand hover:text-brand hover:bg-brand-light rounded-full">
-                        <ImageIcon size={22} />
-                    </Button>
+                <div className="flex justify-between items-center px-2 mb-4 border-t border-gray-100 pt-4">
+                    <div className="flex gap-2 items-center">
+                        <input type="file" multiple accept="image/*,video/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+                        <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} className="text-brand hover:text-brand hover:bg-brand-light rounded-full">
+                            <ImageIcon size={22} />
+                        </Button>
+                        <button type="button" onClick={() => setIsLocked(!isLocked)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${isLocked ? 'bg-amber-100 text-amber-700' : 'text-gray-500 hover:bg-gray-100'}`}>
+                            <Lock size={16} />
+                            {isLocked ? 'Réponses verrouillées' : 'Verrouiller'}
+                        </button>
+                    </div>
                     <span className={`text-sm ${content.length > MAX_CHARS ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
                         {`${content.length} / ${MAX_CHARS}`}
                     </span>

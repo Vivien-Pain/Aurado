@@ -52,6 +52,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['post:read', 'user:read'])]
     private bool $isReadOnly = false;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    #[Groups(['post:read', 'user:read'])]
+    private bool $followersOnlyReplies = false;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $bio = null;
 
@@ -85,7 +89,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'blockedUsers')]
     private Collection $blockedBy;
 
-    // LA PROPRIÉTÉ MANQUANTE QUI CAUSAIT L'ERREUR
     #[ORM\OneToMany(targetEntity: Post::class, mappedBy: 'author', orphanRemoval: true)]
     private Collection $posts;
 
@@ -96,7 +99,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->followers = new ArrayCollection();
         $this->blockedUsers = new ArrayCollection();
         $this->blockedBy = new ArrayCollection();
-        $this->posts = new ArrayCollection(); // Initialisation de la collection
+        $this->posts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -189,6 +192,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setIsReadOnly(bool $isReadOnly): static
     {
         $this->isReadOnly = $isReadOnly;
+        return $this;
+    }
+
+    public function isFollowersOnlyReplies(): bool
+    {
+        return $this->followersOnlyReplies;
+    }
+
+    public function setFollowersOnlyReplies(bool $followersOnlyReplies): static
+    {
+        $this->followersOnlyReplies = $followersOnlyReplies;
         return $this;
     }
 
@@ -306,9 +320,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->blockedBy;
     }
 
-    /**
-     * @return Collection<int, Post>
-     */
     public function getPosts(): Collection
     {
         return $this->posts;

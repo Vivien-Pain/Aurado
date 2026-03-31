@@ -25,6 +25,8 @@ export interface User {
     avatar?: string;
     roles?: string[];
     isReadOnly?: boolean;
+    followersOnlyReplies?: boolean;
+    isFollowing?: boolean;
 }
 
 export interface Post {
@@ -40,6 +42,7 @@ export interface Post {
     mediaUrls?: string[];
     parentId?: number | null;
     isPinned?: boolean;
+    isLocked?: boolean;
 }
 
 export interface ProfileData {
@@ -55,6 +58,7 @@ export interface ProfileData {
     isFollowing: boolean;
     isBlocked: boolean;
     isReadOnly: boolean;
+    followersOnlyReplies: boolean;
     followersCount: number;
     followingCount: number;
 }
@@ -87,16 +91,19 @@ export const fetchPosts = async (
     return response.json();
 };
 
-export const createPost = async (contentOrFormData: string | FormData, parentId?: number): Promise<Post> => {
+export const createPost = async (contentOrFormData: string | FormData, parentId?: number, isLocked?: boolean): Promise<Post> => {
     const headers = getAuthHeaders() as Record<string, string>;
     let body: BodyInit;
 
     if (contentOrFormData instanceof FormData) {
         delete headers['Content-Type'];
         if (parentId) contentOrFormData.append('parentId', String(parentId));
+        if (isLocked) contentOrFormData.append('isLocked', 'true');
         body = contentOrFormData;
     } else {
-        const payload = parentId ? { content: contentOrFormData, parentId } : { content: contentOrFormData };
+        const payload: any = { content: contentOrFormData };
+        if (parentId) payload.parentId = parentId;
+        if (isLocked) payload.isLocked = true;
         body = JSON.stringify(payload);
     }
 
@@ -153,6 +160,16 @@ export const togglePinPost = async (id: number): Promise<{isPinned: boolean}> =>
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de l\'épinglage');
+    }
+    return response.json();
+};
+
+export const toggleLockPost = async (id: number): Promise<{isLocked: boolean}> => {
+    const response = await fetch(`${API_URL}/posts/${id}/lock`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Erreur lors du verrouillage');
     }
     return response.json();
 };

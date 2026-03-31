@@ -26,15 +26,18 @@ class PostFormatter
             'originalPostId' => $post->getOriginalPost()?->getId(),
             'mediaUrls' => $post->getMediaUrls(),
             'isPinned' => $post->isPinned(),
+            'isLocked' => $post->isLocked(),
             'author' => [
                 'id' => $author->getId(),
                 'email' => $author->getEmail(),
                 'displayName' => $author->getDisplayName() ?? $author->getEmail(),
                 'avatar' => $author->getAvatar(),
                 'isReadOnly' => $author->isReadOnly(),
+                'followersOnlyReplies' => $author->isFollowersOnlyReplies(),
+                'isFollowing' => $currentUser ? $author->getFollowers()->contains($currentUser) : false,
             ],
             'parentId' => $post->getParent()?->getId(),
-            'replies' => $post->getReplies()->count() > 0 ? $this->formatPosts($post->getReplies()->toArray(), $currentUser) : []
+            'replies' => (!$post->isLocked() && $post->getReplies()->count() > 0) ? $this->formatPosts($post->getReplies()->toArray(), $currentUser) : []
         ];
     }
 }

@@ -13,11 +13,12 @@ class PostManager
         private readonly FileUploader $fileUploader
     ) {}
 
-    public function createPost(User $user, string $content, ?int $parentId = null, array $files = []): Post
+    public function createPost(User $user, string $content, ?int $parentId = null, array $files = [], bool $isLocked = false): Post
     {
         $post = new Post();
         $post->setAuthor($user);
         $post->setContent($content);
+        $post->setIsLocked($isLocked);
 
         if ($parentId) {
             $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
@@ -113,6 +114,18 @@ class PostManager
         $this->entityManager->flush();
 
         return ['isPinned' => $isPinned];
+    }
+
+    public function toggleLock(Post $post, User $user): array
+    {
+        if ($post->getAuthor() !== $user) {
+            throw new \Exception("Vous ne pouvez verrouiller que vos propres posts.");
+        }
+
+        $post->setIsLocked(!$post->isLocked());
+        $this->entityManager->flush();
+
+        return ['isLocked' => $post->isLocked()];
     }
 
     public function retweetPost(Post $originalPost, User $user, ?string $comment = null): Post

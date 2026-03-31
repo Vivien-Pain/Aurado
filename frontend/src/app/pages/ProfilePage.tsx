@@ -37,7 +37,17 @@ export function ProfilePage() {
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [editForm, setEditForm] = useState({ bio: '', location: '', website: '', avatarUrl: '', bannerUrl: '' });
+
+    // Ajout de followersOnlyReplies dans l'état initial
+    const [editForm, setEditForm] = useState({
+        bio: '',
+        location: '',
+        website: '',
+        avatarUrl: '',
+        bannerUrl: '',
+        followersOnlyReplies: false
+    });
+
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
     const [avatarPreview, setAvatarPreview] = useState<string>('');
@@ -150,12 +160,14 @@ export function ProfilePage() {
     };
 
     const handleOpenEditModal = () => {
+        // Chargement de l'état actuel, y compris followersOnlyReplies
         setEditForm({
             bio: profile?.bio || '',
             location: profile?.location || '',
             website: profile?.website || '',
             avatarUrl: profile?.avatar && profile.avatar.startsWith('http') ? profile.avatar : '',
             bannerUrl: profile?.banner && profile.banner.startsWith('http') ? profile.banner : '',
+            followersOnlyReplies: profile?.followersOnlyReplies || false,
         });
         setAvatarFile(null);
         setBannerFile(null);
@@ -195,6 +207,9 @@ export function ProfilePage() {
             formData.append('website', editForm.website);
             formData.append('avatarUrl', editForm.avatarUrl);
             formData.append('bannerUrl', editForm.bannerUrl);
+
+            // Envoi de l'état de la case à cocher au backend !
+            formData.append('followersOnlyReplies', String(editForm.followersOnlyReplies));
 
             if (avatarFile) formData.append('avatar', avatarFile);
             if (bannerFile) formData.append('banner', bannerFile);

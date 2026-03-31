@@ -1,5 +1,6 @@
+// frontend/src/app/components/feed/PostActions.tsx
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2, Pin, Repeat } from 'lucide-react';
+import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2, Pin, Repeat, Lock, Unlock } from 'lucide-react';
 import { Button } from '../ui/button';
 
 interface PostActionsProps {
@@ -19,12 +20,14 @@ interface PostActionsProps {
     hideRepliesBtn?: boolean;
     isPinned?: boolean;
     onPin?: (e: React.MouseEvent) => void;
+    isLocked?: boolean;
+    onLock?: (e: React.MouseEvent) => void;
 }
 
 export const PostActions = ({
                                 isLiked, likeCount, onLike, showReplies, onToggleReplies,
                                 replyCount, retweetCount, onRetweet, isOwnPost, isMenuOpen, setIsMenuOpen, onEdit, onDelete, hideRepliesBtn,
-                                isPinned = false, onPin
+                                isPinned = false, onPin, isLocked = false, onLock
                             }: PostActionsProps) => {
     return (
         <nav className="flex items-center gap-1">
@@ -69,6 +72,12 @@ export const PostActions = ({
                                         <Button variant="ghost" onClick={onPin} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium">
                                             <Pin size={18} className={isPinned ? "text-brand" : ""} />
                                             {isPinned ? 'Désépingler' : 'Épingler au profil'}
+                                        </Button>
+                                    )}
+                                    {onLock && (
+                                        <Button variant="ghost" onClick={onLock} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:bg-amber-50 hover:text-amber-700">
+                                            {isLocked ? <Unlock size={18} /> : <Lock size={18} />}
+                                            {isLocked ? 'Déverrouiller les réponses' : 'Verrouiller les réponses'}
                                         </Button>
                                     )}
                                     <Button variant="ghost" onClick={onEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:text-brand hover:bg-brand/10">

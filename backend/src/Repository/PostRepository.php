@@ -33,14 +33,12 @@ class PostRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
-        // Si on est sur un Profil : on filtre par user ET on place les épinglés en haut
         if ($userId) {
             $qb->andWhere('a.id = :userId')
                 ->setParameter('userId', $userId)
                 ->orderBy('p.isPinned', 'DESC')
                 ->addOrderBy('p.createdAt', 'DESC');
         } else {
-            // Sur la Home (Global / Following) : tri strictement chronologique
             $qb->orderBy('p.createdAt', 'DESC');
         }
 

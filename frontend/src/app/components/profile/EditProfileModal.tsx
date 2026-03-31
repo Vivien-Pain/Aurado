@@ -10,6 +10,7 @@ interface EditProfileFormState {
     website: string;
     avatarUrl: string;
     bannerUrl: string;
+    followersOnlyReplies: boolean; // Ajouté dans l'interface
 }
 
 interface EditProfileModalProps {
@@ -101,11 +102,26 @@ export function EditProfileModal({ editForm, setEditForm, onAvatarChange, onBann
                                 <Input type="url" value={editForm.website} onChange={(e) => setEditForm({...editForm, website: e.target.value})} className="rounded-xl" />
                             </div>
                         </div>
+
+                        {/* Remise en place de la checkbox avec les couleurs demandées */}
+                        <div className="pt-4 border-t border-gray-100">
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    className="w-5 h-5 rounded text-brand border-gray-300 focus:ring-brand"
+                                    checked={editForm.followersOnlyReplies}
+                                    onChange={(e) => setEditForm({...editForm, followersOnlyReplies: e.target.checked})}
+                                />
+                                <span className="text-sm font-medium text-gray-700">Limiter les réponses à mes abonnés</span>
+                            </label>
+                        </div>
+
                     </form>
                 </div>
                 <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
                     <Button type="button" variant="ghost" onClick={onClose} className="rounded-xl h-11 px-5">Annuler</Button>
-                    <Button form="edit-profile-form" type="submit" disabled={isSubmitting} className="rounded-xl h-11 px-5">
+
+                    <Button form="edit-profile-form" type="submit" disabled={isSubmitting} className="rounded-xl h-11 px-5 bg-brand text-white hover:bg-brand/90 shadow-md">
                         {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : 'Enregistrer'}
                     </Button>
                 </div>

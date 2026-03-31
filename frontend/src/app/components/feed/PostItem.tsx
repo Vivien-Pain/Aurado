@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
 import { AlertCircle, Lock, Pin } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
-import { API_URL, toggleLikePost, togglePinPost, editPost, retweetPost, type Post } from '../../../lib/api';
+import { API_URL, toggleLikePost, togglePinPost, toggleLockPost, editPost, retweetPost, type Post } from '../../../lib/api';
 import { EditPostModal } from './EditPostModal';
 import { RetweetModal } from './RetweetModal';
 import { PostHeader } from './PostHeader';
@@ -38,6 +38,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const [showReplies, setShowReplies] = useState(false);
     const [localReplies, setLocalReplies] = useState<Post[]>(post.replies || []);
     const [localIsPinned, setLocalIsPinned] = useState<boolean>(!!post.isPinned);
+    const [localIsLocked, setLocalIsLocked] = useState<boolean>(!!post.isLocked);
     const [actionError, setActionError] = useState<string | null>(null);
 
     const [isRetweetModalOpen, setIsRetweetModalOpen] = useState(false);
@@ -55,6 +56,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const isOwnPost = currentUserId !== null && post.author?.id !== undefined && String(currentUserId) === String(post.author?.id);
     const isAuthorReadOnly = !!post.author?.isReadOnly;
+    const isFollower = !!post.author?.isFollowing; // Vérifie si on suit cette personne
 
     const extractedHashtags = localContent
         ? Array.from(new Set(localContent.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []))
@@ -70,6 +72,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
         setLocalRetweetCount(post.retweetCount || 0);
         setLocalReplies(post.replies || []);
         setLocalIsPinned(!!post.isPinned);
+        setLocalIsLocked(!!post.isLocked);
     }, [post]);
 
     const displayError = (msg: string) => {
@@ -138,6 +141,20 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             }
         } catch (err: any) {
             displayError(err.message || "Erreur lors de l'épinglage");
+        }
+    };
+
+    const handleLockClick = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setIsMenuOpen(false);
+        try {
+            const result = await toggleLockPost(post.id);
+            setLocalIsLocked(result.isLocked);
+            if (result.isLocked) {
+                setShowReplies(false);
+            }
+        } catch (err: any) {
+            displayError(err.message || "Erreur lors du verrouillage");
         }
     };
 
@@ -219,9 +236,11 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         setIsMenuOpen={setIsMenuOpen}
                         onEdit={handleOpenEdit}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
-                        hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost)}
+                        hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost) || localIsLocked || (post.author?.followersOnlyReplies && !isOwnPost && !isFollower)}
                         isPinned={localIsPinned}
                         onPin={handlePinClick}
+                        isLocked={localIsLocked}
+                        onLock={handleLockClick}
                     />
                 </CardHeader>
 
@@ -246,16 +265,35 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         </div>
                     )}
 
+                    {/* Tous les encarts sont désormais en fond vert (bg-brand) avec texte blanc (text-white) */}
+
                     {isAuthorReadOnly && !isReply && (
-                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-xl w-fit">
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
                             <Lock size={14} />
                             Interactions désactivées (Lecture seule)
+                        </div>
+                    )}
+
+                    {localIsLocked && !isAuthorReadOnly && !isReply && (
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
+                            <Lock size={14} />
+                            Les réponses à ce post sont verrouillées
+                        </div>
+                    )}
+
+                    {!localIsLocked && !isAuthorReadOnly && post.author?.followersOnlyReplies && !isOwnPost && !isReply && (
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
+                            <Lock size={14} />
+                            {isFollower
+                                ? "Réponses limitées aux abonnés (Vous pouvez répondre)"
+                                : "Seuls les abonnés peuvent répondre"
+                            }
                         </div>
                     )}
                 </CardContent>
 
                 <AnimatePresence>
-                    {showReplies && (
+                    {showReplies && !localIsLocked && (
                         <PostReplyList
                             postId={post.id}
                             replies={localReplies}

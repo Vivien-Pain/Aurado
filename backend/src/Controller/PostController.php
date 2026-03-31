@@ -56,7 +56,10 @@ class PostController extends AbstractController
                 'user' => $this->getUser()?->getUserIdentifier()
             ]);
 
-            return $this->json(['error' => 'Une erreur est survenue lors du chargement des publications.'], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->json([
+                'error' => 'Une erreur est survenue lors du chargement des publications.',
+                'details' => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -72,16 +75,27 @@ class PostController extends AbstractController
             $data = $request->request->all() ?: json_decode($request->getContent(), true) ?? [];
             $content = $data['content'] ?? '';
             $parentId = $data['parentId'] ?? null;
+            $isLocked = filter_var($data['isLocked'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $files = $request->files->get('media') ?? [];
 
             if ($parentId) {
                 $parentPost = $this->postRepository->find($parentId);
-                if ($parentPost && $parentPost->getAuthor()->isReadOnly()) {
-                    return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
+                if ($parentPost) {
+                    if ($parentPost->getAuthor()->isReadOnly()) {
+                        return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
+                    }
+                    if ($parentPost->isLocked()) {
+                        return $this->json(['error' => 'Les réponses à ce post sont verrouillées.'], Response::HTTP_FORBIDDEN);
+                    }
+                    if ($parentPost->getAuthor()->isFollowersOnlyReplies()) {
+                        if ($user !== $parentPost->getAuthor() && !$parentPost->getAuthor()->getFollowers()->contains($user)) {
+                            return $this->json(['error' => 'Seuls les abonnés peuvent répondre à ce post.'], Response::HTTP_FORBIDDEN);
+                        }
+                    }
                 }
             }
 
-            $post = $this->postManager->createPost($user, $content, $parentId, $files);
+            $post = $this->postManager->createPost($user, $content, $parentId, $files, $isLocked);
 
             return $this->json($this->postFormatter->formatPost($post, $user), Response::HTTP_CREATED);
         } catch (\Exception $e) {
@@ -163,6 +177,22 @@ class PostController extends AbstractController
             return $this->json($this->postManager->togglePin($post, $user));
         } catch (\Exception $e) {
             $this->logger->error('Erreur toggle pin : ' . $e->getMessage(), ['post_id' => $post->getId()]);
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
+        }
+    }
+
+    #[Route('/{id}/lock', name: 'api_posts_lock', methods: ['POST'])]
+    public function toggleLock(Post $post): JsonResponse
+    {
+        $user = $this->getUser();
+        if (!$user) {
+            return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        try {
+            return $this->json($this->postManager->toggleLock($post, $user));
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur toggle lock : ' . $e->getMessage(), ['post_id' => $post->getId()]);
             return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
     }

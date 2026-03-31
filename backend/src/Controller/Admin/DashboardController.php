@@ -3,7 +3,7 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Post;
-use App\Entity\User;
+use App\Entity\User as AppUser;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
@@ -34,7 +34,8 @@ class DashboardController extends AbstractDashboardController
     {
         yield MenuItem::linkToDashboard('Accueil', 'fa fa-home');
 
-        yield MenuItem::linkToCrud('Utilisateurs', 'fas fa-users', User::class)
+        // Utilisation de l'alias AppUser::class ici pour éviter le conflit
+        yield MenuItem::linkToCrud('Utilisateurs', 'fas fa-users', AppUser::class)
             ->setController(UserCrudController::class);
 
         yield MenuItem::linkToCrud('Messages', 'fas fa-comments', Post::class)

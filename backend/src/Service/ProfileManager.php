@@ -3,14 +3,13 @@
 namespace App\Service;
 
 use App\Entity\User;
-use App\Repository\PostRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 class ProfileManager
 {
+    // Plus besoin d'injecter le PostRepository, on simplifie l'architecture.
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly PostRepository $postRepository
+        private readonly EntityManagerInterface $entityManager
     ) {}
 
     public function formatProfile(User $user, ?User $currentUser): array
@@ -31,9 +30,11 @@ class ProfileManager
             'location' => $user->getLocation(),
             'website' => $user->getWebsite(),
             'isReadOnly' => $user->isReadOnly(),
+            'followersOnlyReplies' => $user->isFollowersOnlyReplies(),
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
-            'postsCount' => $this->postRepository->count(['author' => $user]),
+            // Utilisation directe de la collection (Doctrine optimisera ça en requête COUNT SQL en arrière-plan)
+            'postsCount' => $user->getPosts()->count(),
             'retweetsCount' => (int) $retweetsCount,
             'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
             'isBlocked' => $currentUser ? $currentUser->getBlockedUsers()->contains($user) : false,
@@ -62,6 +63,9 @@ class ProfileManager
         }
         if (isset($data['isReadOnly'])) {
             $user->setIsReadOnly(filter_var($data['isReadOnly'], FILTER_VALIDATE_BOOLEAN));
+        }
+        if (isset($data['followersOnlyReplies'])) {
+            $user->setFollowersOnlyReplies(filter_var($data['followersOnlyReplies'], FILTER_VALIDATE_BOOLEAN));
         }
 
         $this->entityManager->persist($user);
