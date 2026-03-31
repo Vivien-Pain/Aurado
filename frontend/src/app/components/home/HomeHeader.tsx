@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { RefreshCw, LogOut, Search } from 'lucide-react';
+import { RefreshCw, LogOut, Search, Bell } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '../ui/button';
-import { API_URL } from '../../../lib/api';
+import { API_URL, type NotificationItem } from '../../../lib/api';
 import { getDisplayName, getInitials } from '../../../lib/formatters';
 import { SearchModal } from './SearchModal';
+import { NotificationModal } from '../notifications/NotificationModal';
 
 const ANIM_Y_HEADER = -20;
 
@@ -13,15 +14,33 @@ interface HomeHeaderProps {
     isRefreshing: boolean;
     onLogout: () => void;
     onGoToProfile: () => void;
+    unreadCount?: number;
+    notifications?: NotificationItem[];
+    onMarkAsRead: (id: number) => void;
+    onDeleteNotification: (id: number) => void;
     avatar: string | null;
     displayName: string | null;
     onSearch?: (params: { q: string; follows: string; location: string; date: string }) => void;
     initialQuery?: string;
 }
 
-export function HomeHeader({ onRefresh, isRefreshing, onLogout, onGoToProfile, avatar, displayName, onSearch, initialQuery = '' }: HomeHeaderProps) {
+export function HomeHeader({
+                               onRefresh,
+                               isRefreshing,
+                               onLogout,
+                               onGoToProfile,
+                               unreadCount = 0,
+                               notifications = [],
+                               onMarkAsRead,
+                               onDeleteNotification,
+                               avatar,
+                               displayName,
+                               onSearch,
+                               initialQuery = ''
+                           }: HomeHeaderProps) {
     const [imgError, setImgError] = useState(false);
     const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+    const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
 
     const initials = getInitials(getDisplayName(displayName));
     const baseUrl = API_URL.replace(/\/api$/, '');
@@ -44,12 +63,31 @@ export function HomeHeader({ onRefresh, isRefreshing, onLogout, onGoToProfile, a
                     >
                         <Search size={22} />
                     </Button>
+
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setIsNotificationModalOpen(true)}
+                        className="rounded-full text-gray-400 hover:text-brand relative overflow-visible"
+                        title="Notifications"
+                        aria-label="Notifications"
+                    >
+                        <Bell size={22} />
+                        {unreadCount > 0 && (
+                            <span className="absolute -top-1.5 -right-1.5 flex min-w-[20px] h-[20px] items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white shadow-sm ring-2 ring-white">
+                                {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                        )}
+                    </Button>
+
                     <Button variant="ghost" size="icon" onClick={onRefresh} className="rounded-full text-gray-400 hover:text-brand" title="Rafraîchir le fil" aria-label="Rafraîchir">
                         <RefreshCw size={22} className={isRefreshing ? 'animate-spin text-brand' : ''} />
                     </Button>
+
                     <Button variant="ghost" size="icon" onClick={onLogout} className="rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50" title="Se déconnecter" aria-label="Se déconnecter">
                         <LogOut size={22} />
                     </Button>
+
                     <button
                         onClick={onGoToProfile}
                         className="w-10 h-10 rounded-full bg-brand overflow-hidden border border-gray-100 shadow-sm hover:opacity-80 transition-opacity flex items-center justify-center text-white font-bold ml-1 p-0 relative"
@@ -76,6 +114,17 @@ export function HomeHeader({ onRefresh, isRefreshing, onLogout, onGoToProfile, a
                     onClose={() => setIsSearchModalOpen(false)}
                     onSearch={onSearch}
                     initialQuery={initialQuery}
+                />
+            )}
+
+            {isNotificationModalOpen && (
+                <NotificationModal
+                    isOpen={isNotificationModalOpen}
+                    onClose={() => setIsNotificationModalOpen(false)}
+                    notifications={notifications}
+                    baseUrl={baseUrl}
+                    onMarkAsRead={onMarkAsRead}
+                    onDelete={onDeleteNotification}
                 />
             )}
         </>

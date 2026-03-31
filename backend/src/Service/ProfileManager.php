@@ -7,9 +7,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class ProfileManager
 {
-    // Plus besoin d'injecter le PostRepository, on simplifie l'architecture.
     public function __construct(
-        private readonly EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $entityManager,
+        private readonly NotificationService $notificationService
     ) {}
 
     public function formatProfile(User $user, ?User $currentUser): array
@@ -33,7 +33,6 @@ class ProfileManager
             'followersOnlyReplies' => $user->isFollowersOnlyReplies(),
             'followersCount' => $user->getFollowers()->count(),
             'followingCount' => $user->getFollowing()->count(),
-            // Utilisation directe de la collection (Doctrine optimisera ça en requête COUNT SQL en arrière-plan)
             'postsCount' => $user->getPosts()->count(),
             'retweetsCount' => (int) $retweetsCount,
             'isFollowing' => $currentUser ? $user->getFollowers()->contains($currentUser) : false,
@@ -83,6 +82,10 @@ class ProfileManager
         }
 
         $this->entityManager->flush();
+
+        if ($isFollowing) {
+            $this->notificationService->notify($userToFollow, $currentUser, 'follow');
+        }
 
         return [
             'isFollowing' => $isFollowing,

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PostList } from '../components/feed/PostList';
 import CreatePostForm from '../components/feed/CreatePostForm';
 import { Button } from '../components/ui/button';
-import { getUserProfile } from '../../lib/api';
+import { getUserProfile, getNotifications, markNotificationAsRead, deleteNotification, type NotificationItem } from '../../lib/api';
 import { useAuth } from '../../lib/AuthContext';
 import { AnimatePresence } from 'motion/react';
 import { HomeHeader } from '../components/home/HomeHeader';
@@ -24,6 +24,9 @@ export function HomePage() {
     const [feedType, setFeedType] = useState<'global' | 'following'>('global');
     const [autoRefresh] = useState(() => localStorage.getItem('autoRefresh') === 'true');
 
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+
     const [searchParams, setSearchParams] = useState<{ q?: string; date?: string; type?: string } | undefined>(
         searchParamsUrl.get('q') ? { q: searchParamsUrl.get('q') as string } : undefined
     );
@@ -39,12 +42,29 @@ export function HomePage() {
             } else {
                 setCurrentUserAvatar(null);
             }
-        } catch (error) {}
+        } catch (error) {
+            console.error("Erreur lors de la récupération du profil", error);
+        }
+    }, [currentUserId]);
+
+    const fetchUserNotifications = useCallback(async () => {
+        if (!currentUserId) return;
+        try {
+            const data = await getNotifications();
+            setNotifications(data);
+            setUnreadCount(data.filter((n: NotificationItem) => !n.isRead).length);
+        } catch (error) {
+            console.error("Erreur lors de la récupération des notifications", error);
+        }
     }, [currentUserId]);
 
     useEffect(() => {
         fetchUserProfile().catch(() => {});
     }, [fetchUserProfile]);
+
+    useEffect(() => {
+        fetchUserNotifications().catch(() => {});
+    }, [fetchUserNotifications, refreshKey]);
 
     useEffect(() => {
         const query = searchParamsUrl.get('q');
@@ -102,6 +122,33 @@ export function HomePage() {
         setRefreshKey(prev => prev + 1);
     };
 
+    const handleMarkAsRead = async (id: number) => {
+        setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+        setUnreadCount(prev => Math.max(0, prev - 1));
+
+        try {
+            await markNotificationAsRead(id);
+        } catch (error) {
+            console.error("Impossible de marquer la notification comme lue.", error);
+        }
+    };
+
+    const handleDeleteNotification = async (id: number) => {
+        const notifToDelete = notifications.find(n => n.id === id);
+
+        setNotifications(prev => prev.filter(n => n.id !== id));
+
+        if (notifToDelete && !notifToDelete.isRead) {
+            setUnreadCount(prev => Math.max(0, prev - 1));
+        }
+
+        try {
+            await deleteNotification(id);
+        } catch (error) {
+            console.error("Impossible de supprimer la notification.", error);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-white pb-24 font-sans">
             <HomeHeader
@@ -113,6 +160,10 @@ export function HomePage() {
                 displayName={currentUserName}
                 onSearch={handleSearch}
                 initialQuery={searchParams?.q || ''}
+                notifications={notifications}
+                unreadCount={unreadCount}
+                onMarkAsRead={handleMarkAsRead}
+                onDeleteNotification={handleDeleteNotification}
             />
             <main className="px-4 pt-6 max-w-2xl mx-auto">
                 {!searchParams?.q && !searchParams?.date && (

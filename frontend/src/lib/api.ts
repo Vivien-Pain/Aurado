@@ -69,6 +69,22 @@ export interface BlockedUser {
     avatar: string;
 }
 
+export interface NotificationItem {
+    id: number;
+    type: 'like' | 'retweet' | 'reply' | 'follow' | 'mention';
+    isRead: boolean;
+    createdAt: string;
+    sender: {
+        id: number;
+        displayName: string;
+        avatar?: string;
+    };
+    post?: {
+        id: number;
+        content: string;
+    };
+}
+
 export const fetchPosts = async (
     limit = 10,
     offset = 0,
@@ -255,4 +271,36 @@ export const registerUser = async (data: Record<string, string>) => {
         throw new Error(result.errors?.[0] || result.message || "Erreur lors de l'inscription.");
     }
     return result;
+};
+
+export const getNotifications = async (): Promise<NotificationItem[]> => {
+    const response = await fetch(`${API_URL}/notifications`, { headers: getAuthHeaders() });
+    checkAuthError(response);
+    if (!response.ok) throw new Error('Erreur de récupération des notifications');
+    return response.json();
+};
+
+export const markNotificationAsRead = async (id: number): Promise<void> => {
+    const response = await fetch(`${API_URL}/notifications/${id}/read`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error('Erreur lors de la mise à jour de la notification');
+    }
+};
+
+export const deleteNotification = async (id: number): Promise<void> => {
+    const response = await fetch(`${API_URL}/notifications/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+    });
+    checkAuthError(response);
+    if (!response.ok && response.status !== 204) {
+        throw new Error('Erreur lors de la suppression de la notification');
+    }
 };

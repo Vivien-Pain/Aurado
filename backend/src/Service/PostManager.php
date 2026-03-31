@@ -10,7 +10,8 @@ class PostManager
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly FileUploader $fileUploader
+        private readonly FileUploader $fileUploader,
+        private readonly NotificationService $notificationService
     ) {}
 
     public function createPost(User $user, string $content, ?int $parentId = null, array $files = [], bool $isLocked = false): Post
@@ -20,6 +21,7 @@ class PostManager
         $post->setContent($content);
         $post->setIsLocked($isLocked);
 
+        $parent = null;
         if ($parentId) {
             $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
             if ($parent) {
@@ -35,6 +37,21 @@ class PostManager
 
         $this->entityManager->persist($post);
         $this->entityManager->flush();
+
+        if ($parent) {
+            $this->notificationService->notify($parent->getAuthor(), $user, 'reply', $post);
+        }
+
+        preg_match_all('/@([a-zA-Z0-9_À-ÿ\-]+)/', $content, $matches);
+        if (!empty($matches[1])) {
+            $userRepo = $this->entityManager->getRepository(User::class);
+            foreach (array_unique($matches[1]) as $mentionName) {
+                $mentionedUser = $userRepo->findOneBy(['displayName' => $mentionName]);
+                if ($mentionedUser) {
+                    $this->notificationService->notify($mentionedUser, $user, 'mention', $post);
+                }
+            }
+        }
 
         return $post;
     }
@@ -85,6 +102,10 @@ class PostManager
 
         $this->entityManager->flush();
 
+        if ($isLiked) {
+            $this->notificationService->notify($post->getAuthor(), $user, 'like', $post);
+        }
+
         return [
             'isLiked' => $isLiked,
             'likeCount' => $post->getLikes()->count(),
@@ -97,7 +118,6 @@ class PostManager
             throw new \Exception("Vous ne pouvez épingler que vos propres posts.");
         }
 
-        // On bascule simplement l'état de CE post, permettant d'en avoir plusieurs
         $isPinned = !$post->isPinned();
         $post->setIsPinned($isPinned);
 
@@ -136,6 +156,8 @@ class PostManager
 
         $this->entityManager->persist($post);
         $this->entityManager->flush();
+
+        $this->notificationService->notify($originalPost->getAuthor(), $user, 'retweet', $originalPost);
 
         return $post;
     }
