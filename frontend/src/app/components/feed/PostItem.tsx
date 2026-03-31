@@ -56,13 +56,16 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const isOwnPost = currentUserId !== null && post.author?.id !== undefined && String(currentUserId) === String(post.author?.id);
     const isAuthorReadOnly = !!post.author?.isReadOnly;
-    const isFollower = !!post.author?.isFollowing; // Vérifie si on suit cette personne
+    const isFollower = !!post.author?.isFollowing;
 
     const extractedHashtags = localContent
         ? Array.from(new Set(localContent.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []))
         : [];
 
     const displayAsPinned = localIsPinned && !isReply && isProfileFeed;
+
+    // On définit strictement si l'utilisateur courant peut répondre à ce post
+    const canReply = !isAuthorReadOnly && !localIsLocked && (!post.author?.followersOnlyReplies || isOwnPost || isFollower);
 
     useEffect(() => {
         setLocalContent(post.content);
@@ -236,7 +239,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         setIsMenuOpen={setIsMenuOpen}
                         onEdit={handleOpenEdit}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
-                        hideRepliesBtn={isReply || (isAuthorReadOnly && !isOwnPost) || localIsLocked || (post.author?.followersOnlyReplies && !isOwnPost && !isFollower)}
+                        hideRepliesBtn={isReply || !canReply}
                         isPinned={localIsPinned}
                         onPin={handlePinClick}
                         isLocked={localIsLocked}
@@ -265,8 +268,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         </div>
                     )}
 
-                    {/* Tous les encarts sont désormais en fond vert (bg-brand) avec texte blanc (text-white) */}
-
                     {isAuthorReadOnly && !isReply && (
                         <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
                             <Lock size={14} />
@@ -293,13 +294,14 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                 </CardContent>
 
                 <AnimatePresence>
-                    {showReplies && !localIsLocked && (
+                    {showReplies && (
                         <PostReplyList
                             postId={post.id}
                             replies={localReplies}
                             currentUserId={currentUserId}
                             onDeleteRequest={onDeleteRequest}
                             onReplyAdded={(newReply) => setLocalReplies(prev => [...prev, newReply])}
+                            canReply={canReply}
                         />
                     )}
                 </AnimatePresence>

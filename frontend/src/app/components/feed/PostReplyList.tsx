@@ -12,9 +12,10 @@ interface PostReplyListProps {
     currentUserId: string | null;
     onDeleteRequest: (id: number) => void;
     onReplyAdded: (newReply: Post) => void;
+    canReply: boolean;
 }
 
-export const PostReplyList = ({ postId, replies, currentUserId, onDeleteRequest, onReplyAdded }: PostReplyListProps) => {
+export const PostReplyList = ({ postId, replies, currentUserId, onDeleteRequest, onReplyAdded, canReply }: PostReplyListProps) => {
     const [replyContent, setReplyContent] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -54,12 +55,14 @@ export const PostReplyList = ({ postId, replies, currentUserId, onDeleteRequest,
                         />
                     ))}
                 </AnimatePresence>
-                <form onSubmit={handleSubmit} className="pt-2 flex items-center gap-2">
-                    <Input placeholder="Répondre..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} className="rounded-full" />
-                    <Button type="submit" size="icon" disabled={!replyContent.trim() || isSubmitting} className="rounded-full">
-                        {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={14} />}
-                    </Button>
-                </form>
+                {canReply && (
+                    <form onSubmit={handleSubmit} className="pt-2 flex items-center gap-2">
+                        <Input placeholder="Répondre..." value={replyContent} onChange={(e) => setReplyContent(e.target.value)} className="rounded-full" />
+                        <Button type="submit" size="icon" disabled={!replyContent.trim() || isSubmitting} className="rounded-full bg-brand hover:bg-brand/90 text-white">
+                            {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={14} />}
+                        </Button>
+                    </form>
+                )}
             </div>
         </motion.section>
     );

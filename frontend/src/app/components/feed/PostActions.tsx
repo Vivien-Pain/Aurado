@@ -1,4 +1,3 @@
-// frontend/src/app/components/feed/PostActions.tsx
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2, Pin, Repeat, Lock, Unlock } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -31,6 +30,7 @@ export const PostActions = ({
                             }: PostActionsProps) => {
     return (
         <nav className="flex items-center gap-1">
+            {/* 1. LIKE */}
             <motion.button
                 whileTap={{ scale: 0.9 }}
                 onClick={onLike}
@@ -42,6 +42,7 @@ export const PostActions = ({
                 <span className="text-sm font-semibold">{likeCount > 0 ? likeCount : ''}</span>
             </motion.button>
 
+            {/* 2. COMMENTAIRE */}
             {!hideRepliesBtn && (
                 <button onClick={onToggleReplies} className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-brand">
                     <div className={`p-1.5 rounded-full ${showReplies ? 'bg-brand-light text-brand' : 'group-hover:bg-brand-light'}`}>
@@ -51,47 +52,50 @@ export const PostActions = ({
                 </button>
             )}
 
-            <div className="relative">
-                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsMenuOpen(!isMenuOpen); }} className="rounded-full text-gray-400">
-                    <MoreHorizontal size={20} />
-                </Button>
-                <AnimatePresence>
-                    {isMenuOpen && (
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute right-8 top-0 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[100] overflow-hidden flex flex-col">
+            {/* 3. RETWEET */}
+            <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={onRetweet}
+                className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-green-600"
+            >
+                <div className="p-1.5 rounded-full transition-colors group-hover:bg-green-50">
+                    <Repeat size={20} />
+                </div>
+                <span className="text-sm font-semibold">{retweetCount > 0 ? retweetCount : ''}</span>
+            </motion.button>
 
-                            <Button variant="ghost" onClick={(e) => { e.stopPropagation(); setIsMenuOpen(false); onRetweet(e); }} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:text-[#254d32] hover:bg-green-50">
-                                <Repeat size={18} />
-                                Retweeter {retweetCount > 0 ? `(${retweetCount})` : ''}
-                            </Button>
-
-                            {isOwnPost && (
-                                <>
-                                    <div className="h-px bg-gray-100 w-full my-1"></div>
-
-                                    {onPin && (
-                                        <Button variant="ghost" onClick={onPin} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium">
-                                            <Pin size={18} className={isPinned ? "text-brand" : ""} />
-                                            {isPinned ? 'Désépingler' : 'Épingler au profil'}
-                                        </Button>
-                                    )}
-                                    {onLock && (
-                                        <Button variant="ghost" onClick={onLock} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:bg-amber-50 hover:text-amber-700">
-                                            {isLocked ? <Unlock size={18} /> : <Lock size={18} />}
-                                            {isLocked ? 'Déverrouiller les réponses' : 'Verrouiller les réponses'}
-                                        </Button>
-                                    )}
-                                    <Button variant="ghost" onClick={onEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:text-brand hover:bg-brand/10">
-                                        <Edit2 size={18} />Modifier
+            {/* 4. TROIS PETITS POINTS (Masqués si ce n'est pas notre post) */}
+            {isOwnPost && (
+                <div className="relative">
+                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsMenuOpen(!isMenuOpen); }} className="rounded-full text-gray-400">
+                        <MoreHorizontal size={20} />
+                    </Button>
+                    <AnimatePresence>
+                        {isMenuOpen && (
+                            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute right-8 top-0 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[100] overflow-hidden flex flex-col">
+                                {onPin && (
+                                    <Button variant="ghost" onClick={onPin} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium">
+                                        <Pin size={18} className={isPinned ? "text-brand" : ""} />
+                                        {isPinned ? 'Désépingler' : 'Épingler au profil'}
                                     </Button>
-                                    <Button variant="ghost" onClick={onDelete} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 font-medium hover:text-red-700 hover:bg-red-50">
-                                        <Trash2 size={18} />Supprimer
+                                )}
+                                {onLock && (
+                                    <Button variant="ghost" onClick={onLock} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:bg-amber-50 hover:text-amber-700">
+                                        {isLocked ? <Unlock size={18} /> : <Lock size={18} />}
+                                        {isLocked ? 'Déverrouiller les réponses' : 'Verrouiller les réponses'}
                                     </Button>
-                                </>
-                            )}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </div>
+                                )}
+                                <Button variant="ghost" onClick={onEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:text-brand hover:bg-brand/10">
+                                    <Edit2 size={18} />Modifier
+                                </Button>
+                                <Button variant="ghost" onClick={onDelete} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 font-medium hover:text-red-700 hover:bg-red-50">
+                                    <Trash2 size={18} />Supprimer
+                                </Button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+            )}
         </nav>
     );
 };
