@@ -33,6 +33,7 @@ class PostRepository extends ServiceEntityRepository
             ->leftJoin('p.author', 'a')
             ->addSelect('a')
             ->where('p.parent IS NULL')
+            ->andWhere('a.isBanned = false')
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 

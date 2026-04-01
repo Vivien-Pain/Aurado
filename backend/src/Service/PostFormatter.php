@@ -17,18 +17,20 @@ class PostFormatter
     public function formatPost(Post $post, ?User $currentUser = null): array
     {
         $author = $post->getAuthor();
+        $isCensored = $post->isCensored();
 
         return [
             'id' => $post->getId(),
-            'content' => $post->getContent(),
+            'content' => $isCensored ? "Ce message enfreint les conditions d'utilisation de la plateforme" : $post->getContent(),
             'createdAt' => $post->getCreatedAt()->format('c'),
-            'likeCount' => $post->getLikes()->count(),
-            'isLiked' => $currentUser ? $post->getLikes()->contains($currentUser) : false,
+            'likeCount' => $isCensored ? 0 : $post->getLikes()->count(),
+            'isLiked' => $isCensored ? false : ($currentUser ? $post->getLikes()->contains($currentUser) : false),
             'retweetCount' => $post->getRetweetCount(),
             'originalPostId' => $post->getOriginalPost()?->getId(),
-            'mediaUrls' => $post->getMediaUrls(),
+            'mediaUrls' => $isCensored ? [] : $post->getMediaUrls(),
             'isPinned' => $post->isPinned(),
             'isLocked' => $post->isLocked(),
+            'isCensored' => $isCensored,
             'author' => [
                 'id' => $author->getId(),
                 'email' => $author->getEmail(),
@@ -40,7 +42,7 @@ class PostFormatter
                 'isFollowing' => $currentUser ? $author->getFollowers()->contains($currentUser) : false,
             ],
             'parentId' => $post->getParent()?->getId(),
-            'replies' => (!$post->isLocked() && $post->getReplies()->count() > 0)
+            'replies' => (!$post->isLocked() && !$isCensored && $post->getReplies()->count() > 0)
                 ? $this->formatPosts($post->getReplies()->toArray(), $currentUser)
                 : []
         ];
