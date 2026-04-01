@@ -1,3 +1,4 @@
+// app/components/profile/EditProfileModal.tsx
 import { type FormEvent, type ChangeEvent } from 'react';
 import { motion } from 'motion/react';
 import { Loader2, X, Image as ImageIcon } from 'lucide-react';
@@ -10,7 +11,8 @@ interface EditProfileFormState {
     website: string;
     avatarUrl: string;
     bannerUrl: string;
-    followersOnlyReplies: boolean; // Ajouté dans l'interface
+    followersOnlyReplies: boolean;
+    isPrivate: boolean;
 }
 
 interface EditProfileModalProps {
@@ -103,8 +105,7 @@ export function EditProfileModal({ editForm, setEditForm, onAvatarChange, onBann
                             </div>
                         </div>
 
-                        {/* Remise en place de la checkbox avec les couleurs demandées */}
-                        <div className="pt-4 border-t border-gray-100">
+                        <div className="pt-4 border-t border-gray-100 flex flex-col gap-3">
                             <label className="flex items-center gap-3 cursor-pointer">
                                 <input
                                     type="checkbox"
@@ -113,6 +114,16 @@ export function EditProfileModal({ editForm, setEditForm, onAvatarChange, onBann
                                     onChange={(e) => setEditForm({...editForm, followersOnlyReplies: e.target.checked})}
                                 />
                                 <span className="text-sm font-medium text-gray-700">Limiter les réponses à mes abonnés</span>
+                            </label>
+
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    className="w-5 h-5 rounded text-brand border-gray-300 focus:ring-brand"
+                                    checked={editForm.isPrivate}
+                                    onChange={(e) => setEditForm({...editForm, isPrivate: e.target.checked})}
+                                />
+                                <span className="text-sm font-medium text-gray-700">Compte privé (approbation requise pour les abonnés)</span>
                             </label>
                         </div>
 

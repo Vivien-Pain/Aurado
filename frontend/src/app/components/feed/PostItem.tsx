@@ -1,3 +1,4 @@
+// app/components/feed/PostItem.tsx
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
@@ -17,6 +18,7 @@ interface PostItemProps {
     isLastElement: boolean;
     lastPostElementRef: (node: HTMLDivElement | null) => void;
     currentUserId: string | null;
+    currentUserIsReadOnly?: boolean;
     onDeleteRequest: (postId: number) => void;
     onLike: (postId: number) => void;
     isReply?: boolean;
@@ -25,7 +27,7 @@ interface PostItemProps {
     onRetweetSuccess?: (newPost: Post) => void;
 }
 
-const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, isProfileFeed = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
+const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, currentUserIsReadOnly = false, onDeleteRequest, isReply = false, isProfileFeed = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
 
@@ -57,6 +59,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const isOwnPost = currentUserId !== null && post.author?.id !== undefined && String(currentUserId) === String(post.author?.id);
     const isAuthorReadOnly = !!post.author?.isReadOnly;
     const isFollower = !!post.author?.isFollowing;
+    const isAuthorPrivate = !!post.author?.isPrivate;
 
     const extractedHashtags = localContent
         ? Array.from(new Set(localContent.match(/#[a-zA-Z0-9_À-ÿ]+/g) || []))
@@ -64,8 +67,9 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const displayAsPinned = localIsPinned && !isReply && isProfileFeed;
 
-    // On définit strictement si l'utilisateur courant peut répondre à ce post
-    const canReply = !isAuthorReadOnly && !localIsLocked && (!post.author?.followersOnlyReplies || isOwnPost || isFollower);
+    const canReply = (isOwnPost || (!currentUserIsReadOnly && !isAuthorReadOnly)) && !localIsLocked && (!post.author?.followersOnlyReplies || isOwnPost || isFollower);
+    const hideRepliesBtn = isReply || !canReply;
+    const hideRetweetBtn = isAuthorPrivate || isAuthorReadOnly || currentUserIsReadOnly;
 
     useEffect(() => {
         setLocalContent(post.content);
@@ -85,10 +89,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const handleLikeClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (isAuthorReadOnly && !isOwnPost) {
-            displayError("Cet utilisateur est en mode lecture seule.");
-            return;
-        }
 
         const prevState = { liked: localIsLiked, count: localLikeCount };
         setLocalIsLiked(!localIsLiked);
@@ -108,10 +108,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const handleRetweetClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsMenuOpen(false);
-        if (isAuthorReadOnly && !isOwnPost) {
-            displayError("Cet utilisateur est en mode lecture seule.");
-            return;
-        }
         setIsRetweetModalOpen(true);
     };
 
@@ -239,7 +235,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         setIsMenuOpen={setIsMenuOpen}
                         onEdit={handleOpenEdit}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
-                        hideRepliesBtn={isReply || !canReply}
+                        hideRepliesBtn={hideRepliesBtn}
+                        hideRetweetBtn={hideRetweetBtn}
                         isPinned={localIsPinned}
                         onPin={handlePinClick}
                         isLocked={localIsLocked}
@@ -268,7 +265,14 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         </div>
                     )}
 
-                    {isAuthorReadOnly && !isReply && (
+                    {currentUserIsReadOnly && isOwnPost && !isReply && (
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-amber-500 px-3 py-2 rounded-xl w-fit shadow-sm">
+                            <Lock size={14} />
+                            Votre compte est en mode lecture seule
+                        </div>
+                    )}
+
+                    {isAuthorReadOnly && !isReply && !isOwnPost && (
                         <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
                             <Lock size={14} />
                             Interactions désactivées (Lecture seule)

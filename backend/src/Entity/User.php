@@ -56,6 +56,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['post:read', 'user:read'])]
     private bool $followersOnlyReplies = false;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    #[Groups(['post:read', 'user:read'])]
+    private bool $isPrivate = false;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $bio = null;
 
@@ -82,6 +86,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'following')]
     private Collection $followers;
 
+    #[ORM\ManyToMany(targetEntity: self::class, inversedBy: 'pendingFollowers')]
+    #[ORM\JoinTable(name: 'user_pending_follows')]
+    private Collection $pendingFollowing;
+
+    #[ORM\ManyToMany(targetEntity: self::class, mappedBy: 'pendingFollowing')]
+    private Collection $pendingFollowers;
+
     #[ORM\ManyToMany(targetEntity: self::class, inversedBy: 'blockedBy')]
     #[ORM\JoinTable(name: 'user_blocks')]
     private Collection $blockedUsers;
@@ -97,6 +108,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->createdAt = new \DateTimeImmutable();
         $this->following = new ArrayCollection();
         $this->followers = new ArrayCollection();
+        $this->pendingFollowing = new ArrayCollection();
+        $this->pendingFollowers = new ArrayCollection();
         $this->blockedUsers = new ArrayCollection();
         $this->blockedBy = new ArrayCollection();
         $this->posts = new ArrayCollection();
@@ -206,6 +219,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function isPrivate(): bool
+    {
+        return $this->isPrivate;
+    }
+
+    public function setIsPrivate(bool $isPrivate): static
+    {
+        $this->isPrivate = $isPrivate;
+        return $this;
+    }
+
     public function getBio(): ?string
     {
         return $this->bio;
@@ -294,6 +318,47 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getFollowers(): Collection
     {
         return $this->followers;
+    }
+
+    public function getPendingFollowing(): Collection
+    {
+        return $this->pendingFollowing;
+    }
+
+    public function addPendingFollowing(self $user): static
+    {
+        if (!$this->pendingFollowing->contains($user)) {
+            $this->pendingFollowing->add($user);
+        }
+        return $this;
+    }
+
+    public function removePendingFollowing(self $user): static
+    {
+        $this->pendingFollowing->removeElement($user);
+        return $this;
+    }
+
+    public function getPendingFollowers(): Collection
+    {
+        return $this->pendingFollowers;
+    }
+
+    public function addPendingFollower(self $user): static
+    {
+        if (!$this->pendingFollowers->contains($user)) {
+            $this->pendingFollowers->add($user);
+            $user->addPendingFollowing($this);
+        }
+        return $this;
+    }
+
+    public function removePendingFollower(self $user): static
+    {
+        if ($this->pendingFollowers->removeElement($user)) {
+            $user->removePendingFollowing($this);
+        }
+        return $this;
     }
 
     public function getBlockedUsers(): Collection

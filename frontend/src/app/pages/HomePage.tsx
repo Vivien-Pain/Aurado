@@ -1,3 +1,4 @@
+// app/pages/HomePage.tsx
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PostList } from '../components/feed/PostList';
@@ -14,7 +15,7 @@ const REFRESH_MS = 60000;
 export function HomePage() {
     const [searchParamsUrl, setSearchParamsUrl] = useSearchParams();
     const navigate = useNavigate();
-    const { userId: currentUserId, logout } = useAuth();
+    const { userId: currentUserId, logout, isReadOnly } = useAuth();
 
     const [refreshKey, setRefreshKey] = useState(0);
     const [isPosting, setIsPosting] = useState(false);
@@ -190,11 +191,11 @@ export function HomePage() {
                 <PostList refreshKey={refreshKey} feedType={feedType} searchParams={searchParams} />
             </main>
             <AnimatePresence>
-                {isPosting && (
+                {isPosting && !isReadOnly && (
                     <CreatePostForm currentUserAvatar={currentUserAvatar} currentUserName={currentUserName || undefined} onPostCreated={handlePostCreated} onClose={() => setIsPosting(false)} />
                 )}
             </AnimatePresence>
-            <HomeNav isPosting={isPosting} setIsPosting={setIsPosting} onGoToProfile={goToMyProfile} />
+            <HomeNav isPosting={isPosting} setIsPosting={setIsPosting} onGoToProfile={goToMyProfile} isReadOnly={isReadOnly} />
         </div>
     );
 }

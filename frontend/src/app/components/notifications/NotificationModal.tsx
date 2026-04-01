@@ -3,7 +3,7 @@ import { X, Heart, Repeat, MessageCircle, UserPlus, AtSign, Bell, Trash2 } from 
 import { Button } from '../ui/button';
 import { getInitials } from '../../../lib/formatters';
 import { useNavigate } from 'react-router-dom';
-import { type NotificationItem } from '../../../lib/api';
+import { type NotificationItem, acceptFollowRequest, rejectFollowRequest } from '../../../lib/api';
 import { useState } from 'react';
 
 interface NotificationModalProps {
@@ -32,7 +32,12 @@ export function NotificationModal({ notifications, onClose, baseUrl, onMarkAsRea
             case 'reply':
                 return <MessageCircle size={18} className="text-brand" fill="currentColor" />;
             case 'follow':
+            case 'follow_accepted':
                 return <UserPlus size={18} className="text-blue-500" />;
+            case 'follow_request':
+                return <UserPlus size={18} className="text-amber-500" />;
+            case 'follow_rejected':
+                return <X size={18} className="text-red-500" />;
             case 'mention':
                 return <AtSign size={18} className="text-purple-500" />;
             default:
@@ -46,6 +51,9 @@ export function NotificationModal({ notifications, onClose, baseUrl, onMarkAsRea
             case 'retweet': return 'a retweeté votre post.';
             case 'reply': return 'a répondu à votre post.';
             case 'follow': return 'a commencé à vous suivre.';
+            case 'follow_request': return 'a demandé à vous suivre.';
+            case 'follow_accepted': return 'a accepté votre demande d\'abonnement.';
+            case 'follow_rejected': return 'a refusé votre demande d\'abonnement.';
             case 'mention': return 'vous a mentionné dans un post.';
             default: return 'a interagi avec vous.';
         }
@@ -57,6 +65,26 @@ export function NotificationModal({ notifications, onClose, baseUrl, onMarkAsRea
         }
         onClose();
         navigate(`/profil/${notif.sender.id}`);
+    };
+
+    const handleAccept = async (e: React.MouseEvent, notif: NotificationItem) => {
+        e.stopPropagation();
+        try {
+            await acceptFollowRequest(notif.sender.id);
+            onDelete(notif.id);
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const handleReject = async (e: React.MouseEvent, notif: NotificationItem) => {
+        e.stopPropagation();
+        try {
+            await rejectFollowRequest(notif.sender.id);
+            onDelete(notif.id);
+        } catch (error) {
+            console.error(error);
+        }
     };
 
     return (
@@ -127,6 +155,17 @@ export function NotificationModal({ notifications, onClose, baseUrl, onMarkAsRea
                                     {notif.post && (
                                         <div className="mt-1 ml-[52px] text-sm text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 line-clamp-2">
                                             {notif.post.content}
+                                        </div>
+                                    )}
+
+                                    {notif.type === 'follow_request' && (
+                                        <div className="flex gap-2 mt-2 ml-[52px]">
+                                            <Button size="sm" onClick={(e) => handleAccept(e, notif)} className="rounded-full bg-brand text-white hover:bg-brand/90 px-4">
+                                                Accepter
+                                            </Button>
+                                            <Button size="sm" variant="outline" onClick={(e) => handleReject(e, notif)} className="rounded-full border-gray-200 text-gray-700 hover:bg-gray-100 px-4">
+                                                Refuser
+                                            </Button>
                                         </div>
                                     )}
                                 </div>

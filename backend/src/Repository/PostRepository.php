@@ -42,6 +42,15 @@ class PostRepository extends ServiceEntityRepository
             $qb->orderBy('p.createdAt', 'DESC');
         }
 
+        if ($feedType === 'global' && !$userId) {
+            if ($currentUser) {
+                $qb->andWhere('a.isPrivate = false OR a = :currentUser OR :currentUser MEMBER OF a.followers')
+                    ->setParameter('currentUser', $currentUser);
+            } else {
+                $qb->andWhere('a.isPrivate = false');
+            }
+        }
+
         if ($feedType === 'following' && $currentUser !== null && method_exists($currentUser, 'getFollowing')) {
             $followingUsers = $currentUser->getFollowing();
             $followingIds = array_map(fn($u) => $u->getId(), $followingUsers->toArray());

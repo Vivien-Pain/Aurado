@@ -50,6 +50,7 @@ class SecurityController extends AbstractController
             'id' => $user->getId(),
             'email' => $user->getEmail(),
             'displayName' => $user->getDisplayName() ?? explode('@', $user->getEmail())[0],
+            'isReadOnly' => $user->isReadOnly()
         ]);
     }
 }

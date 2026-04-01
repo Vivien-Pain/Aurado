@@ -1,7 +1,8 @@
+// app/components/profile/ProfileHeader.tsx
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, Unlock, Lock } from "lucide-react";
+import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, Unlock, Lock, Clock } from "lucide-react";
 import { motion } from "motion/react";
 import { getInitials } from "../../../lib/formatters";
 import { API_URL } from "../../../lib/api";
@@ -18,8 +19,10 @@ interface UserProfile {
     createdAt?: string | Date;
     banner?: string;
     isFollowing?: boolean;
+    hasPendingFollowRequest?: boolean;
     isBlocked?: boolean;
     isReadOnly?: boolean;
+    isPrivate?: boolean;
     postsCount?: number;
     retweetsCount?: number;
     followingCount?: number;
@@ -105,6 +108,7 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                 <div className="mt-4 text-center">
                     <h1 id="profile-name" className="text-2xl font-bold text-gray-900 flex items-center justify-center gap-2">
                         {displayName}
+                        {profile.isPrivate && <Lock size={18} className="text-gray-900" />}
                     </h1>
                     {profile.isReadOnly && (
                         <span className="inline-flex items-center gap-1 mt-1 bg-amber-100 text-amber-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">
@@ -128,9 +132,9 @@ export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleB
                                 </Button>
                             ) : (
                                 <>
-                                    <Button onClick={onToggleFollow} variant={profile.isFollowing ? "default" : "default"} className="rounded-full px-5" aria-pressed={profile.isFollowing}>
-                                        {profile.isFollowing ? <UserMinus size={18} className="mr-2" /> : <UserPlus size={18} className="mr-2" />}
-                                        {profile.isFollowing ? 'Ne plus suivre' : 'Suivre'}
+                                    <Button onClick={onToggleFollow} variant={profile.isFollowing ? "default" : (profile.hasPendingFollowRequest ? "outline" : "default")} className={`rounded-full px-5 ${profile.hasPendingFollowRequest ? "text-gray-700 border-gray-300" : ""}`} aria-pressed={profile.isFollowing}>
+                                        {profile.isFollowing ? <UserMinus size={18} className="mr-2" /> : (profile.hasPendingFollowRequest ? <Clock size={18} className="mr-2" /> : <UserPlus size={18} className="mr-2" />)}
+                                        {profile.isFollowing ? 'Ne plus suivre' : (profile.hasPendingFollowRequest ? 'Demande envoyée' : (profile.isPrivate ? 'Demander à suivre' : 'Suivre'))}
                                     </Button>
 
                                     <Button onClick={onToggleBlock} variant="outline" className="rounded-full px-5 text-rose-500 border-rose-500 hover:bg-rose-50">

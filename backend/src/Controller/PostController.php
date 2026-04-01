@@ -81,10 +81,10 @@ class PostController extends AbstractController
             if ($parentId) {
                 $parentPost = $this->postRepository->find($parentId);
                 if ($parentPost) {
-                    if ($parentPost->getAuthor()->isReadOnly()) {
+                    if ($parentPost->getAuthor()->isReadOnly() && $parentPost->getAuthor() !== $user) {
                         return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
                     }
-                    if ($parentPost->isLocked()) {
+                    if ($parentPost->isLocked() && $parentPost->getAuthor() !== $user) {
                         return $this->json(['error' => 'Les réponses à ce post sont verrouillées.'], Response::HTTP_FORBIDDEN);
                     }
                     if ($parentPost->getAuthor()->isFollowersOnlyReplies()) {
@@ -153,10 +153,6 @@ class PostController extends AbstractController
             return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
         }
 
-        if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
-            return $this->json(['error' => 'Utilisateur en mode lecture seule.'], Response::HTTP_FORBIDDEN);
-        }
-
         try {
             return $this->json($this->postManager->toggleLike($post, $user));
         } catch (\Exception $e) {
@@ -205,8 +201,8 @@ class PostController extends AbstractController
             return $this->json(['error' => 'Non autorisé'], Response::HTTP_UNAUTHORIZED);
         }
 
-        if ($post->getAuthor()->isReadOnly() && $post->getAuthor() !== $user) {
-            return $this->json(['error' => 'Utilisateur en mode lecture seule.'], Response::HTTP_FORBIDDEN);
+        if ($post->getAuthor()->isReadOnly()) {
+            return $this->json(['error' => 'Ce post est en lecture seule.'], Response::HTTP_FORBIDDEN);
         }
 
         $data = json_decode($request->getContent(), true) ?? [];

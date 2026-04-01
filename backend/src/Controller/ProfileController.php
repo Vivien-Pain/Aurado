@@ -81,6 +81,30 @@ class ProfileController extends AbstractController
         return $this->json($this->profileManager->toggleFollow($currentUser, $userToFollow));
     }
 
+    #[Route('/requests/{id}/accept', name: 'api_profile_accept_request', methods: ['POST'])]
+    public function acceptRequest(User $requester): JsonResponse
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser) {
+            return $this->json(['error' => 'Action impossible'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $this->profileManager->acceptFollowRequest($currentUser, $requester);
+        return $this->json(['success' => true]);
+    }
+
+    #[Route('/requests/{id}/reject', name: 'api_profile_reject_request', methods: ['POST'])]
+    public function rejectRequest(User $requester): JsonResponse
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser) {
+            return $this->json(['error' => 'Action impossible'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $this->profileManager->rejectFollowRequest($currentUser, $requester);
+        return $this->json(['success' => true]);
+    }
+
     #[Route('/{id}/block', name: 'api_profile_block', methods: ['POST'])]
     public function toggleBlock(User $userToBlock): JsonResponse
     {

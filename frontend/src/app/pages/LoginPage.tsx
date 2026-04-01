@@ -1,3 +1,4 @@
+// app/pages/LoginPage.tsx
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
@@ -37,6 +38,7 @@ export default function LoginPage() {
             if (data.token) {
                 let currentUserId = "";
                 let currentUserName = "";
+                let currentIsReadOnly = false;
 
                 const meResponse = await fetch(`${API_URL}/me`, {
                     method: 'GET',
@@ -47,9 +49,10 @@ export default function LoginPage() {
                     const userData = await meResponse.json();
                     currentUserId = userData.id;
                     currentUserName = userData.displayName || userData.email?.split('@')[0] || 'Utilisateur';
+                    currentIsReadOnly = userData.isReadOnly === true;
                 }
 
-                login(data.token, currentUserId, currentUserName);
+                login(data.token, currentUserId, currentUserName, currentIsReadOnly);
                 navigate('/');
             }
         } catch (err: unknown) {

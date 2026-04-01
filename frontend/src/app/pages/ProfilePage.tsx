@@ -1,8 +1,9 @@
+// app/pages/ProfilePage.tsx
 import { useEffect, useState, useRef, useCallback, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { Button } from '../components/ui/button';
-import { ArrowLeft, Loader2, Settings, X, CheckCircle2, UserX, Home } from 'lucide-react';
+import { ArrowLeft, Loader2, Settings, X, CheckCircle2, UserX, Home, Lock } from 'lucide-react';
 import { PostList } from '../components/feed/PostList';
 import { useAuth } from '../../lib/AuthContext';
 import {
@@ -38,14 +39,14 @@ export function ProfilePage() {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Ajout de followersOnlyReplies dans l'état initial
     const [editForm, setEditForm] = useState({
         bio: '',
         location: '',
         website: '',
         avatarUrl: '',
         bannerUrl: '',
-        followersOnlyReplies: false
+        followersOnlyReplies: false,
+        isPrivate: false
     });
 
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -90,7 +91,7 @@ export function ProfilePage() {
         if (!id) return;
         try {
             const data = await toggleFollowUser(id);
-            setProfile((prev) => prev ? { ...prev, isFollowing: data.isFollowing, followersCount: data.followersCount } : null);
+            setProfile((prev) => prev ? { ...prev, isFollowing: data.isFollowing, hasPendingFollowRequest: data.hasPendingFollowRequest, followersCount: data.followersCount } : null);
         } catch (err: any) {
             setActionError(err.message || "Une erreur est survenue.");
             setTimeout(() => setActionError(null), 4000);
@@ -101,7 +102,7 @@ export function ProfilePage() {
         if (!id) return;
         try {
             const data = await toggleBlockUser(id);
-            setProfile((prev) => prev ? { ...prev, isBlocked: data.isBlocked, isFollowing: data.isFollowing, followersCount: data.followersCount } : null);
+            setProfile((prev) => prev ? { ...prev, isBlocked: data.isBlocked, isFollowing: data.isFollowing, hasPendingFollowRequest: false, followersCount: data.followersCount } : null);
         } catch (err: any) {
             setActionError(err.message || "Une erreur est survenue.");
             setTimeout(() => setActionError(null), 4000);
@@ -160,7 +161,6 @@ export function ProfilePage() {
     };
 
     const handleOpenEditModal = () => {
-        // Chargement de l'état actuel, y compris followersOnlyReplies
         setEditForm({
             bio: profile?.bio || '',
             location: profile?.location || '',
@@ -168,6 +168,7 @@ export function ProfilePage() {
             avatarUrl: profile?.avatar && profile.avatar.startsWith('http') ? profile.avatar : '',
             bannerUrl: profile?.banner && profile.banner.startsWith('http') ? profile.banner : '',
             followersOnlyReplies: profile?.followersOnlyReplies || false,
+            isPrivate: profile?.isPrivate || false,
         });
         setAvatarFile(null);
         setBannerFile(null);
@@ -208,8 +209,8 @@ export function ProfilePage() {
             formData.append('avatarUrl', editForm.avatarUrl);
             formData.append('bannerUrl', editForm.bannerUrl);
 
-            // Envoi de l'état de la case à cocher au backend !
             formData.append('followersOnlyReplies', String(editForm.followersOnlyReplies));
+            formData.append('isPrivate', String(editForm.isPrivate));
 
             if (avatarFile) formData.append('avatar', avatarFile);
             if (bannerFile) formData.append('banner', bannerFile);
@@ -257,6 +258,7 @@ export function ProfilePage() {
     }
 
     const displayName = profile.displayName || profile.email?.split('@')[0];
+    const hideContent = profile.isPrivate && !profile.isFollowing && !isOwnProfile;
 
     return (
         <motion.div initial={{ opacity: 0, x: ANIM_X }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} className="flex-1 w-full max-w-2xl mx-auto border-x border-gray-100 min-h-screen bg-white relative">
@@ -310,7 +312,19 @@ export function ProfilePage() {
             <ProfileHeader profile={profile} isOwnProfile={isOwnProfile} onToggleFollow={handleToggleFollow} onToggleBlock={handleToggleBlock} onOpenEdit={handleOpenEditModal} />
 
             <div className="pt-6 px-4 pb-20 bg-white min-h-[50vh]">
-                <PostList userId={id} />
+                {hideContent ? (
+                    <div className="flex flex-col items-center justify-center p-10 text-center border border-gray-100 rounded-3xl bg-gray-50">
+                        <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm">
+                            <Lock size={32} className="text-gray-400" />
+                        </div>
+                        <h3 className="text-xl font-bold text-gray-900 mb-2">Ce compte est privé</h3>
+                        <p className="text-gray-500 text-sm max-w-sm">
+                            Seuls les abonnés approuvés ont accès aux publications et au profil complet de cet utilisateur.
+                        </p>
+                    </div>
+                ) : (
+                    <PostList userId={id} />
+                )}
             </div>
 
             <AnimatePresence>

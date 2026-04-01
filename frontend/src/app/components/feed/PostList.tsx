@@ -1,3 +1,4 @@
+// app/components/feed/PostList.tsx
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { fetchPosts, deletePost, type Post } from '../../../lib/api';
@@ -19,7 +20,7 @@ interface PostListProps {
 }
 
 export function PostList({ refreshKey = 0, userId, feedType = 'global', searchParams }: PostListProps) {
-    const { userId: currentUserId } = useAuth();
+    const { userId: currentUserId, isReadOnly: currentUserIsReadOnly } = useAuth();
 
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(false);
@@ -105,9 +106,6 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
                 if (p.id === toggledPostId) {
                     return { ...p, isPinned };
                 }
-                if (isPinned && p.author.id === targetPost.author.id) {
-                    return { ...p, isPinned: false };
-                }
                 return p;
             });
 
@@ -136,6 +134,7 @@ export function PostList({ refreshKey = 0, userId, feedType = 'global', searchPa
                             isLastElement={posts.length === index + 1}
                             lastPostElementRef={lastPostElementRef}
                             currentUserId={currentUserId}
+                            currentUserIsReadOnly={currentUserIsReadOnly}
                             onDeleteRequest={setPostToDelete}
                             onLike={() => {}}
                             onPinToggle={handlePinToggle}

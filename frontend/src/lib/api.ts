@@ -1,3 +1,4 @@
+// lib/api.ts
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 const BASE_PATH = "";
 
@@ -26,6 +27,7 @@ export interface User {
     roles?: string[];
     isReadOnly?: boolean;
     followersOnlyReplies?: boolean;
+    isPrivate?: boolean;
     isFollowing?: boolean;
 }
 
@@ -56,9 +58,11 @@ export interface ProfileData {
     location?: string;
     website?: string;
     isFollowing: boolean;
+    hasPendingFollowRequest: boolean;
     isBlocked: boolean;
     isReadOnly: boolean;
     followersOnlyReplies: boolean;
+    isPrivate: boolean;
     followersCount: number;
     followingCount: number;
 }
@@ -71,7 +75,7 @@ export interface BlockedUser {
 
 export interface NotificationItem {
     id: number;
-    type: 'like' | 'retweet' | 'reply' | 'follow' | 'mention';
+    type: 'like' | 'retweet' | 'reply' | 'follow' | 'mention' | 'follow_request' | 'follow_accepted' | 'follow_rejected';
     isRead: boolean;
     createdAt: string;
     sender: {
@@ -218,6 +222,20 @@ export const toggleFollowUser = async (id: string | number) => {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Erreur lors de l\'action follow');
     }
+    return response.json();
+};
+
+export const acceptFollowRequest = async (userId: number) => {
+    const response = await fetch(`${API_URL}/profiles/requests/${userId}/accept`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
+    if (!response.ok) throw new Error('Erreur lors de l\'acceptation');
+    return response.json();
+};
+
+export const rejectFollowRequest = async (userId: number) => {
+    const response = await fetch(`${API_URL}/profiles/requests/${userId}/reject`, { method: 'POST', headers: getAuthHeaders() });
+    checkAuthError(response);
+    if (!response.ok) throw new Error('Erreur lors du refus');
     return response.json();
 };
 

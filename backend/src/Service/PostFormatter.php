@@ -34,6 +34,7 @@ class PostFormatter
                 'avatar' => $author->getAvatar(),
                 'isReadOnly' => $author->isReadOnly(),
                 'followersOnlyReplies' => $author->isFollowersOnlyReplies(),
+                'isPrivate' => $author->isPrivate(),
                 'isFollowing' => $currentUser ? $author->getFollowers()->contains($currentUser) : false,
             ],
             'parentId' => $post->getParent()?->getId(),
