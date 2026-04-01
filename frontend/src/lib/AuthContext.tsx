@@ -1,9 +1,11 @@
+// frontend/src/lib/AuthContext.tsx
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 interface AuthContextType {
     token: string | null;
     userId: string | null;
-    login: (token: string, userId: string, userName?: string) => void;
+    isReadOnly: boolean;
+    login: (token: string, userId: string, userName?: string, isReadOnly?: boolean) => void;
     logout: () => void;
     isAuthenticated: boolean;
 }
@@ -23,26 +25,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return storedUserId;
     });
 
-    const login = (newToken: string, newUserId: string, newUserName?: string) => {
+    const [isReadOnly, setIsReadOnly] = useState<boolean>(() => {
+        return localStorage.getItem('isReadOnly') === 'true';
+    });
+
+    const login = (newToken: string, newUserId: string, newUserName?: string, newIsReadOnly: boolean = false) => {
         localStorage.setItem('token', newToken);
         localStorage.setItem('userId', newUserId);
         if (newUserName) localStorage.setItem('userName', newUserName);
+        localStorage.setItem('isReadOnly', String(newIsReadOnly));
 
         setToken(newToken);
         setUserId(newUserId);
+        setIsReadOnly(newIsReadOnly);
     };
 
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('userId');
         localStorage.removeItem('userName');
+        localStorage.removeItem('isReadOnly');
 
         setToken(null);
         setUserId(null);
+        setIsReadOnly(false);
     };
 
     return (
-        <AuthContext.Provider value={{ token, userId, login, logout, isAuthenticated: !!token }}>
+        <AuthContext.Provider value={{ token, userId, isReadOnly, login, logout, isAuthenticated: !!token }}>
             {children}
         </AuthContext.Provider>
     );

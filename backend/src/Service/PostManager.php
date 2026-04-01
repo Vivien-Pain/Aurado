@@ -19,6 +19,7 @@ class PostManager
         $post->setAuthor($user);
         $post->setContent($content);
 
+        $parent = null;
         if ($parentId) {
             $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
             if ($parent) {
@@ -96,7 +97,6 @@ class PostManager
             throw new \Exception("Vous ne pouvez épingler que vos propres posts.");
         }
 
-        // On bascule simplement l'état de CE post, sans toucher aux autres
         $isPinned = !$post->isPinned();
         $post->setIsPinned($isPinned);
 

@@ -1,6 +1,8 @@
+// frontend/src/app/components/feed/PostActions.tsx
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2, Pin, Repeat } from 'lucide-react';
 import { Button } from '../ui/button';
+import React from "react";
 
 interface PostActionsProps {
     isLiked: boolean;
@@ -17,19 +19,32 @@ interface PostActionsProps {
     onEdit: (e: React.MouseEvent) => void;
     onDelete: (e: React.MouseEvent) => void;
     hideRepliesBtn?: boolean;
-    hideRetweetBtn?: boolean; // Ajouté pour masquer si l'auteur est en lecture seule
     isPinned?: boolean;
     onPin?: (e: React.MouseEvent) => void;
+    hideRetweetBtn?: boolean;
 }
 
 export const PostActions = ({
-                                isLiked, likeCount, onLike, showReplies, onToggleReplies,
-                                replyCount, retweetCount, onRetweet, isOwnPost, isMenuOpen, setIsMenuOpen, onEdit, onDelete, hideRepliesBtn, hideRetweetBtn,
-                                isPinned = false, onPin
+                                isLiked,
+                                likeCount,
+                                onLike,
+                                showReplies,
+                                onToggleReplies,
+                                replyCount,
+                                retweetCount,
+                                onRetweet,
+                                isOwnPost,
+                                isMenuOpen,
+                                setIsMenuOpen,
+                                onEdit,
+                                onDelete,
+                                hideRepliesBtn,
+                                isPinned = false,
+                                onPin,
+                                hideRetweetBtn
                             }: PostActionsProps) => {
     return (
         <nav className="flex items-center gap-1">
-            {/* 1. LIKE (Toujours visible et cliquable) */}
             <motion.button
                 whileTap={{ scale: 0.9 }}
                 onClick={onLike}
@@ -41,7 +56,6 @@ export const PostActions = ({
                 <span className="text-sm font-semibold">{likeCount > 0 ? likeCount : ''}</span>
             </motion.button>
 
-            {/* 2. COMMENTAIRE (Masqué si lecture seule) */}
             {!hideRepliesBtn && (
                 <button onClick={onToggleReplies} className="flex items-center gap-1.5 transition-colors group px-2 py-1 rounded-full text-gray-400 hover:text-brand">
                     <div className={`p-1.5 rounded-full ${showReplies ? 'bg-brand-light text-brand' : 'group-hover:bg-brand-light'}`}>
@@ -51,7 +65,6 @@ export const PostActions = ({
                 </button>
             )}
 
-            {/* 3. RETWEET (Masqué si lecture seule) */}
             {!hideRetweetBtn && (
                 <motion.button
                     whileTap={{ scale: 0.9 }}
@@ -65,25 +78,32 @@ export const PostActions = ({
                 </motion.button>
             )}
 
-            {/* 4. TROIS PETITS POINTS (Masqués si ce n'est pas notre post) */}
             {isOwnPost && (
                 <div className="relative">
-                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setIsMenuOpen(!isMenuOpen); }} className="rounded-full text-gray-400">
+                    <Button variant="ghost" size="icon" onClick={(e) => {
+                        e.stopPropagation();
+                        setIsMenuOpen(!isMenuOpen);
+                    }} className="rounded-full text-gray-400">
                         <MoreHorizontal size={20} />
                     </Button>
                     <AnimatePresence>
                         {isMenuOpen && (
-                            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute right-8 top-0 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[100] overflow-hidden flex flex-col">
+                            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.95 }}
+                                        className="absolute right-8 top-0 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[100] overflow-hidden flex flex-col">
                                 {onPin && (
-                                    <Button variant="ghost" onClick={onPin} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium">
+                                    <Button variant="ghost" onClick={onPin}
+                                            className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium">
                                         <Pin size={18} className={isPinned ? "text-brand" : ""} />
                                         {isPinned ? 'Désépingler' : 'Épingler au profil'}
                                     </Button>
                                 )}
-                                <Button variant="ghost" onClick={onEdit} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:text-brand hover:bg-brand/10">
+                                <Button variant="ghost" onClick={onEdit}
+                                        className="w-full justify-start gap-3 px-4 py-3 rounded-none text-gray-700 font-medium hover:text-brand hover:bg-brand/10">
                                     <Edit2 size={18} />Modifier
                                 </Button>
-                                <Button variant="ghost" onClick={onDelete} className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 font-medium hover:text-red-700 hover:bg-red-50">
+                                <Button variant="ghost" onClick={onDelete}
+                                        className="w-full justify-start gap-3 px-4 py-3 rounded-none text-red-600 font-medium hover:text-red-700 hover:bg-red-50">
                                     <Trash2 size={18} />Supprimer
                                 </Button>
                             </motion.div>

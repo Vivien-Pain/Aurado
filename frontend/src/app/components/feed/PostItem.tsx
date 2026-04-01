@@ -1,3 +1,4 @@
+// frontend/src/app/components/feed/PostItem.tsx
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
@@ -17,6 +18,7 @@ interface PostItemProps {
     isLastElement: boolean;
     lastPostElementRef: (node: HTMLDivElement | null) => void;
     currentUserId: string | null;
+    currentUserIsReadOnly?: boolean;
     onDeleteRequest: (postId: number) => void;
     onLike: (postId: number) => void;
     isReply?: boolean;
@@ -25,7 +27,7 @@ interface PostItemProps {
     onRetweetSuccess?: (newPost: Post) => void;
 }
 
-const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, onDeleteRequest, isReply = false, isProfileFeed = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
+const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentUserId, currentUserIsReadOnly = false, onDeleteRequest, isReply = false, isProfileFeed = false, onPinToggle, onRetweetSuccess }: PostItemProps) => {
     const navigate = useNavigate();
     const baseUrl = API_URL.replace(/\/api$/, '');
 
@@ -62,8 +64,10 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const displayAsPinned = localIsPinned && !isReply && isProfileFeed;
 
-    // Si l'auteur est en mode lecture seule (et que ce n'est pas notre post), on ne peut pas répondre
-    const canReply = !isAuthorReadOnly || isOwnPost;
+    // Si le current user est en lecture seule, RIEN ne s'affiche à part le like (y compris sur ses propres posts)
+    const canReply = !currentUserIsReadOnly && !isAuthorReadOnly;
+    const hideRepliesBtn = isReply || !canReply;
+    const hideRetweetBtn = currentUserIsReadOnly || isAuthorReadOnly;
 
     useEffect(() => {
         setLocalContent(post.content);
@@ -101,10 +105,6 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
     const handleRetweetClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsMenuOpen(false);
-        if (isAuthorReadOnly && !isOwnPost) {
-            displayError("Cet utilisateur est en mode lecture seule.");
-            return;
-        }
         setIsRetweetModalOpen(true);
     };
 
@@ -213,13 +213,13 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         showReplies={showReplies}
                         onToggleReplies={(e) => { e.stopPropagation(); setShowReplies(!showReplies); }}
                         replyCount={localReplies.length}
-                        isOwnPost={isOwnPost}
+                        isOwnPost={isOwnPost && !currentUserIsReadOnly}
                         isMenuOpen={isMenuOpen}
                         setIsMenuOpen={setIsMenuOpen}
                         onEdit={handleOpenEdit}
                         onDelete={(e) => { e.stopPropagation(); onDeleteRequest(post.id); setIsMenuOpen(false); }}
-                        hideRepliesBtn={isReply || !canReply}
-                        hideRetweetBtn={!canReply} // Masque le bouton retweet si l'auteur est en lecture seule
+                        hideRepliesBtn={hideRepliesBtn}
+                        hideRetweetBtn={hideRetweetBtn}
                         isPinned={localIsPinned}
                         onPin={handlePinClick}
                     />
@@ -246,7 +246,14 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
                         </div>
                     )}
 
-                    {isAuthorReadOnly && !isReply && (
+                    {currentUserIsReadOnly && isOwnPost && !isReply && (
+                        <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-amber-500 px-3 py-2 rounded-xl w-fit shadow-sm">
+                            <Lock size={14} />
+                            Votre compte est en mode lecture seule
+                        </div>
+                    )}
+
+                    {isAuthorReadOnly && !isReply && !isOwnPost && (
                         <div className="mt-4 flex items-center gap-2 text-xs font-medium text-white bg-brand px-3 py-2 rounded-xl w-fit shadow-sm">
                             <Lock size={14} />
                             Interactions désactivées (Lecture seule)
