@@ -3,8 +3,8 @@ import { motion } from 'motion/react';
 import { Loader2, ShieldBan, X } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { type BlockedUser, API_URL } from '../../../lib/api';
-import { getInitials } from '../../../lib/formatters';
+import { type BlockedUser } from '../../../lib/api';
+import { getInitials, getMediaUrl } from '../../../lib/formatters';
 
 interface BlockedUsersModalProps {
     blockedUsers: BlockedUser[];
@@ -15,7 +15,6 @@ interface BlockedUsersModalProps {
 
 export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }: BlockedUsersModalProps) {
     const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-    const baseUrl = API_URL.replace(/\/api$/, '');
 
     const handleImageError = (id: number) => {
         setFailedImages(prev => ({ ...prev, [id]: true }));
@@ -50,9 +49,7 @@ export function BlockedUsersModal({ blockedUsers, loading, onClose, onUnblock }:
                     ) : (
                         <div className="flex flex-col divide-y divide-gray-50">
                             {blockedUsers.map(u => {
-                                const avatarUrl = u.avatar
-                                    ? (u.avatar.startsWith('http') ? u.avatar : `${baseUrl}${u.avatar}`)
-                                    : null;
+                                const avatarUrl = getMediaUrl(u.avatar);
 
                                 return (
                                     <div key={u.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">

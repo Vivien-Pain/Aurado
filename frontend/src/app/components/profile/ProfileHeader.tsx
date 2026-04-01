@@ -1,11 +1,9 @@
-// app/components/profile/ProfileHeader.tsx
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
 import { CalendarDays, MapPin, Link as LinkIcon, UserPlus, UserMinus, Ban, Unlock, Lock, Clock } from "lucide-react";
 import { motion } from "motion/react";
-import { getInitials } from "../../../lib/formatters";
-import { API_URL } from "../../../lib/api";
+import { getInitials, getMediaUrl } from "../../../lib/formatters";
 
 const ANIM_Y = 20;
 
@@ -56,20 +54,14 @@ const getDisplayName = (profile: UserProfile) => {
 export function ProfileHeader({ profile, isOwnProfile, onToggleFollow, onToggleBlock, onOpenEdit }: ProfileHeaderProps) {
     const [avatarError, setAvatarError] = useState(false);
     const [bannerError, setBannerError] = useState(false);
-    const baseUrl = API_URL.replace(/\/api$/, '');
 
     const joinedDate = getJoinedDate(profile.createdAt);
     const displayName = getDisplayName(profile);
     const initials = getInitials(displayName);
     const websiteUrl = getWebsiteUrl(profile.website);
 
-    const avatarUrl = profile.avatar
-        ? (profile.avatar.startsWith('http') ? profile.avatar : `${baseUrl}${profile.avatar}`)
-        : null;
-
-    const bannerUrl = profile.banner
-        ? (profile.banner.startsWith('http') ? profile.banner : `${baseUrl}${profile.banner}`)
-        : null;
+    const avatarUrl = getMediaUrl(profile.avatar);
+    const bannerUrl = getMediaUrl(profile.banner);
 
     const bannerClass = "h-40 w-full bg-gradient-to-b from-gray-200 to-gray-300 relative overflow-hidden";
 

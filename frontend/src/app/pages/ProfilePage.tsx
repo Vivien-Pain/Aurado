@@ -1,4 +1,3 @@
-// app/pages/ProfilePage.tsx
 import { useEffect, useState, useRef, useCallback, type FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
@@ -12,10 +11,10 @@ import {
     toggleBlockUser,
     getBlockedUsers,
     updateUserProfile,
-    API_URL,
     type ProfileData,
     type BlockedUser
 } from '../../lib/api';
+import { getMediaUrl } from '../../lib/formatters';
 import { motion, AnimatePresence } from 'motion/react';
 import { SettingsMenu } from '../components/profile/SettingsMenu';
 import { BlockedUsersModal } from '../components/profile/BlockedUsersModal';
@@ -27,7 +26,6 @@ export function ProfilePage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { userId: currentUserId, logout } = useAuth();
-    const baseUrl = API_URL.replace(/\/api$/, '');
 
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -76,8 +74,8 @@ export function ProfilePage() {
         try {
             const data = await getUserProfile(id);
             setProfile(data);
-        } catch (err: any) {
-            setError(err.message || 'Profil introuvable');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Profil introuvable');
         } finally {
             setLoading(false);
         }
@@ -92,8 +90,8 @@ export function ProfilePage() {
         try {
             const data = await toggleFollowUser(id);
             setProfile((prev) => prev ? { ...prev, isFollowing: data.isFollowing, hasPendingFollowRequest: data.hasPendingFollowRequest, followersCount: data.followersCount } : null);
-        } catch (err: any) {
-            setActionError(err.message || "Une erreur est survenue.");
+        } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : "Une erreur est survenue.");
             setTimeout(() => setActionError(null), 4000);
         }
     };
@@ -103,8 +101,8 @@ export function ProfilePage() {
         try {
             const data = await toggleBlockUser(id);
             setProfile((prev) => prev ? { ...prev, isBlocked: data.isBlocked, isFollowing: data.isFollowing, hasPendingFollowRequest: false, followersCount: data.followersCount } : null);
-        } catch (err: any) {
-            setActionError(err.message || "Une erreur est survenue.");
+        } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : "Une erreur est survenue.");
             setTimeout(() => setActionError(null), 4000);
         }
     };
@@ -120,8 +118,8 @@ export function ProfilePage() {
                 setSuccessMessage(`Mode lecture seule ${response.user.isReadOnly ? 'activé' : 'désactivé'}`);
             }
             setTimeout(() => setSuccessMessage(null), 4000);
-        } catch (err: any) {
-            setActionError(err.message || "Erreur lors du changement de mode.");
+        } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : "Erreur lors du changement de mode.");
             setTimeout(() => setActionError(null), 4000);
         }
     };
@@ -133,8 +131,8 @@ export function ProfilePage() {
         try {
             const data = await getBlockedUsers(id);
             setBlockedUsers(data);
-        } catch (err: any) {
-            setActionError(err.message || "Erreur de chargement des utilisateurs bloqués");
+        } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : "Erreur de chargement des utilisateurs bloqués");
         } finally {
             setLoadingBlocked(false);
         }
@@ -144,8 +142,8 @@ export function ProfilePage() {
         try {
             await toggleBlockUser(userIdToUnblock);
             setBlockedUsers(prev => prev.filter(u => u.id !== userIdToUnblock));
-        } catch (err: any) {
-            setActionError(err.message || "Erreur lors du déblocage");
+        } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : "Erreur lors du déblocage");
         }
     };
 
@@ -173,11 +171,8 @@ export function ProfilePage() {
         setAvatarFile(null);
         setBannerFile(null);
 
-        const existingAvatarPreview = profile?.avatar ? (profile.avatar.startsWith('http') ? profile.avatar : `${baseUrl}${profile.avatar}`) : '';
-        const existingBannerPreview = profile?.banner ? (profile.banner.startsWith('http') ? profile.banner : `${baseUrl}${profile.banner}`) : '';
-
-        setAvatarPreview(existingAvatarPreview);
-        setBannerPreview(existingBannerPreview);
+        setAvatarPreview(getMediaUrl(profile?.avatar));
+        setBannerPreview(getMediaUrl(profile?.banner));
         setIsEditModalOpen(true);
     };
 
@@ -220,8 +215,8 @@ export function ProfilePage() {
             setIsEditModalOpen(false);
             setSuccessMessage('Profil mis à jour avec succès');
             setTimeout(() => setSuccessMessage(null), 4000);
-        } catch (err: any) {
-            setActionError(err.message || "Erreur lors de l'enregistrement.");
+        } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");
         } finally {
             setIsSubmitting(false);
         }

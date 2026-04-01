@@ -1,4 +1,3 @@
-// app/components/feed/PostActions.tsx
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, MessageCircle, MoreHorizontal, Edit2, Trash2, Pin, Repeat, Lock, Unlock } from 'lucide-react';
 import { Button } from '../ui/button';

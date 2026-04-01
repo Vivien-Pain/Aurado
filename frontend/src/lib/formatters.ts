@@ -1,4 +1,4 @@
-import { type User } from './api';
+import { API_URL, type User } from './api';
 
 export const getInitials = (name: string): string => {
     if (!name) return '?';
@@ -15,4 +15,11 @@ export const getDisplayName = (name?: string | null): string => {
 export const getAuthorName = (author?: Partial<User>): string => {
     if (!author) return 'Utilisateur';
     return author.displayName || author.email?.split('@')[0] || 'Utilisateur';
+};
+
+export const getMediaUrl = (path?: string | null): string => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    const baseUrl = API_URL.replace(/\/api$/, '');
+    return `${baseUrl}${path}`;
 };

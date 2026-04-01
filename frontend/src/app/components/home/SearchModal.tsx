@@ -11,6 +11,16 @@ interface SearchModalProps {
     initialQuery?: string;
 }
 
+const OptionButton = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className={`px-4 py-2 rounded-full text-xs font-medium transition-colors border ${active ? 'bg-brand text-white border-brand' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+    >
+        {label}
+    </button>
+);
+
 export function SearchModal({ isOpen, onClose, onSearch, initialQuery = '' }: SearchModalProps) {
     const [searchQuery, setSearchQuery] = useState(initialQuery);
     const [followsFilter, setFollowsFilter] = useState('any');
@@ -18,6 +28,7 @@ export function SearchModal({ isOpen, onClose, onSearch, initialQuery = '' }: Se
     const [dateFilter, setDateFilter] = useState('any');
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setSearchQuery(initialQuery);
     }, [initialQuery, isOpen]);
 
@@ -31,16 +42,6 @@ export function SearchModal({ isOpen, onClose, onSearch, initialQuery = '' }: Se
         });
         onClose();
     };
-
-    const OptionButton = ({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) => (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`px-4 py-2 rounded-full text-xs font-medium transition-colors border ${active ? 'bg-brand text-white border-brand' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
-        >
-            {label}
-        </button>
-    );
 
     return (
         <AnimatePresence>

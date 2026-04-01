@@ -1,4 +1,3 @@
-// app/components/feed/PostList.tsx
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { fetchPosts, deletePost, type Post } from '../../../lib/api';

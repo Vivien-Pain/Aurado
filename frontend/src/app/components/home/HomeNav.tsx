@@ -1,4 +1,3 @@
-// app/components/home/HomeNav.tsx
 import { Button } from '../ui/button';
 import { LayoutGrid, User as UserIcon, Plus } from 'lucide-react';
 import { motion } from 'motion/react';

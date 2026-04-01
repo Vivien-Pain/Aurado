@@ -27,7 +27,8 @@ export const PostReplyList = ({ postId, replies, currentUserId, onDeleteRequest,
             const newReply = await createPost(replyContent, postId);
             onReplyAdded(newReply);
             setReplyContent('');
-        } catch {
+        } catch (error) {
+            console.error("Erreur d'ajout de réponse", error);
         } finally {
             setIsSubmitting(false);
         }

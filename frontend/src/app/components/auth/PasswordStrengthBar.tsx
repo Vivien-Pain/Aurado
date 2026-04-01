@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 export const PASSWORD_RULES = [
     { regex: /.{8,}/, text: 'Au moins 8 caractères' },
     { regex: /[A-Z]/, text: 'Une majuscule' },

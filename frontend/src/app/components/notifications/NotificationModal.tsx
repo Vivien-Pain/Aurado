@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { X, Heart, Repeat, MessageCircle, UserPlus, AtSign, Bell, Trash2 } from 'lucide-react';
 import { Button } from '../ui/button';
-import { getInitials } from '../../../lib/formatters';
+import { getInitials, getMediaUrl } from '../../../lib/formatters';
 import { useNavigate } from 'react-router-dom';
 import { type NotificationItem, acceptFollowRequest, rejectFollowRequest } from '../../../lib/api';
 import { useState } from 'react';
@@ -9,13 +9,12 @@ import { useState } from 'react';
 interface NotificationModalProps {
     notifications: NotificationItem[];
     onClose: () => void;
-    baseUrl: string;
     isOpen?: boolean;
     onMarkAsRead: (id: number) => void;
     onDelete: (id: number) => void;
 }
 
-export function NotificationModal({ notifications, onClose, baseUrl, onMarkAsRead, onDelete }: NotificationModalProps) {
+export function NotificationModal({ notifications, onClose, onMarkAsRead, onDelete }: NotificationModalProps) {
     const navigate = useNavigate();
     const [imgErrors, setImgErrors] = useState<Record<number, boolean>>({});
 
@@ -113,77 +112,80 @@ export function NotificationModal({ notifications, onClose, baseUrl, onMarkAsRea
                             <p className="font-medium">Aucune notification</p>
                         </div>
                     ) : (
-                        notifications.map(notif => (
-                            <div
-                                key={notif.id}
-                                onClick={() => handleNotifClick(notif)}
-                                className={`relative p-4 flex gap-3 cursor-pointer rounded-2xl transition-all mb-2 border group pr-12 ${
-                                    !notif.isRead
-                                        ? 'bg-white border-green-100 shadow-sm ring-1 ring-brand/10'
-                                        : 'bg-white border-gray-100 shadow-sm hover:border-gray-200 hover:shadow-md'
-                                }`}
-                            >
-                                <div className="pt-1 w-6 flex justify-center shrink-0">
-                                    {getIcon(notif.type)}
-                                </div>
-
-                                <div className="flex-1 min-w-0 flex flex-col gap-2">
-                                    <div className="flex items-start gap-3">
-                                        <div className="w-10 h-10 shrink-0 rounded-full bg-brand overflow-hidden flex items-center justify-center text-white font-bold border border-gray-200">
-                                            {notif.sender.avatar && !imgErrors[notif.sender.id] ? (
-                                                <img
-                                                    src={notif.sender.avatar.startsWith('http') ? notif.sender.avatar : `${baseUrl}${notif.sender.avatar}`}
-                                                    alt={notif.sender.displayName}
-                                                    className="w-full h-full object-cover"
-                                                    onError={() => handleImgError(notif.sender.id)}
-                                                />
-                                            ) : (
-                                                <span className="text-sm font-bold">{getInitials(notif.sender.displayName)}</span>
-                                            )}
-                                        </div>
-
-                                        <div className="pt-1">
-                                            <p className="text-sm text-gray-800 leading-snug">
-                                                <span className="font-bold text-gray-900 mr-1">
-                                                    {notif.sender.displayName}
-                                                </span>
-                                                {getActionText(notif.type)}
-                                            </p>
-                                        </div>
+                        notifications.map(notif => {
+                            const senderAvatarUrl = getMediaUrl(notif.sender.avatar);
+                            return (
+                                <div
+                                    key={notif.id}
+                                    onClick={() => handleNotifClick(notif)}
+                                    className={`relative p-4 flex gap-3 cursor-pointer rounded-2xl transition-all mb-2 border group pr-12 ${
+                                        !notif.isRead
+                                            ? 'bg-white border-green-100 shadow-sm ring-1 ring-brand/10'
+                                            : 'bg-white border-gray-100 shadow-sm hover:border-gray-200 hover:shadow-md'
+                                    }`}
+                                >
+                                    <div className="pt-1 w-6 flex justify-center shrink-0">
+                                        {getIcon(notif.type)}
                                     </div>
 
-                                    {notif.post && (
-                                        <div className="mt-1 ml-[52px] text-sm text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 line-clamp-2">
-                                            {notif.post.content}
-                                        </div>
-                                    )}
+                                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                                        <div className="flex items-start gap-3">
+                                            <div className="w-10 h-10 shrink-0 rounded-full bg-brand overflow-hidden flex items-center justify-center text-white font-bold border border-gray-200">
+                                                {senderAvatarUrl && !imgErrors[notif.sender.id] ? (
+                                                    <img
+                                                        src={senderAvatarUrl}
+                                                        alt={notif.sender.displayName}
+                                                        className="w-full h-full object-cover"
+                                                        onError={() => handleImgError(notif.sender.id)}
+                                                    />
+                                                ) : (
+                                                    <span className="text-sm font-bold">{getInitials(notif.sender.displayName)}</span>
+                                                )}
+                                            </div>
 
-                                    {notif.type === 'follow_request' && (
-                                        <div className="flex gap-2 mt-2 ml-[52px]">
-                                            <Button size="sm" onClick={(e) => handleAccept(e, notif)} className="rounded-full bg-brand text-white hover:bg-brand/90 px-4">
-                                                Accepter
-                                            </Button>
-                                            <Button size="sm" variant="outline" onClick={(e) => handleReject(e, notif)} className="rounded-full border-gray-200 text-gray-700 hover:bg-gray-100 px-4">
-                                                Refuser
-                                            </Button>
+                                            <div className="pt-1">
+                                                <p className="text-sm text-gray-800 leading-snug">
+                                                    <span className="font-bold text-gray-900 mr-1">
+                                                        {notif.sender.displayName}
+                                                    </span>
+                                                    {getActionText(notif.type)}
+                                                </p>
+                                            </div>
                                         </div>
-                                    )}
+
+                                        {notif.post && (
+                                            <div className="mt-1 ml-[52px] text-sm text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 line-clamp-2">
+                                                {notif.post.content}
+                                            </div>
+                                        )}
+
+                                        {notif.type === 'follow_request' && (
+                                            <div className="flex gap-2 mt-2 ml-[52px]">
+                                                <Button size="sm" onClick={(e) => handleAccept(e, notif)} className="rounded-full bg-brand text-white hover:bg-brand/90 px-4">
+                                                    Accepter
+                                                </Button>
+                                                <Button size="sm" variant="outline" onClick={(e) => handleReject(e, notif)} className="rounded-full border-gray-200 text-gray-700 hover:bg-gray-100 px-4">
+                                                    Refuser
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onDelete(notif.id);
+                                        }}
+                                        className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full"
+                                        title="Supprimer la notification"
+                                    >
+                                        <Trash2 size={16} />
+                                    </Button>
                                 </div>
-
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onDelete(notif.id);
-                                    }}
-                                    className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full"
-                                    title="Supprimer la notification"
-                                >
-                                    <Trash2 size={16} />
-                                </Button>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                 </div>
             </motion.div>

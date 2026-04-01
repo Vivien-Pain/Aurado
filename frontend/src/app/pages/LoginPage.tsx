@@ -1,4 +1,3 @@
-// app/pages/LoginPage.tsx
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';

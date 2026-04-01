@@ -1,4 +1,3 @@
-// app/components/feed/PostItem.tsx
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '../ui/card';
@@ -98,10 +97,10 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             const result = await toggleLikePost(post.id);
             setLocalIsLiked(!!result.isLiked);
             setLocalLikeCount(result.likeCount);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setLocalIsLiked(prevState.liked);
             setLocalLikeCount(prevState.count);
-            displayError(err.message || "Erreur lors du like");
+            displayError(err instanceof Error ? err.message : "Erreur lors du like");
         }
     };
 
@@ -122,8 +121,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             if (onRetweetSuccess) {
                 onRetweetSuccess(newRetweet);
             }
-        } catch (err: any) {
-            displayError(err.message || "Erreur lors du retweet");
+        } catch (err: unknown) {
+            displayError(err instanceof Error ? err.message : "Erreur lors du retweet");
         } finally {
             setIsSubmittingRetweet(false);
         }
@@ -138,8 +137,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             if (onPinToggle) {
                 onPinToggle(post.id, result.isPinned);
             }
-        } catch (err: any) {
-            displayError(err.message || "Erreur lors de l'épinglage");
+        } catch (err: unknown) {
+            displayError(err instanceof Error ? err.message : "Erreur lors de l'épinglage");
         }
     };
 
@@ -152,8 +151,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             if (result.isLocked) {
                 setShowReplies(false);
             }
-        } catch (err: any) {
-            displayError(err.message || "Erreur lors du verrouillage");
+        } catch (err: unknown) {
+            displayError(err instanceof Error ? err.message : "Erreur lors du verrouillage");
         }
     };
 
@@ -198,7 +197,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
             setLocalContent(updatedPost.content);
             setLocalMediaUrls(updatedPost.mediaUrls || []);
             setIsEditModalOpen(false);
-        } catch (err: any) {
+        } catch (err: unknown) {
             displayError("Erreur lors de la modification");
         } finally {
             setIsSubmittingEdit(false);
@@ -248,7 +247,7 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
                 <CardContent className="px-6 pb-6">
                     <FormattedContent content={localContent} />
-                    <PostMedia mediaUrls={localMediaUrls} baseUrl={baseUrl} />
+                    <PostMedia mediaUrls={localMediaUrls} />
 
                     {extractedHashtags.length > 0 && (
                         <div className="mt-4 flex flex-wrap gap-2">

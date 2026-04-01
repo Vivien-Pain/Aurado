@@ -1,4 +1,3 @@
-// lib/api.ts
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 const BASE_PATH = "";
 
@@ -121,7 +120,7 @@ export const createPost = async (contentOrFormData: string | FormData, parentId?
         if (isLocked) contentOrFormData.append('isLocked', 'true');
         body = contentOrFormData;
     } else {
-        const payload: any = { content: contentOrFormData };
+        const payload: Record<string, unknown> = { content: contentOrFormData };
         if (parentId) payload.parentId = parentId;
         if (isLocked) payload.isLocked = true;
         body = JSON.stringify(payload);

@@ -1,8 +1,8 @@
 import { useState, useCallback, useRef, useEffect, type ChangeEvent, type FormEvent } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { createPost, API_URL } from '../../../lib/api';
-import { getDisplayName, getInitials } from '../../../lib/formatters';
+import { createPost } from '../../../lib/api';
+import { getDisplayName, getInitials, getMediaUrl } from '../../../lib/formatters';
 import { motion } from 'motion/react';
 import { Loader2, Image as ImageIcon, X, Lock } from 'lucide-react';
 
@@ -22,7 +22,8 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
     const [error, setError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const MAX_CHARS = 280;
-    const baseUrl = API_URL.replace(/\/api$/, '');
+
+    const currentAvatarUrl = getMediaUrl(currentUserAvatar);
 
     useEffect(() => {
         return () => {
@@ -94,8 +95,8 @@ export default function CreatePostForm({ onPostCreated, onClose, currentUserAvat
 
                 <div className="flex gap-4 flex-1 overflow-y-auto pb-4">
                     <Avatar className="shadow-sm">
-                        {currentUserAvatar && (
-                            <AvatarImage src={currentUserAvatar.startsWith('http') ? currentUserAvatar : `${baseUrl}${currentUserAvatar}`} alt={getDisplayName(currentUserName)} />
+                        {currentAvatarUrl && (
+                            <AvatarImage src={currentAvatarUrl} alt={getDisplayName(currentUserName)} />
                         )}
                         <AvatarFallback className="bg-brand text-white">{getInitials(getDisplayName(currentUserName))}</AvatarFallback>
                     </Avatar>

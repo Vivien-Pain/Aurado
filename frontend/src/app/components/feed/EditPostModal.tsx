@@ -2,6 +2,7 @@ import type {ChangeEvent, RefObject} from 'react';
 import {motion} from 'motion/react';
 import {Loader2, X, Image as ImageIcon} from 'lucide-react';
 import {Button} from '../ui/button';
+import { getMediaUrl } from '../../../lib/formatters';
 
 interface EditPostModalProps {
     editContent: string,
@@ -15,7 +16,7 @@ interface EditPostModalProps {
     handleEditSubmit: () => void,
     isSubmittingEdit: boolean,
     onClose: () => void,
-    baseUrl: string,
+    baseUrl?: string,
     editFileInputRef: RefObject<HTMLInputElement | null>,
     nonEditableContent?: string
 }
@@ -32,7 +33,6 @@ export function EditPostModal({
                                   handleEditSubmit,
                                   isSubmittingEdit,
                                   onClose,
-                                  baseUrl,
                                   editFileInputRef
                               }: EditPostModalProps) {
     return (
@@ -58,22 +58,23 @@ export function EditPostModal({
                     {(editExistingMedia.length > 0 || editNewPreviews.length > 0) && (
                         <div
                             className={`mt-4 grid gap-2 ${editExistingMedia.length + editNewPreviews.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                            {editExistingMedia.map((url, index) => (
-                                <div key={`ext-${index}`}
-                                     className="relative rounded-2xl overflow-hidden bg-gray-100 flex justify-center items-center border">
-                                    <Button variant="gray" size="icon" onClick={() => handleRemoveExistingMedia(url)}
-                                            className="absolute top-2 right-2 rounded-full h-8 w-8 z-10">
-                                        <X size={16}/>
-                                    </Button>
-                                    {url.match(/\.(mp4|webm|ogg)$/i) ? (
-                                        <video src={url.startsWith('http') ? url : `${baseUrl}${url}`}
-                                               className="max-h-40 w-full object-cover"/>
-                                    ) : (
-                                        <img src={url.startsWith('http') ? url : `${baseUrl}${url}`} alt="Existant"
-                                             className="max-h-40 w-full object-cover"/>
-                                    )}
-                                </div>
-                            ))}
+                            {editExistingMedia.map((url, index) => {
+                                const fullUrl = getMediaUrl(url);
+                                return (
+                                    <div key={`ext-${index}`}
+                                         className="relative rounded-2xl overflow-hidden bg-gray-100 flex justify-center items-center border">
+                                        <Button variant="gray" size="icon" onClick={() => handleRemoveExistingMedia(url)}
+                                                className="absolute top-2 right-2 rounded-full h-8 w-8 z-10">
+                                            <X size={16}/>
+                                        </Button>
+                                        {fullUrl.match(/\.(mp4|webm|ogg)$/i) ? (
+                                            <video src={fullUrl} className="max-h-40 w-full object-cover"/>
+                                        ) : (
+                                            <img src={fullUrl} alt="Existant" className="max-h-40 w-full object-cover"/>
+                                        )}
+                                    </div>
+                                );
+                            })}
                             {editNewPreviews.map((url, index) => (
                                 <div key={`new-${index}`}
                                      className="relative rounded-2xl overflow-hidden bg-gray-100 flex justify-center items-center border">

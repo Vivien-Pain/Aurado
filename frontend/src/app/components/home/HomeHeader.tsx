@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { RefreshCw, LogOut, Search, Bell } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '../ui/button';
-import { API_URL, type NotificationItem } from '../../../lib/api';
-import { getDisplayName, getInitials } from '../../../lib/formatters';
+import { type NotificationItem } from '../../../lib/api';
+import { getDisplayName, getInitials, getMediaUrl } from '../../../lib/formatters';
 import { SearchModal } from './SearchModal';
 import { NotificationModal } from '../notifications/NotificationModal';
 
@@ -43,7 +43,7 @@ export function HomeHeader({
     const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
 
     const initials = getInitials(getDisplayName(displayName));
-    const baseUrl = API_URL.replace(/\/api$/, '');
+    const avatarUrl = getMediaUrl(avatar);
 
     return (
         <>
@@ -94,9 +94,9 @@ export function HomeHeader({
                         title="Aller au profil"
                         aria-label={`Profil de ${displayName}`}
                     >
-                        {avatar && !imgError ? (
+                        {avatarUrl && !imgError ? (
                             <img
-                                src={avatar.startsWith('http') ? avatar : `${baseUrl}${avatar}`}
+                                src={avatarUrl}
                                 alt={displayName || 'Profil'}
                                 className="w-full h-full object-cover"
                                 onError={() => setImgError(true)}
@@ -122,7 +122,7 @@ export function HomeHeader({
                     isOpen={isNotificationModalOpen}
                     onClose={() => setIsNotificationModalOpen(false)}
                     notifications={notifications}
-                    baseUrl={baseUrl}
+                    baseUrl=""
                     onMarkAsRead={onMarkAsRead}
                     onDelete={onDeleteNotification}
                 />

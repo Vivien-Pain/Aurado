@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { getAuthorName, getInitials } from '../../../lib/formatters';
-import { API_URL } from '../../../lib/api';
+import { getAuthorName, getInitials, getMediaUrl } from '../../../lib/formatters';
 
 interface PostAuthor {
     avatar?: string;
@@ -20,11 +19,8 @@ export const PostHeader = ({ author, createdAt, onProfileClick }: PostHeaderProp
     const [avatarError, setAvatarError] = useState(false);
     const authorName = getAuthorName(author);
     const initials = getInitials(authorName);
-    const baseUrl = API_URL.replace(/\/api$/, '');
 
-    const avatarUrl = author?.avatar
-        ? (author.avatar.startsWith('http') ? author.avatar : `${baseUrl}${author.avatar}`)
-        : null;
+    const avatarUrl = getMediaUrl(author?.avatar);
 
     return (
         <header className="flex items-center gap-4">

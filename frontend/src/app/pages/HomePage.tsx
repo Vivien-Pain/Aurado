@@ -1,4 +1,3 @@
-// app/pages/HomePage.tsx
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PostList } from '../components/feed/PostList';

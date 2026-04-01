@@ -1,4 +1,3 @@
-// app/components/profile/EditProfileModal.tsx
 import { type FormEvent, type ChangeEvent } from 'react';
 import { motion } from 'motion/react';
 import { Loader2, X, Image as ImageIcon } from 'lucide-react';
