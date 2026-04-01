@@ -78,23 +78,6 @@ class PostController extends AbstractController
             $isLocked = filter_var($data['isLocked'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $files = $request->files->get('media') ?? [];
 
-            if ($parentId) {
-                $parentPost = $this->postRepository->find($parentId);
-                if ($parentPost) {
-                    if ($parentPost->getAuthor()->isReadOnly() && $parentPost->getAuthor() !== $user) {
-                        return $this->json(['error' => 'Cet utilisateur a désactivé les réponses.'], Response::HTTP_FORBIDDEN);
-                    }
-                    if ($parentPost->isLocked() && $parentPost->getAuthor() !== $user) {
-                        return $this->json(['error' => 'Les réponses à ce post sont verrouillées.'], Response::HTTP_FORBIDDEN);
-                    }
-                    if ($parentPost->getAuthor()->isFollowersOnlyReplies()) {
-                        if ($user !== $parentPost->getAuthor() && !$parentPost->getAuthor()->getFollowers()->contains($user)) {
-                            return $this->json(['error' => 'Seuls les abonnés peuvent répondre à ce post.'], Response::HTTP_FORBIDDEN);
-                        }
-                    }
-                }
-            }
-
             $post = $this->postManager->createPost($user, $content, $parentId, $files, $isLocked);
 
             return $this->json($this->postFormatter->formatPost($post, $user), Response::HTTP_CREATED);

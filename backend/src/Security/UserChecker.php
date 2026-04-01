@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Security;
 
 use App\Entity\User;
@@ -15,8 +17,8 @@ class UserChecker implements UserCheckerInterface
             return;
         }
 
-        if ($user->isBanned()) {
-            throw new CustomUserMessageAccountStatusException('Ce compte a été bloqué pour non respect des conditions d\'utilisation.');
+        if (method_exists($user, 'isBanned') && $user->isBanned()) {
+            throw new CustomUserMessageAccountStatusException('Ce compte a été bloqué pour non-respect des conditions d\'utilisation.');
         }
     }
 

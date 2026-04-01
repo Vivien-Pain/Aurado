@@ -8,8 +8,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Throwable;
 
 #[Route('/api/notifications')]
 class NotificationController extends AbstractController
@@ -59,17 +61,16 @@ class NotificationController extends AbstractController
     ): JsonResponse {
         try {
             if ($notification->getRecipient() !== $this->getUser()) {
-                return $this->json(['error' => 'Accès refusé'], 403);
+                return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
             }
 
             $notification->setIsRead(true);
             $em->flush();
 
             return $this->json(['success' => true]);
-
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             $logger->error('Erreur lors de la mise à jour de la notification: ' . $e->getMessage());
-            return $this->json(['error' => 'Une erreur est survenue lors de la mise à jour'], 500);
+            return $this->json(['error' => 'Une erreur est survenue lors de la mise à jour'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -82,16 +83,16 @@ class NotificationController extends AbstractController
     ): JsonResponse {
         try {
             if ($notification->getRecipient() !== $this->getUser()) {
-                return $this->json(['error' => 'Accès refusé'], 403);
+                return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
             }
 
             $em->remove($notification);
             $em->flush();
 
-            return $this->json(null, 204);
-        } catch (\Exception $e) {
+            return $this->json(null, Response::HTTP_NO_CONTENT);
+        } catch (Throwable $e) {
             $logger->error('Erreur lors de la suppression de la notification: ' . $e->getMessage());
-            return $this->json(['error' => 'Erreur lors de la suppression'], 500);
+            return $this->json(['error' => 'Erreur lors de la suppression'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 }

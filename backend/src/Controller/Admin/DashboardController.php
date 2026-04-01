@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller\Admin;
 
 use App\Entity\Post;
@@ -34,7 +36,6 @@ class DashboardController extends AbstractDashboardController
     {
         yield MenuItem::linkToDashboard('Accueil', 'fa fa-home');
 
-        // Utilisation de l'alias AppUser::class ici pour éviter le conflit
         yield MenuItem::linkToCrud('Utilisateurs', 'fas fa-users', AppUser::class)
             ->setController(UserCrudController::class);
 

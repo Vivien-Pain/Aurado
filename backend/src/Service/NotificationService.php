@@ -21,6 +21,7 @@ class NotificationService
         $notification->setRecipient($recipient);
         $notification->setSender($sender);
         $notification->setType($type);
+
         if ($post) {
             $notification->setPost($post);
         }

@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repository;
 
 use App\Entity\Post;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -21,7 +24,7 @@ class PostRepository extends ServiceEntityRepository
         int $offset = 0,
         string $feedType = 'global',
         ?string $userId = null,
-        ?object $currentUser = null,
+        ?User $currentUser = null,
         ?string $searchQuery = null,
         ?string $searchType = null,
         ?string $searchDate = null
@@ -51,9 +54,9 @@ class PostRepository extends ServiceEntityRepository
             }
         }
 
-        if ($feedType === 'following' && $currentUser !== null && method_exists($currentUser, 'getFollowing')) {
+        if ($feedType === 'following' && $currentUser !== null) {
             $followingUsers = $currentUser->getFollowing();
-            $followingIds = array_map(fn($u) => $u->getId(), $followingUsers->toArray());
+            $followingIds = array_map(fn(User $u) => $u->getId(), $followingUsers->toArray());
 
             if (empty($followingIds)) {
                 return [];

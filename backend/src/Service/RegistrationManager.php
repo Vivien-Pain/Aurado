@@ -4,10 +4,11 @@ namespace App\Service;
 
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Symfony\Component\Validator\Constraints as Assert;
 use Exception;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class RegistrationManager
 {
@@ -41,7 +42,7 @@ class RegistrationManager
         $errors = $this->validator->validate($user);
         if (count($errors) > 0) {
             $messages = array_map(fn($error) => $error->getMessage(), iterator_to_array($errors));
-            throw new Exception(implode(', ', $messages), 400);
+            throw new Exception(implode(', ', $messages), Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -60,11 +61,11 @@ class RegistrationManager
 
         if (count($errors) > 0) {
             $messages = array_map(fn($error) => $error->getMessage(), iterator_to_array($errors));
-            throw new Exception(implode(', ', $messages), 400);
+            throw new Exception(implode(', ', $messages), Response::HTTP_BAD_REQUEST);
         }
 
         if ($username !== '' && stripos($password, $username) !== false) {
-            throw new Exception("Le mot de passe ne doit pas contenir votre nom d'utilisateur.", 400);
+            throw new Exception("Le mot de passe ne doit pas contenir votre nom d'utilisateur.", Response::HTTP_BAD_REQUEST);
         }
     }
 }

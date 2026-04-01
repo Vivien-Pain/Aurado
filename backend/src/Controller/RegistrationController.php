@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Exception;
+use Throwable;
 
 #[Route('/api', name: 'api_')]
 class RegistrationController extends AbstractController
@@ -23,7 +23,7 @@ class RegistrationController extends AbstractController
             $this->registrationManager->registerUser($data);
 
             return $this->json(['message' => 'Inscription réussie.'], Response::HTTP_CREATED);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             return $this->json(
                 ['errors' => explode(', ', $e->getMessage())],
                 $e->getCode() ?: Response::HTTP_BAD_REQUEST

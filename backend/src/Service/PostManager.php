@@ -25,6 +25,17 @@ class PostManager
         if ($parentId) {
             $parent = $this->entityManager->getRepository(Post::class)->find($parentId);
             if ($parent) {
+                if ($parent->getAuthor()->isReadOnly() && $parent->getAuthor() !== $user) {
+                    throw new \Exception('Cet utilisateur a désactivé les réponses.');
+                }
+                if ($parent->isLocked() && $parent->getAuthor() !== $user) {
+                    throw new \Exception('Les réponses à ce post sont verrouillées.');
+                }
+                if ($parent->getAuthor()->isFollowersOnlyReplies()) {
+                    if ($user !== $parent->getAuthor() && !$parent->getAuthor()->getFollowers()->contains($user)) {
+                        throw new \Exception('Seuls les abonnés peuvent répondre à ce post.');
+                    }
+                }
                 $post->setParent($parent);
             }
         }

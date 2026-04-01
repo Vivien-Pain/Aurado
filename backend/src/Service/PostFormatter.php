@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
 use App\Entity\Post;
@@ -9,7 +11,7 @@ class PostFormatter
 {
     public function formatPosts(array $posts, ?User $currentUser = null): array
     {
-        return array_map(fn($post) => $this->formatPost($post, $currentUser), $posts);
+        return array_map(fn(Post $post) => $this->formatPost($post, $currentUser), $posts);
     }
 
     public function formatPost(Post $post, ?User $currentUser = null): array
@@ -38,7 +40,9 @@ class PostFormatter
                 'isFollowing' => $currentUser ? $author->getFollowers()->contains($currentUser) : false,
             ],
             'parentId' => $post->getParent()?->getId(),
-            'replies' => (!$post->isLocked() && $post->getReplies()->count() > 0) ? $this->formatPosts($post->getReplies()->toArray(), $currentUser) : []
+            'replies' => (!$post->isLocked() && $post->getReplies()->count() > 0)
+                ? $this->formatPosts($post->getReplies()->toArray(), $currentUser)
+                : []
         ];
     }
 }
