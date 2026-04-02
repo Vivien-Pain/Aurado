@@ -25,7 +25,7 @@ const ANIM_X = 50;
 export function ProfilePage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { userId: currentUserId, logout } = useAuth();
+    const { userId: currentUserId, logout, updateReadOnlyStatus } = useAuth();
 
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -116,6 +116,11 @@ export function ProfilePage() {
             if (response && response.user) {
                 setProfile(prev => prev ? { ...prev, isReadOnly: response.user.isReadOnly } : null);
                 setSuccessMessage(`Mode lecture seule ${response.user.isReadOnly ? 'activé' : 'désactivé'}`);
+
+                // Mettre à jour le contexte global si c'est notre propre profil
+                if (isOwnProfile) {
+                    updateReadOnlyStatus(response.user.isReadOnly);
+                }
             }
             setTimeout(() => setSuccessMessage(null), 4000);
         } catch (err: unknown) {

@@ -122,7 +122,6 @@ export function HomeHeader({
                     isOpen={isNotificationModalOpen}
                     onClose={() => setIsNotificationModalOpen(false)}
                     notifications={notifications}
-                    baseUrl=""
                     onMarkAsRead={onMarkAsRead}
                     onDelete={onDeleteNotification}
                 />

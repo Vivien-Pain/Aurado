@@ -66,7 +66,8 @@ const PostItem = React.memo(({ post, isLastElement, lastPostElementRef, currentU
 
     const displayAsPinned = localIsPinned && !isReply && isProfileFeed;
 
-    const canReply = (isOwnPost || (!currentUserIsReadOnly && !isAuthorReadOnly)) && !localIsLocked && (!post.author?.followersOnlyReplies || isOwnPost || isFollower);
+    // CORRECTION ICI : !currentUserIsReadOnly est maintenant obligatoire dans tous les cas
+    const canReply = !currentUserIsReadOnly && !isAuthorReadOnly && !localIsLocked && (!post.author?.followersOnlyReplies || isOwnPost || isFollower);
     const hideRepliesBtn = isReply || !canReply;
     const hideRetweetBtn = isAuthorPrivate || isAuthorReadOnly || currentUserIsReadOnly;
 

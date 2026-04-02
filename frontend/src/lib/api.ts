@@ -1,4 +1,4 @@
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+export const API_URL = import.meta.env.VITE_API_URL || 'https://mmi.unilim.fr/~pain11/SAE401/SAE401_CycleE/backend/public/api';
 const BASE_PATH = "";
 
 export const getAuthHeaders = (): HeadersInit => {

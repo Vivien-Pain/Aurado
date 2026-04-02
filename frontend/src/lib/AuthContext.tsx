@@ -8,6 +8,7 @@ interface AuthContextType {
     login: (token: string, userId: string, userName?: string, isReadOnly?: boolean) => void;
     logout: () => void;
     isAuthenticated: boolean;
+    updateReadOnlyStatus: (status: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -51,8 +52,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsReadOnly(false);
     };
 
+    const updateReadOnlyStatus = (status: boolean) => {
+        localStorage.setItem('isReadOnly', String(status));
+        setIsReadOnly(status);
+    };
+
     return (
-        <AuthContext.Provider value={{ token, userId, isReadOnly, login, logout, isAuthenticated: !!token }}>
+        <AuthContext.Provider value={{ token, userId, isReadOnly, login, logout, isAuthenticated: !!token, updateReadOnlyStatus }}>
             {children}
         </AuthContext.Provider>
     );
