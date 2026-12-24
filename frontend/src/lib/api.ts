@@ -1,4 +1,4 @@
-export const API_URL = import.meta.env.VITE_API_URL || 'https://mmi.unilim.fr/~pain11/SAE401/SAE401_CycleE/backend/public/api';
+export const API_URL = 'http://localhost:8080/api';
 const BASE_PATH = "";
 
 export const getAuthHeaders = (): HeadersInit => {
@@ -163,7 +163,7 @@ export const deletePost = async (id: number): Promise<void> => {
     if (!response.ok && response.status !== 204) throw new Error('Erreur de suppression');
 };
 
-export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, likeCount: number}> => {
+export const toggleLikePost = async (id: number): Promise<{ isLiked: boolean, likeCount: number }> => {
     const response = await fetch(`${API_URL}/posts/${id}/like`, { method: 'POST', headers: getAuthHeaders() });
     checkAuthError(response);
     if (!response.ok) {
@@ -173,7 +173,7 @@ export const toggleLikePost = async (id: number): Promise<{isLiked: boolean, lik
     return response.json();
 };
 
-export const togglePinPost = async (id: number): Promise<{isPinned: boolean}> => {
+export const togglePinPost = async (id: number): Promise<{ isPinned: boolean }> => {
     const response = await fetch(`${API_URL}/posts/${id}/pin`, { method: 'POST', headers: getAuthHeaders() });
     checkAuthError(response);
     if (!response.ok) {
@@ -183,7 +183,7 @@ export const togglePinPost = async (id: number): Promise<{isPinned: boolean}> =>
     return response.json();
 };
 
-export const toggleLockPost = async (id: number): Promise<{isLocked: boolean}> => {
+export const toggleLockPost = async (id: number): Promise<{ isLocked: boolean }> => {
     const response = await fetch(`${API_URL}/posts/${id}/lock`, { method: 'POST', headers: getAuthHeaders() });
     checkAuthError(response);
     if (!response.ok) {

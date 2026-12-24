@@ -1,5 +1,5 @@
 # Use the official PHP 8.3 FPM image as the base image
-FROM php:8.3-fpm
+FROM php:8.3-fpm-bookworm
 
 # Set the working directory to /app
 WORKDIR /app/backend

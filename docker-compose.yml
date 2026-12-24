@@ -1,7 +1,7 @@
 services:
 
   sae-nginx:
-    image: nginx:latest
+    image: nginx:alpine
     ports:
       - "8080:8080" # backend
       - "8090:8090" # frontend
@@ -11,7 +11,7 @@ services:
       - ./frontend:/app/frontend
 
   sae-frontend:
-    build: 
+    build:
       context: .
       dockerfile: ./docker/frontend/Dockerfile
     ports:
@@ -31,14 +31,14 @@ services:
       - ./backend:/app/backend
 
   sae-mysql:
-    image: mysql:8
+    image: mysql:8.0
     volumes:
       - database:/var/lib/mysql
       - ./docker/mysql/sql_import_scripts/:/docker-entrypoint-initdb.d/
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: "SAE4_DWeb_DI_01"
-  
+
   sae-phpmyadmin:
     image: phpmyadmin/phpmyadmin
     environment:
